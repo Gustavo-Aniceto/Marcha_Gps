@@ -39,7 +39,7 @@ camera.lookAt(-1.6, 0.7, -1.2);
 
 // chão molhado (reflete as luzes)
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200),
-  new THREE.MeshStandardMaterial({ color: '#111317', roughness: 0.5, metalness: 0.35, envMap: env, envMapIntensity: 1 }));
+  new THREE.MeshStandardMaterial({ color: '#111317', roughness: 0.62, metalness: 0.3, envMap: env, envMapIntensity: 1 }));
 ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 // faixa tracejada
 for (let i = -12; i < 12; i++) {
@@ -51,7 +51,7 @@ for (let i = -12; i < 12; i++) {
 scene.add(new THREE.HemisphereLight('#6d7fa8', '#0a0a0a', 0.35));
 const moon = new THREE.DirectionalLight('#9fb4ff', 0.9); moon.position.set(-6, 10, 4); moon.castShadow = true;
 moon.shadow.mapSize.set(2048, 2048); scene.add(moon);
-const rim = new THREE.SpotLight('#c9ee62', 70, 40, 0.5, 0.6, 1.2); rim.position.set(-4, 4, -5); rim.target.position.set(0, 0, 0); scene.add(rim, rim.target);
+const rim = new THREE.SpotLight('#c9ee62', 70, 40, 0.28, 0.5, 1.2); rim.position.set(-3, 3.2, -6); rim.target.position.set(0.6, 1.1, 0.4); scene.add(rim, rim.target);
 const key = new THREE.SpotLight('#ffffff', 70, 40, 0.45, 0.7, 1.2); key.position.set(7, 6, 6); key.castShadow = true; scene.add(key);
 
 // luzes da cidade ao fundo (desfocadas)
