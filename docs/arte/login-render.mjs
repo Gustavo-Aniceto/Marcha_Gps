@@ -8,7 +8,7 @@ import { chromium } from 'playwright';
 import sharp from 'sharp';
 
 const require = createRequire(import.meta.url);
-const [repo, out] = process.argv.slice(2);
+const [repo, out, query = ''] = process.argv.slice(2);
 const threeDir = path.dirname(path.dirname(require.resolve('three')));
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.glb': 'model/gltf-binary', '.png': 'image/png' };
 const server = http.createServer((req, res) => {
@@ -25,7 +25,7 @@ const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--ena
 const page = await browser.newPage({ viewport: { width: 1600, height: 1100 } });
 page.on('console', (m) => console.log('[pagina]', m.text()));
 page.on('pageerror', (e) => console.log('[erro]', e.message));
-await page.goto('http://localhost:4173/');
+await page.goto('http://localhost:4173/' + query);
 await page.waitForFunction(() => window.__pronto === true, null, { timeout: 120000 });
 const png = await page.locator('canvas').screenshot();
 await sharp(png).resize(1200).jpeg({ quality: 78, mozjpeg: true }).toFile(out);

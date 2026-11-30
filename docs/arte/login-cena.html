@@ -14,6 +14,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 const W = 1600, H = 1100;
+const Q = new URLSearchParams(location.search); const FX = Q.get('fx') !== '0', BLOOM = Q.get('bloom') !== '0';
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setSize(W, H); renderer.setPixelRatio(1);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.9;
@@ -112,6 +113,7 @@ async function car(file, color, x, z, rotY, drop) {
   body.position.y -= drop; // rebaixado
   const s = 4.3 / new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3()).z;
   root.scale.setScalar(s); root.position.set(x, 0, z); root.rotation.y = rotY; scene.add(root);
+  if (!FX) return root;
   // neon embaixo
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 5.2), new THREE.MeshBasicMaterial({ map: dot, color: '#c9ee62', transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending }));
   glow.rotation.x = -Math.PI / 2; glow.rotation.z = rotY; glow.position.set(x, 0.01, z); scene.add(glow);
@@ -132,7 +134,7 @@ await car('suv', '#2a3b5c', -7.8, -6.8, 0.6, 0);
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), 0.45, 0.5, 0.88));
+if (BLOOM) composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), 0.45, 0.5, 0.88));
 composer.addPass(new OutputPass());
 composer.render();
 window.__pronto = true;
