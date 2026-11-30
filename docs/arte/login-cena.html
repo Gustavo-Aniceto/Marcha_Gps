@@ -48,10 +48,10 @@ for (let i = -12; i < 12; i++) {
 }
 
 // luzes
-scene.add(new THREE.HemisphereLight('#6d7fa8', '#0a0a0a', 0.35));
+scene.add(new THREE.HemisphereLight('#6d7fa8', '#0a0a0a', 0.6));
 const moon = new THREE.DirectionalLight('#9fb4ff', 0.9); moon.position.set(-6, 10, 4); moon.castShadow = true;
 moon.shadow.mapSize.set(2048, 2048); scene.add(moon);
-// sem contraluz: o verde vem do neon embaixo e do reflexo
+// sem contraluz (deixava o asfalto verde): o verde vem do neon embaixo e do reflexo
 const key = new THREE.SpotLight('#ffffff', 70, 40, 0.45, 0.7, 1.2); key.position.set(7, 6, 6); key.castShadow = true; scene.add(key);
 
 // luzes da cidade ao fundo (desfocadas)
@@ -115,9 +115,9 @@ async function car(file, color, x, z, rotY, drop) {
   root.scale.setScalar(s); root.position.set(x, 0, z); root.rotation.y = rotY; scene.add(root);
   if (!FX) return root;
   // neon embaixo
-  const glow = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 5.2), new THREE.MeshBasicMaterial({ map: dot, color: '#c9ee62', transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 5.2), new THREE.MeshBasicMaterial({ map: dot, color: '#c9ee62', transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending }));
   glow.rotation.x = -Math.PI / 2; glow.rotation.z = rotY; glow.position.set(x, 0.01, z); scene.add(glow);
-  const ul = new THREE.PointLight('#c9ee62', 1.2, 4, 2); ul.position.set(x, 0.35, z); scene.add(ul);
+  const ul = new THREE.PointLight('#c9ee62', 2.6, 5, 2); ul.position.set(x, 0.35, z); scene.add(ul);
   // faróis
   const fwd = new THREE.Vector3(Math.sin(rotY), 0, Math.cos(rotY));
   const side = new THREE.Vector3(fwd.z, 0, -fwd.x);
