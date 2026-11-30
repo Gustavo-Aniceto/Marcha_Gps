@@ -51,7 +51,7 @@ for (let i = -12; i < 12; i++) {
 scene.add(new THREE.HemisphereLight('#6d7fa8', '#0a0a0a', 0.35));
 const moon = new THREE.DirectionalLight('#9fb4ff', 0.9); moon.position.set(-6, 10, 4); moon.castShadow = true;
 moon.shadow.mapSize.set(2048, 2048); scene.add(moon);
-const rim = new THREE.DirectionalLight('#c9ee62', 1.4); rim.position.set(-4, 3, -7); scene.add(rim); // contraluz verde no contorno
+// sem contraluz: o verde vem do neon embaixo e do reflexo
 const key = new THREE.SpotLight('#ffffff', 70, 40, 0.45, 0.7, 1.2); key.position.set(7, 6, 6); key.castShadow = true; scene.add(key);
 
 // luzes da cidade ao fundo (desfocadas)
