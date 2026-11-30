@@ -17,8 +17,8 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 const W = 1600, H = 1100;
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setSize(W, H); renderer.setPixelRatio(1);
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.9;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -45,8 +45,8 @@ for (let i = -12; i < 12; i++) {
 scene.add(new THREE.HemisphereLight('#6d7fa8', '#0a0a0a', 0.35));
 const moon = new THREE.DirectionalLight('#9fb4ff', 0.9); moon.position.set(-6, 10, 4); moon.castShadow = true;
 moon.shadow.mapSize.set(2048, 2048); scene.add(moon);
-const rim = new THREE.SpotLight('#c9ee62', 90, 30, 0.6, 0.6); rim.position.set(-4, 4, -5); rim.target.position.set(0, 0, 0); scene.add(rim, rim.target);
-const key = new THREE.SpotLight('#ffffff', 60, 30, 0.5, 0.7); key.position.set(7, 6, 6); key.castShadow = true; scene.add(key);
+const rim = new THREE.SpotLight('#c9ee62', 160, 40, 0.5, 0.6, 1.2); rim.position.set(-4, 4, -5); rim.target.position.set(0, 0, 0); scene.add(rim, rim.target);
+const key = new THREE.SpotLight('#ffffff', 70, 40, 0.45, 0.7, 1.2); key.position.set(7, 6, 6); key.castShadow = true; scene.add(key);
 
 // luzes da cidade ao fundo (desfocadas)
 const bokeh = new THREE.Group();
@@ -56,7 +56,7 @@ const dot = (() => { const c = document.createElement('canvas'); c.width = c.hei
 const pal = ['#ffb35c', '#ffd9a0', '#c9ee62', '#7cc7ff', '#ff6a5c', '#ffffff'];
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 for (let i = 0; i < 160; i++) {
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: pal[Math.floor(rnd() * pal.length)], transparent: true, opacity: 0.35 + rnd() * 0.5, depthWrite: false, fog: false }));
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: pal[Math.floor(rnd() * pal.length)], transparent: true, opacity: 0.18 + rnd() * 0.35, depthWrite: false, fog: false }));
   const sc = 0.6 + rnd() * 1.8; s.scale.set(sc, sc, 1);
   s.position.set(-40 + rnd() * 60, 0.5 + rnd() * 9, -22 - rnd() * 20); bokeh.add(s);
 }
@@ -108,16 +108,16 @@ async function car(file, color, x, z, rotY, drop) {
   const s = 4.3 / new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3()).z;
   root.scale.setScalar(s); root.position.set(x, 0, z); root.rotation.y = rotY; scene.add(root);
   // neon embaixo
-  const glow = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 5.2), new THREE.MeshBasicMaterial({ map: dot, color: '#c9ee62', transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 5.2), new THREE.MeshBasicMaterial({ map: dot, color: '#c9ee62', transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending }));
   glow.rotation.x = -Math.PI / 2; glow.rotation.z = rotY; glow.position.set(x, 0.01, z); scene.add(glow);
-  const ul = new THREE.PointLight('#c9ee62', 4, 4, 2); ul.position.set(x, 0.15, z); scene.add(ul);
+  const ul = new THREE.PointLight('#c9ee62', 1.2, 4, 2); ul.position.set(x, 0.35, z); scene.add(ul);
   // faróis
   const fwd = new THREE.Vector3(Math.sin(rotY), 0, Math.cos(rotY));
   const side = new THREE.Vector3(fwd.z, 0, -fwd.x);
   for (const sgn of [-1, 1]) {
     const p = new THREE.Vector3(x, 0.62, z).addScaledVector(fwd, 2.1).addScaledVector(side, sgn * 0.62);
-    const b = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), new THREE.MeshBasicMaterial({ color: '#ffffff' })); b.position.copy(p); scene.add(b);
-    const sp = new THREE.SpotLight('#eef3ff', 40, 25, 0.45, 0.6); sp.position.copy(p); sp.target.position.copy(p.clone().addScaledVector(fwd, 10).setY(0)); scene.add(sp, sp.target);
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), new THREE.MeshBasicMaterial({ color: '#dfe6ff' })); b.position.copy(p); scene.add(b);
+    const sp = new THREE.SpotLight('#eef3ff', 8, 25, 0.4, 0.6, 1.5); sp.position.copy(p); sp.target.position.copy(p.clone().addScaledVector(fwd, 10).setY(0)); scene.add(sp, sp.target);
   }
   return root;
 }
@@ -127,7 +127,7 @@ await car('suv', '#2a3b5c', -7.8, -6.8, 0.6, 0);
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), 0.75, 0.6, 0.72));
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), 0.45, 0.5, 0.88));
 composer.addPass(new OutputPass());
 composer.render();
 window.__pronto = true;
