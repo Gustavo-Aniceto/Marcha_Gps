@@ -17,6 +17,7 @@ import { CrewDirectory, type DirCrew } from '../../src/components/CrewDirectory'
 import { EventsBoard } from '../../src/components/EventsBoard';
 import { IconBadge } from '../../src/components/Icon';
 import { Section, Tile } from '../../src/components/Section';
+import { verificationProgress, type Vouch } from '../../src/lib/verification.ts';
 
 interface Crew { id: string; name: string; color: string; button_shape: ButtonShape; city_id: string; avatar_key: string | null }
 interface MyMembership { role: 'founder' | 'admin' | 'staff' | 'member'; status: 'pending' | 'verified'; crews: Crew }
@@ -44,6 +45,9 @@ export default function Equipes() {
   const [mine, setMine] = useState<MyMembership[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
+  const [vouches, setVouches] = useState<Vouch[]>([]);
+  const [checkins, setCheckins] = useState<string[]>([]);
+  const [vouchMsg, setVouchMsg] = useState<{ id: string; text: string; bad?: boolean } | null>(null);
   const [invite, setInvite] = useState<string | null>(null);
   const [requests, setRequests] = useState<Request[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -73,6 +77,12 @@ export default function Equipes() {
         .select('user_id, role, status, xp, profiles!crew_members_user_id_fkey(username, avatar_key)').eq('crew_id', crewId)
         .order('status').order('xp', { ascending: false });
       setMembers((m ?? []) as unknown as Member[]);
+      const [vv, ck] = await Promise.all([
+        db.from('member_vouches').select('member_id, voucher_id').eq('crew_id', crewId),
+        db.from('member_checkins').select('member_id').eq('crew_id', crewId),
+      ]);
+      setVouches((vv.data ?? []) as Vouch[]);
+      setCheckins(((ck.data ?? []) as { member_id: string }[]).map((x) => x.member_id));
     }
     const { data: r } = await db.from('crew_requests')
       .select('id, requester_id, name, city_id, city:cities(name), instagram, member_count, status').order('created_at', { ascending: false });
@@ -260,7 +270,7 @@ export default function Equipes() {
         {/* ---------- o resto fica fechado ---------- */}
         {current && members.length > 0 && (
           <Section title="Membros" icon="users" count={members.length} accent={accent}
-                   badge={isVerified ? pendingMembers.filter((m) => m.user_id !== profile?.id).length : 0}
+                   badge={isVerified ? pendingMembers.filter((m) => m.user_id !== profile?.id && !vouches.some((v) => v.member_id === m.user_id && v.voucher_id === profile?.id)).length : 0}
                    right={<AvatarStack members={members} />}>
             {members.map((m) => (
               <View key={m.user_id} style={{ gap: 8, paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.line }}>
@@ -279,10 +289,43 @@ export default function Equipes() {
                          value={m.role}
                          onChange={(r) => call('set_member_role', { p_crew: selected, p_member: m.user_id, p_role: r })} />
                 )}
-                {m.status === 'pending' && m.user_id !== profile?.id && isVerified && (
-                  <Button title="Confirmo que conheço" variant="secondary" color={current.crews.color}
-                          onPress={() => call('vouch_member', { p_crew: selected, p_member: m.user_id })} />
-                )}
+                {m.status === 'pending' && (() => {
+                  const pr = verificationProgress(m.user_id, profile?.id, members, vouches, checkins);
+                  const msg = vouchMsg?.id === m.user_id ? vouchMsg : null;
+                  return (
+                    <View style={{ gap: 8 }}>
+                      <Text style={{ color: colors.textDim, fontSize: 13, lineHeight: 18 }}>
+                        {`Confirmações ${pr.have} de ${pr.needed}${pr.have >= pr.needed ? ' ✓' : ''} · Check-in ${pr.checkedIn ? 'feito ✓' : 'pendente'}`}
+                        {'\n'}{pr.missing}
+                      </Text>
+                      {m.user_id !== profile?.id && isVerified && (pr.iVouched ? (
+                        <Text style={{ color: accent, fontSize: 14, fontWeight: '700' }}>Você já confirmou que conhece ✓</Text>
+                      ) : (
+                        <Button title="Confirmo que conheço" variant="secondary" color={current.crews.color}
+                                onPress={async () => {
+                                  setVouchMsg(null);
+                                  const { data, error: e } = await db.rpc('vouch_member', { p_crew: selected, p_member: m.user_id });
+                                  if (e) { setVouchMsg({ id: m.user_id, text: friendlyError(e), bad: true }); return; }
+                                  setVouchMsg({ id: m.user_id, text: data === 'verified'
+                                    ? `Pronto! @${m.profiles.username} agora é verificado.`
+                                    : 'Confirmação registrada. Agora falta o que está escrito acima.' });
+                                  await load();
+                                }} />
+                      ))}
+                      {m.user_id !== profile?.id && isStaff && !pr.checkedIn && (
+                        <Button title="Fazer check-in (escanear QR)" variant="secondary" color={current.crews.color}
+                                onPress={() => router.push({ pathname: '/escanear', params: { crew: current.crews.id } })} />
+                      )}
+                      {m.user_id === profile?.id && !pr.checkedIn && (
+                        <Button title="Mostrar meu QR pro check-in" variant="secondary" color={current.crews.color}
+                                onPress={() => router.push({ pathname: '/meu-qr', params: { crew: current.crews.id, nome: current.crews.name } })} />
+                      )}
+                      {msg && (
+                        <Text style={{ color: msg.bad ? colors.danger : accent, fontSize: 14 }} accessibilityLiveRegion="polite">{msg.text}</Text>
+                      )}
+                    </View>
+                  );
+                })()}
               </View>
             ))}
           </Section>
