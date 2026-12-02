@@ -1,8 +1,11 @@
 // Textos e formato do código de convite (lógica pura, testada).
 
-/** Formata enquanto digita: só letras/números, maiúsculo, com hífen no meio (XXXX-XXXX). */
+/**
+ * Formata enquanto digita: maiúsculo, com hífen no meio (XXXX-XXXX).
+ * Os códigos só usam 0-9 e A-F: O vira 0, I e L viram 1 (confusão comum) e o resto nem entra.
+ */
 export function formatInviteCode(raw: string): string {
-  const clean = raw.toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 8);
+  const clean = raw.toUpperCase().replace(/O/g, '0').replace(/[IL]/g, '1').replace(/[^0-9A-F]/g, '').slice(0, 8);
   return clean.length > 4 ? `${clean.slice(0, 4)}-${clean.slice(4)}` : clean;
 }
 

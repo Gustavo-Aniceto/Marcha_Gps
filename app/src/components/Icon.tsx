@@ -8,7 +8,7 @@ import { colors } from '../theme/tokens.ts';
 export type IconName =
   | 'edit' | 'bell' | 'lock' | 'trophy' | 'map' | 'help' | 'camera' | 'chart' | 'logout' | 'user'
   | 'calendar' | 'pin' | 'clock' | 'flag' | 'users' | 'car' | 'filter' | 'search' | 'plus' | 'check' | 'chevron'
-  | 'chat' | 'ticket' | 'heart' | 'heartFill' | 'share' | 'more' | 'shield' | 'block' | 'doc' | 'pulse' | 'alert';
+  | 'chat' | 'ticket' | 'heart' | 'heartFill' | 'share' | 'more' | 'shield' | 'block' | 'doc' | 'pulse' | 'alert' | 'mail';
 
 const P: Record<IconName, React.ReactNode> = {
   edit: <Path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" />,
@@ -43,6 +43,7 @@ const P: Record<IconName, React.ReactNode> = {
   doc: <><Path d="M6.5 3.5h7l4 4v13h-11v-17z" /><Path d="M13.5 3.5v4h4M9 12h6M9 15.5h6" /></>,
   pulse: <Path d="M3.5 12h4l2-5 4 10 2-5h5" />,
   alert: <><Path d="M12 4l9 16H3l9-16z" /><Path d="M12 10v4.5M12 17.3v.1" /></>,
+  mail: <><Rect x={3.5} y={5.5} width={17} height={13} rx={2.5} /><Path d="M4.5 7l7.5 6 7.5-6" /></>,
 };
 
 export function Icon({ name, size = 20, color = colors.text, stroke = 1.8 }: { name: IconName; size?: number; color?: string; stroke?: number }) {

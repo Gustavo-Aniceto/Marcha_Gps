@@ -24,7 +24,7 @@ const PUBLIC = ['privacidade', 'termos'];
 // Manda cada um pro lugar certo: sem login -> entrar; logado sem convite -> convite; senão -> abas.
 // As telas do app só existem (Stack.Protected) pra quem já entrou com convite: o mapa nem monta antes disso.
 function Gate() {
-  const { loading, signedIn, profile } = useSession();
+  const { loading, signedIn, profile, lastLogin, authNotice } = useSession();
   const segments = useSegments() as string[];
   const router = useRouter();
   const inside = signedIn && !!profile;
@@ -43,9 +43,10 @@ function Gate() {
     if (signedIn) {
       if (here !== 'convite') router.replace('/(auth)/convite');
     } else if (here !== 'inicio' && here !== 'entrar') {
-      router.replace('/(auth)/inicio');
+      // já entrou neste aparelho antes (ou voltou do Google com problema): direto pra entrar; senão, começa pelo convite
+      router.replace(lastLogin || authNotice ? '/(auth)/entrar' : '/(auth)/inicio');
     }
-  }, [loading, inside, signedIn, segments, router]);
+  }, [loading, inside, signedIn, segments, router, lastLogin, authNotice]);
 
   // acabou de entrar (login ou convite): sai das telas de entrada e vai pro mapa
   useEffect(() => {
