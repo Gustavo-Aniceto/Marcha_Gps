@@ -28,6 +28,7 @@ export const PRIVACY: LegalSection[] = [
       'O que você publica: posts, fotos, comentários, curtidas, votos em enquete (secretos), avisos do Radar (com o local), confirmações, presença em eventos e fotos de "fazer a mídia".',
       'Equipes: de quais equipes você faz parte, pedidos pra entrar, verificações e convites.',
       'Mensagens pro Marcha GPS: o que você escreve em "Sugestões e dúvidas" (tipo, texto, data) e a resposta. Só você e o Adm Master leem. Saem junto quando você apaga a conta.',
+      'Apoio ao desenvolvedor: o Pix é feito no aplicativo do seu banco, fora do Marcha GPS, e o app nunca vê dados de pagamento. Quando você avisa que apoiou, guardamos só a data e se você quer aparecer no mural. O selo vale enquanto a conta existir e sai junto quando você apaga a conta.',
       'Segurança e moderação: quem você bloqueou, denúncias que você fez e as que recebeu.',
       'Comboio: de quais comboios você participou (entrada e saída). Ao entrar num comboio sua posição vai pro servidor mesmo no modo fantasma, só enquanto você estiver nele.',
       'SOS (pedido de ajuda): quando você pede, guardamos o tipo (batida, carro quebrado, ajuda), o recado e o lugar exato, e mandamos pra todo mundo das suas equipes (menos quem você bloqueou), mesmo no modo fantasma. Enquanto o pedido estiver aberto (até 12 h ou até você encerrar), a posição é atualizada com o app aberto. Também guardamos quem disse que estava indo.',

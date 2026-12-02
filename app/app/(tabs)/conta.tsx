@@ -19,7 +19,7 @@ type Section = null | 'perfil' | 'notificacoes' | 'privacidade';
 
 const KIND_ICON: Record<string, IconName> = {
   equipe_pedida: 'users', equipe_decidida: 'users', pedido_entrar: 'user', entrada_decidida: 'check', verificado: 'check',
-  evento: 'calendar', comboio: 'flag', comentario: 'chat', convite_usado: 'ticket', denuncia: 'shield', saude: 'pulse', moderacao: 'alert', sos: 'alert', mensagem: 'mail', resposta: 'chat',
+  evento: 'calendar', comboio: 'flag', comentario: 'chat', convite_usado: 'ticket', denuncia: 'shield', saude: 'pulse', moderacao: 'alert', sos: 'alert', mensagem: 'mail', resposta: 'chat', apoio: 'heart',
 };
 
 function ago(iso: string): string {
@@ -297,6 +297,7 @@ export default function Conta() {
       <Row icon="trophy" title="Ranks" sub="Radar e mídia de eventos" onPress={() => router.push('/ranks')} />
       <Row icon="map" title="Visual e câmera do mapa" onPress={() => router.push('/camera-mapa')} />
       <Row icon="help" title="Como usar o app" onPress={() => router.push('/tutorial')} />
+      <Row icon="heart" title="Ajude o desenvolvedor" sub="Apoie com um Pix e ganhe selo e vantagens pra sempre" onPress={() => router.push('/apoie' as never)} />
       <Row icon="mail" title="Sugestões e dúvidas" sub="Fala com o dono do app e vê a resposta" onPress={() => router.push('/fale-conosco' as never)} />
       {profile.is_master && (
         <Row icon="chat" title="Mensagens" sub="Sugestões e dúvidas da galera" badge={inbox} onPress={() => router.push('/mensagens' as never)} />

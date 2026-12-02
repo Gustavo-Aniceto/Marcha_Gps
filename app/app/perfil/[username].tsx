@@ -22,7 +22,7 @@ import { PublicGarage } from '../../src/components/garage/PublicGarage';
 
 interface PublicProfile {
   id: string; username: string; avatar_key: string | null; joined_at: string; posts: number; mine: boolean;
-  display_name?: string | null; bio?: string | null;
+  display_name?: string | null; bio?: string | null; supporter?: boolean;
   car: { make: string; model: string; year: number | null; color: string; ride_height_cm: number; suspension: string;
          body_type?: string; tint?: string;
          rim: number; neon: string | null; spoiler: boolean; version?: string | null; fuel?: string | null } | null;
@@ -108,7 +108,7 @@ export default function Perfil() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
             <Pressable disabled={!p.mine || busy} onPress={changePhoto} accessibilityRole={p.mine ? 'button' : undefined}
                        accessibilityLabel={p.mine ? 'Trocar foto de perfil' : undefined}>
-              <Avatar username={p.username} avatarKey={p.avatar_key} size={86} ring={colors.neon} />
+              <Avatar username={p.username} avatarKey={p.avatar_key} size={86} ring={p.supporter ? '#F5C451' : colors.neon} />
               {p.mine && (
                 <View style={{ position: 'absolute', right: -2, bottom: -2, width: 28, height: 28, borderRadius: 18, backgroundColor: colors.neon,
                                borderWidth: 2, borderColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}>

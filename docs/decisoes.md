@@ -174,3 +174,9 @@ GPS com cara de videogame pra quem curte carro. Slogan: **"Carros modificados e 
 - Conta > **Sugestões e dúvidas** (também no menu ☰ do mapa): a pessoa escolhe o tipo (sugestão, dúvida, problema, elogio), escreve de 5 a 1000 letras e envia. Até 5 por dia. Só o Adm Master lê; a resposta aparece na própria tela ("Minhas mensagens") e chega como notificação (sempre, mesmo com notificação desligada).
 - O **Adm Master** recebe um aviso a cada mensagem e tem a **caixa** em Conta > Mensagens (bolinha com quantas esperam): Abertas / Respondidas / Arquivadas; responde, marca como vista ou arquiva.
 - Entra no "baixar meus dados" e sai junto quando a conta é apagada. Só dá pra mandar logado (quem ainda não tem convite não tem canal aqui).
+
+## Ajude o desenvolvedor (apoio por Pix)
+- Conta > **Ajude o desenvolvedor** (e menu ☰): Pix de R$ 10 com QR e copia e cola (BR Code estático, `src/lib/pix.ts`, chave aleatória do dono; valor e chave são constantes ali). O app nunca vê pagamento: a pessoa paga no banco, toca em "Já fiz o Pix" (vira uma mensagem `elogio` na caixa do Adm Master) e o master confere no extrato e libera por **@** na própria tela (`master_add_supporter`).
+- Vantagens **vitalícias** entregues pelo app: selo "apoiador" + moldura dourada (perfil e cartão do mapa, `public_profile().supporter`), nome no mural (a pessoa escolhe, `set_wall_visibility`) e **+3 convites** (só na primeira liberação). Entregues na mão pelo dono: grupo de apoiadores (votar novidades), cores/pintura exclusivas, nome nos vídeos e eventos.
+- **Regra de produto:** apoio nunca compra posição no mapa, modo fantasma, pontos do Radar, ranking de velocidade nem muda aviso de segurança (laranja). Só reconhecimento e visual.
+- Tabela `supporters` (RLS: cada um só lê a própria; mural e selo só por funções). Entra em `my_data_export` e sai com a conta.

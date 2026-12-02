@@ -16,7 +16,7 @@ export interface SheetCar {
   spoiler?: boolean | null; body_type?: string | null; tint?: string | null;
   ride_height_cm?: number; rim?: number; photos?: string[] | null;
 }
-interface PublicProfile { id: string; username: string; avatar_key: string | null; car: SheetCar | null; posts: number; mine: boolean }
+interface PublicProfile { id: string; username: string; avatar_key: string | null; car: SheetCar | null; posts: number; mine: boolean; supporter?: boolean }
 
 export function ProfileSheet({ username, car: fallbackCar, status, statusHighlight, updatedAt, onClose, bottom = 20 }: {
   username: string;
@@ -52,9 +52,9 @@ export function ProfileSheet({ username, car: fallbackCar, status, statusHighlig
   return (
     <View style={[s.sheet, { bottom }]} accessibilityViewIsModal>
       <View style={s.head}>
-        <Avatar username={username} avatarKey={p?.avatar_key} size={48} ring={statusHighlight ? colors.neon : undefined} />
+        <Avatar username={username} avatarKey={p?.avatar_key} size={48} ring={p?.supporter ? '#F5C451' : statusHighlight ? colors.neon : undefined} />
         <View style={{ flex: 1 }}>
-          <Text style={s.user} numberOfLines={1}>@{username}{p?.mine ? ' · você' : ''}</Text>
+          <Text style={s.user} numberOfLines={1}>@{username}{p?.mine ? ' · você' : ''}{p?.supporter ? ' · apoiador' : ''}</Text>
           {status ? <Text style={[s.mono, statusHighlight && { color: colors.neon }]} numberOfLines={1}>{status}</Text> : null}
           {updatedAt ? <Text style={s.dim}>visto {ago(updatedAt)}</Text> : null}
         </View>

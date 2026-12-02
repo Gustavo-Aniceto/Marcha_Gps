@@ -421,6 +421,7 @@ export default function Mapa() {
                 { l: 'Garagem (meu carro)', to: '/garagem' },
                 { l: 'Como usar o app', to: '/tutorial' },
                 { l: 'Sugestões e dúvidas', to: '/fale-conosco' },
+                { l: 'Ajude o desenvolvedor', to: '/apoie' },
               ].map((o) => (
                 <Pressable key={o.to} style={s.menuItem} onPress={() => { setMenu(false); router.push(o.to as never); }} accessibilityRole="button">
                   <Text style={[s.menuText, { color: ui.text }]}>{o.l}</Text>
