@@ -1,7 +1,6 @@
 // Teste da sugestão de apoio no mapa: conta nova começa com 5 convites e NÃO vê a sugestão; depois de 10 dias de conta e 6 usos, ela aparece.
-// -> caixa de mensagens -> responde -> a pessoa vê a resposta.
 // Uso: node e2e-sugestao-apoio.mjs <url> <email> <convite> <pasta-saida>
-// Espera de fora: <saida>/otp.txt e <saida>/master-ok (a conta virou Adm Master).
+// Espera de fora: <saida>/otp.txt e <saida>/ajuste-ok (a conta foi "envelhecida" 10 dias no banco).
 import fs from 'node:fs';
 import { chromium, devices } from 'playwright';
 

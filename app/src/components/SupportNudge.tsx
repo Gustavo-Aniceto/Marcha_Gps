@@ -41,7 +41,8 @@ export function SupportNudge({ enabled, bottom }: { enabled: boolean; bottom: nu
       if (!shouldShowNudge({ state: s, joinedAt: profile.joined_at, now: Date.now(), tutorialDone: !!profile.tutorial_done, isSupporter: false })) {
         decided.current = true; return;
       }
-      const { data } = await db.rpc('my_supporter').maybeSingle();
+      const { data, error } = await db.rpc('my_supporter').maybeSingle();
+      if (error) return; // sem certeza se já apoia: não mostra agora, tenta na próxima abertura
       decided.current = true;
       if (data) return; // já apoia
       const next = { ...s, lastShownAt: Date.now() };
