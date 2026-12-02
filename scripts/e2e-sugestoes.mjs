@@ -61,22 +61,23 @@ await page.goto(`${base}/conta`);
 await page.getByRole('button', { name: /^Mensagens/ }).waitFor({ timeout: 30000 });
 await shot(page, '3-conta-master');
 await page.getByRole('button', { name: /^Mensagens/ }).click();
-await page.getByText('Sugestões e dúvidas da galera').waitFor({ timeout: 30000 });
-await page.getByText('Como eu coloco o meu carro no mapa da equipe?').waitFor({ timeout: 20000 });
+await page.getByText('Sugestões e dúvidas da galera').last().waitFor({ timeout: 30000 });
+await page.getByRole('button', { name: 'Respondidas' }).waitFor({ timeout: 30000 });
+await page.getByText('Como eu coloco o meu carro no mapa da equipe?').last().waitFor({ timeout: 20000 });
 await shot(page, '4-caixa');
 must(true, 'a caixa do master mostra a mensagem');
-await page.getByRole('button', { name: 'Responder' }).click();
+await page.getByRole('button', { name: 'Responder', exact: true }).click();
 await page.getByLabel(/^Resposta/).fill('Toca em Garagem e depois em "Usar este no mapa". Quem é verificado na equipe aparece pra galera.');
 await page.getByRole('button', { name: 'Enviar resposta' }).click();
 await page.getByText('Nenhuma mensagem esperando.').waitFor({ timeout: 20000 });
 must(true, 'respondida sai da aba Abertas');
 await page.getByRole('button', { name: 'Respondidas' }).click();
-await page.getByText('Toca em Garagem').waitFor({ timeout: 20000 });
+await page.getByText(/Toca em Garagem/).last().waitFor({ timeout: 20000 });
 await shot(page, '5-respondidas');
 
 // a pessoa (mesma conta) vê a resposta e a notificação
 await page.goto(`${base}/fale-conosco`);
-await page.getByText('Resposta do Marcha GPS').waitFor({ timeout: 30000 });
+await page.getByText('Resposta do Marcha GPS').first().waitFor({ timeout: 30000 });
 must(await page.getByText('Respondida ·').count() >= 1, 'a resposta aparece em "Minhas mensagens"');
 await shot(page, '6-resposta');
 await page.goto(`${base}/conta`);
