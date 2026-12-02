@@ -1,25 +1,242 @@
 {
- "cta": {"fala": "Acesso antecipado nessa sexta, dia quatro! Segue o arroba marcha underline gê pê ésse, reposta esse vídeo, e chama no direct!", "passos": [0.55, 0.72, 0.9]},
+ "cta": {
+  "fala": "Acesso antecipado nessa sexta, dia quatro! Segue o arroba marcha underline gê pê ésse, reposta esse vídeo, e chama no direct!",
+  "passos": [
+   0.55,
+   0.72,
+   0.9
+  ]
+ },
  "videos": [
-  {"nome": "1-rota", "cenas": [
-   {"fala": "Seu carro é rebaixado? Então presta atenção.", "tela": "02-mapa", "foco": [0.5, 0.45], "chip": "MARCHA GPS", "txt": "Carro rebaixado? *Presta atenção.*"},
-   {"fala": "O Marcha sabe a altura do seu carro, e avisa lombada, valeta e buraco que pegam nele, antes de você chegar.", "tela": "04-navegando", "foco": [0.5, 0.35], "chip": "ROTA QUE CONHECE SEU CARRO", "txt": "Ele sabe a *altura do seu carro* e avisa *lombada, valeta e buraco* antes de você chegar."},
-   {"fala": "E ainda mostra o radar, com a velocidade da placa.", "tela": "04-navegando", "foco": [0.3, 0.8], "chip": "RADAR", "txt": "E mostra o *radar* com a velocidade da placa."}]},
-  {"nome": "2-garagem", "cenas": [
-   {"fala": "Já imaginou o seu carro no mapa, do jeitinho que ele é?", "tela": "02-mapa", "foco": [0.5, 0.5], "chip": "MARCHA GPS", "txt": "O *seu carro* no mapa, do jeitinho que ele é."},
-   {"fala": "Manda uma foto, e o Marcha monta o seu carro em três dê. Cor, roda, altura e vidro.", "tela": "06-garagem", "foco": [0.5, 0.45], "chip": "GARAGEM 3D", "txt": "Manda uma foto e ele monta o seu carro *em 3D:* cor, roda, altura e vidro."},
-   {"fala": "E é esse carro que a sua equipe vê no mapa.", "tela": "02-mapa", "foco": [0.5, 0.45], "chip": "NO MAPA", "txt": "E é *esse carro* que a sua equipe vê no mapa."}]},
-  {"nome": "3-paradas", "cenas": [
-   {"fala": "Vai rodar a cidade inteira hoje?", "tela": "03-roteiro", "foco": [0.5, 0.2], "chip": "MARCHA GPS", "txt": "Vai rodar a *cidade inteira* hoje?"},
-   {"fala": "Monta um roteiro com até dez paradas, e o Marcha te leva de uma em uma.", "tela": "04-navegando", "foco": [0.5, 0.4], "chip": "VÁRIAS PARADAS", "txt": "Monte um roteiro com *até 10 paradas* e vá de uma em uma."},
-   {"fala": "Prefere o Uêiz ou o Google Maps? Abre lá com um toque.", "tela": "05-roteiro-waze", "foco": [0.5, 0.8], "chip": "WAZE E GOOGLE MAPS", "txt": "Prefere o *Waze* ou o *Google Maps?* Abre lá com um toque."}]},
-  {"nome": "4-equipe", "cenas": [
-   {"fala": "Rodar é melhor com a equipe.", "tela": "07-equipes", "foco": [0.5, 0.25], "chip": "MARCHA GPS", "txt": "Rodar é melhor *com a equipe.*"},
-   {"fala": "Veja a galera no mapa, marque os eventos, e saia em comboio.", "tela": "02-mapa", "foco": [0.6, 0.5], "chip": "SUA EQUIPE", "txt": "Veja a *galera no mapa,* marque os *eventos* e saia em *comboio.*"},
-   {"fala": "E quem te vê é você que escolhe. Tem até modo fantasma.", "tela": "07-equipes", "foco": [0.5, 0.45], "chip": "PRIVACIDADE", "txt": "Quem te vê é *você que escolhe.* Tem até *modo fantasma.*"}]},
-  {"nome": "5-sos", "cenas": [
-   {"fala": "Bateu, quebrou, ficou na mão?", "tela": "08-menu-sos", "foco": [0.3, 0.25], "chip": "MARCHA GPS", "txt": "Bateu, quebrou, *ficou na mão?*"},
-   {"fala": "Segura o botão do ésse ó ésse, e a sua equipe recebe na hora onde você está.", "tela": "09-sos", "foco": [0.5, 0.45], "chip": "SOS", "txt": "Segura o botão do *SOS* e a sua equipe recebe na hora *onde você está.*"},
-   {"fala": "E quem vai te ajudar já abre o caminho até você.", "tela": "09-sos", "foco": [0.5, 0.2], "chip": "SOS", "txt": "E quem vai te ajudar *já abre o caminho* até você."}]}
+  {
+   "nome": "1-rota",
+   "cenas": [
+    {
+     "fala": "Seu carro é rebaixado? Então presta atenção.",
+     "tela": "02-mapa",
+     "foco": [
+      0.5,
+      0.45
+     ],
+     "chip": "MARCHA GPS",
+     "txt": "Carro rebaixado? *Presta atenção.*"
+    },
+    {
+     "fala": "O Marcha sabe a altura do seu carro, e avisa lombada, valeta e buraco que pegam nele, antes de você chegar.",
+     "tela": "04-navegando",
+     "foco": [
+      0.5,
+      0.35
+     ],
+     "chip": "ROTA QUE CONHECE SEU CARRO",
+     "txt": "Ele sabe a *altura do seu carro* e avisa *lombada, valeta e buraco* antes de você chegar."
+    },
+    {
+     "fala": "E ainda mostra o radar, com a velocidade da placa.",
+     "tela": "04-navegando",
+     "foco": [
+      0.3,
+      0.8
+     ],
+     "chip": "RADAR",
+     "txt": "E mostra o *radar* com a velocidade da placa."
+    }
+   ]
+  },
+  {
+   "nome": "2-garagem",
+   "cenas": [
+    {
+     "fala": "Já imaginou o seu carro no mapa, do jeitinho que ele é?",
+     "tela": "02-mapa",
+     "foco": [
+      0.5,
+      0.5
+     ],
+     "chip": "MARCHA GPS",
+     "txt": "O *seu carro* no mapa, do jeitinho que ele é."
+    },
+    {
+     "fala": "Manda uma foto, e o Marcha monta o seu carro em três dê. Cor, roda, altura e vidro.",
+     "tela": "06-garagem",
+     "foco": [
+      0.5,
+      0.45
+     ],
+     "chip": "GARAGEM 3D",
+     "txt": "Manda uma foto e ele monta o seu carro *em 3D:* cor, roda, altura e vidro."
+    },
+    {
+     "fala": "E é esse carro que a sua equipe vê no mapa.",
+     "tela": "02-mapa",
+     "foco": [
+      0.5,
+      0.45
+     ],
+     "chip": "NO MAPA",
+     "txt": "E é *esse carro* que a sua equipe vê no mapa."
+    }
+   ]
+  },
+  {
+   "nome": "3-paradas",
+   "cenas": [
+    {
+     "fala": "Vai rodar a cidade inteira hoje?",
+     "tela": "03-roteiro",
+     "foco": [
+      0.5,
+      0.2
+     ],
+     "chip": "MARCHA GPS",
+     "txt": "Vai rodar a *cidade inteira* hoje?"
+    },
+    {
+     "fala": "Monta um roteiro com até dez paradas, e o Marcha te leva de uma em uma.",
+     "tela": "04-navegando",
+     "foco": [
+      0.5,
+      0.4
+     ],
+     "chip": "VÁRIAS PARADAS",
+     "txt": "Monte um roteiro com *até 10 paradas* e vá de uma em uma."
+    },
+    {
+     "fala": "Prefere o Uêiz ou o Google Maps? Abre lá com um toque.",
+     "tela": "05-roteiro-waze",
+     "foco": [
+      0.5,
+      0.8
+     ],
+     "chip": "WAZE E GOOGLE MAPS",
+     "txt": "Prefere o *Waze* ou o *Google Maps?* Abre lá com um toque."
+    }
+   ]
+  },
+  {
+   "nome": "4-equipe",
+   "cenas": [
+    {
+     "fala": "Rodar é melhor com a equipe.",
+     "tela": "07-equipes",
+     "foco": [
+      0.5,
+      0.25
+     ],
+     "chip": "MARCHA GPS",
+     "txt": "Rodar é melhor *com a equipe.*"
+    },
+    {
+     "fala": "Veja a galera no mapa, marque os eventos, e saia em comboio.",
+     "tela": "02-mapa",
+     "foco": [
+      0.6,
+      0.5
+     ],
+     "chip": "SUA EQUIPE",
+     "txt": "Veja a *galera no mapa,* marque os *eventos* e saia em *comboio.*"
+    },
+    {
+     "fala": "E quem te vê é você que escolhe. Tem até modo fantasma.",
+     "tela": "07-equipes",
+     "foco": [
+      0.5,
+      0.45
+     ],
+     "chip": "PRIVACIDADE",
+     "txt": "Quem te vê é *você que escolhe.* Tem até *modo fantasma.*"
+    }
+   ]
+  },
+  {
+   "nome": "5-sos",
+   "cenas": [
+    {
+     "fala": "Bateu, quebrou, ficou na mão?",
+     "tela": "08-menu-sos",
+     "foco": [
+      0.3,
+      0.25
+     ],
+     "chip": "MARCHA GPS",
+     "txt": "Bateu, quebrou, *ficou na mão?*"
+    },
+    {
+     "fala": "Segura o botão do ésse ó ésse, e a sua equipe recebe na hora onde você está.",
+     "tela": "09-sos",
+     "foco": [
+      0.5,
+      0.45
+     ],
+     "chip": "SOS",
+     "txt": "Segura o botão do *SOS* e a sua equipe recebe na hora *onde você está.*"
+    },
+    {
+     "fala": "E quem vai te ajudar já abre o caminho até você.",
+     "tela": "09-sos",
+     "foco": [
+      0.5,
+      0.2
+     ],
+     "chip": "SOS",
+     "txt": "E quem vai te ajudar *já abre o caminho* até você."
+    }
+   ]
+  },
+  {
+   "nome": "6-garagem-oficina",
+   "cenas": [
+    {
+     "fala": "E se a sua garagem de verdade coubesse no celular?",
+     "tela": "12-oficina",
+     "foco": [
+      0.5,
+      0.3
+     ],
+     "chip": "MARCHA GPS",
+     "txt": "E se a sua *garagem de verdade* coubesse no celular?"
+    },
+    {
+     "fala": "Monte a oficina do seu jeito, com elevador, ferramentas e pneus, e deixa o seu carro lá dentro.",
+     "tela": "12-oficina",
+     "foco": [
+      0.5,
+      0.3
+     ],
+     "chip": "OFICINA 3D",
+     "txt": "Monte a *oficina do seu jeito* e deixe o *seu carro lá dentro.*"
+    },
+    {
+     "fala": "Cada modificação numa fase. O que já foi pro carro, e o que ainda vem, com o valor previsto.",
+     "tela": "14-mods",
+     "foco": [
+      0.5,
+      0.4
+     ],
+     "chip": "FICHA DO CARRO",
+     "txt": "Cada *modificação numa fase:* o que já foi e o que *ainda vem.*"
+    },
+    {
+     "fala": "E controla os gastos mês a mês, sem planilha.",
+     "tela": "15-gastos",
+     "foco": [
+      0.5,
+      0.35
+     ],
+     "chip": "GASTOS",
+     "txt": "Controle os *gastos mês a mês,* sem planilha."
+    },
+    {
+     "fala": "Quem entra no seu perfil vê a garagem montada. Só os valores ficam com você.",
+     "tela": "16-perfil",
+     "foco": [
+      0.5,
+      0.55
+     ],
+     "chip": "SEU PERFIL",
+     "txt": "Quem entra no perfil vê a garagem. *Os valores ficam só com você.*"
+    }
+   ]
+  }
  ]
 }
