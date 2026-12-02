@@ -57,7 +57,10 @@ log('abrir de novo cai em entrar ok');
 // volta do Google com erro vira aviso
 await page.goto(`${base}/entrar?error=access_denied`);
 await page.getByText(/cancelou o login com o Google/).waitFor({ timeout: 15000 });
-log('aviso do google ok; endereço =', new URL(page.url()).search || '(limpo)');
+await page.waitForTimeout(500);
+const search = new URL(page.url()).search;
+if (search.includes('error')) throw new Error('endereço ficou com ?error: ' + search);
+log('aviso do google ok; endereço limpo');
 await shot(page, '6-google-cancelado');
 await browser.close();
 log('FIM OK');

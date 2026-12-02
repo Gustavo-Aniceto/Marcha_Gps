@@ -47,7 +47,12 @@ export default function Entrar() {
   }, [sentAt]);
 
   // o aviso da volta do Google vira o erro da tela
-  useEffect(() => { if (authNotice) { setError(authNotice); clearAuthNotice(); } }, [authNotice, clearAuthNotice]);
+  useEffect(() => {
+    if (!authNotice) return;
+    setError(authNotice); clearAuthNotice();
+    // tira o ?error=... do endereço (senão, recarregando, o aviso volta)
+    router.setParams({ error: undefined, error_description: undefined, neon_auth_session_verifier: undefined } as never);
+  }, [authNotice, clearAuthNotice, router]);
 
   async function google() {
     setBusy('google'); setError(null);
