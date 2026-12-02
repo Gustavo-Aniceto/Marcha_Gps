@@ -39,14 +39,14 @@ log('tutorial abriu sozinho, passos =', total, '| tem Pular?', await page.getByT
 await shot(page, '1-tutorial');
 for (let i = 1; i < total; i++) { await page.getByRole('button', { name: 'Próximo' }).click(); await page.waitForTimeout(250); }
 await page.getByRole('button', { name: 'Começar' }).click();
-await page.getByText('Para onde?').waitFor({ timeout: 30000 });
+await page.getByLabel('Para onde? Buscar destino').waitFor({ timeout: 30000 });
 log('tutorial terminado, abriu o mapa');
 
 // põe a conta numa equipe de teste (de fora) e recarrega
 fs.writeFileSync(`${out}/precisa-equipe`, '1');
 await waitFile(page, 'equipe-ok');
 await page.reload();
-await page.getByText('Para onde?').waitFor({ timeout: 30000 });
+await page.getByLabel('Para onde? Buscar destino').waitFor({ timeout: 30000 });
 await page.waitForTimeout(2500);
 await shot(page, '2-mapa');
 
