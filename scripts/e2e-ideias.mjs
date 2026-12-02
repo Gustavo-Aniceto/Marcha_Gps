@@ -51,11 +51,17 @@ await page.waitForTimeout(2500);
 await shot(page, '2-mapa');
 
 // SOS
+log('botão SOS solto no mapa (deve ser 0):', await page.getByRole('button', { name: /SOS: pedir ajuda/ }).count());
+await page.getByRole('button', { name: 'Menu do mapa' }).click();
 await page.getByRole('button', { name: /SOS: pedir ajuda/ }).click();
 await page.getByText('O que aconteceu?').waitFor();
 await page.getByRole('radio', { name: 'O carro quebrou' }).click();
 await page.getByPlaceholder(/Recado/).fill('Teste automático, pode ignorar');
-await page.getByRole('button', { name: 'Avisar minhas equipes' }).click();
+const btn = page.getByRole('button', { name: 'Avisar minhas equipes' });
+await btn.click(); // toque rápido: só explica
+await page.getByText(/segure o botão até enviar/).waitFor();
+log('toque rápido não envia, mostra a dica; na tela ainda?', await page.getByText('O que aconteceu?').count());
+await btn.hover(); await page.mouse.down(); await page.waitForTimeout(1900); await page.mouse.up(); // segurar envia
 await page.getByText('Seu pedido de ajuda').waitFor({ timeout: 20000 });
 log('SOS enviado, abriu a tela do pedido');
 await shot(page, '3-sos');

@@ -65,9 +65,9 @@ export const TUTORIAL: TutorialStep[] = [
     icon: 'M3 20a6 6 0 0 1 12 0 M9 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z M16 5a3 3 0 0 1 0 6 M18 20a6 6 0 0 0-3-5.2',
   },
   {
-    id: 'sos', tone: 'warn', where: 'Mapa · botão SOS',
+    id: 'sos', tone: 'warn', where: 'Mapa · menu ☰ · SOS',
     title: 'SOS: chama a equipe',
-    text: 'Bateu, quebrou ou precisa de ajuda? Toque no botão vermelho SOS: todo mundo das suas equipes recebe o aviso com o lugar exato, mesmo no modo fantasma. Quem estiver indo aparece pra você.',
+    text: 'Bateu, quebrou ou precisa de ajuda? Abra o menu ☰ do mapa e toque em SOS, depois segure o botão vermelho: todo mundo das suas equipes recebe o aviso com o lugar exato, mesmo no modo fantasma. Quem estiver indo aparece pra você.',
     icon: 'M12 3 2 20h20L12 3Z M12 9v5 M12 17v.5',
   },
   {

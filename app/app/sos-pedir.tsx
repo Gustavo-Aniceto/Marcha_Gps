@@ -11,15 +11,20 @@ import { lastKnownPosition } from '../src/lib/lastPosition';
 import { SOS_KINDS, type SosKind } from '../src/lib/sos.ts';
 import { colors, corner } from '../src/theme/tokens.ts';
 
+const HOLD_MS = 1500;
+
 export default function SosPedir() {
   const router = useRouter();
   const [kind, setKind] = useState<SosKind | null>(null);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  const [holding, setHolding] = useState(false);
+  const [hint, setHint] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function send() {
-    if (!kind) return;
+    if (!kind || busy) return;
+    setHolding(false);
     const pos = lastKnownPosition();
     if (!pos) { setError('Não achei sua localização. Ligue o GPS (e libere a localização pro app) e tente de novo.'); return; }
     setBusy(true); setError(null);
@@ -69,11 +74,23 @@ export default function SosPedir() {
 
       {error && <Text style={{ color: colors.danger, fontSize: 14, lineHeight: 20 }} accessibilityLiveRegion="polite">{error}</Text>}
 
-      <Pressable onPress={send} disabled={!kind || busy} accessibilityRole="button"
+      {/* segurar pra enviar: evita pedido sem querer (toque rápido só explica) */}
+      <Pressable onPress={() => kind && setHint(true)} onLongPress={send} delayLongPress={HOLD_MS}
+                 onPressIn={() => kind && setHolding(true)} onPressOut={() => setHolding(false)}
+                 disabled={!kind || busy} accessibilityRole="button"
+                 accessibilityLabel="Avisar minhas equipes" accessibilityHint="Segure o botão por um segundo e meio pra enviar"
+                 accessibilityActions={[{ name: 'activate' }]} onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === 'activate') send(); }}
                  style={({ pressed }) => ({ minHeight: 58, borderRadius: corner.field, backgroundColor: colors.danger, alignItems: 'center',
                                              justifyContent: 'center', opacity: !kind || busy ? 0.45 : pressed ? 0.85 : 1 })}>
-        <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '800' }}>{busy ? 'Avisando…' : 'Avisar minhas equipes'}</Text>
+        <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '800' }}>
+          {busy ? 'Avisando…' : holding ? 'Continue segurando…' : 'Segure pra avisar minhas equipes'}
+        </Text>
       </Pressable>
+      {hint && !busy && (
+        <Text style={{ color: colors.textMuted, fontSize: 13, textAlign: 'center' }} accessibilityLiveRegion="polite">
+          Pra não mandar sem querer, segure o botão até enviar.
+        </Text>
+      )}
     </Screen>
   );
 }

@@ -425,6 +425,13 @@ export default function Mapa() {
                   <Text style={[s.menuText, { color: ui.text }]}>{o.l}</Text>
                 </Pressable>
               ))}
+              {/* SOS fica aqui (escondido no menu) pra ninguém apertar sem querer */}
+              {!sos.mine && (
+                <Pressable style={[s.menuItem, s.menuSos]} onPress={() => { setMenu(false); router.push('/sos-pedir'); }}
+                           accessibilityRole="button" accessibilityLabel="SOS: pedir ajuda pras minhas equipes">
+                  <Text style={[s.menuText, { color: colors.danger }]}>SOS · pedir ajuda</Text>
+                </Pressable>
+              )}
             </View>
           )}
         </>
@@ -536,14 +543,6 @@ export default function Mapa() {
           <Path d="M12 10v6M9 13h6" stroke={chrome.report} strokeWidth={2.2} strokeLinecap="round" />
         </Svg>
       </Pressable>
-
-      {/* SOS: pede ajuda pras equipes */}
-      {!sos.mine && (
-        <Pressable style={[s.sosBtn, { bottom: (navigating ? NAV_H : IDLE_H) + (navigating ? 206 : 146) }]}
-                   onPress={() => router.push('/sos-pedir')} accessibilityRole="button" accessibilityLabel="SOS: pedir ajuda pras minhas equipes">
-          <Text style={s.sosBtnText}>SOS</Text>
-        </Pressable>
-      )}
 
       {/* minha localização / voltar pro carro, e ver a rota inteira */}
       {following ? (
@@ -720,6 +719,7 @@ const s = StyleSheet.create({
   menuHead: { fontSize: 12, paddingHorizontal: 14, paddingVertical: 8 },
   menuItem: { minHeight: 46, justifyContent: 'center', paddingHorizontal: 14 },
   menuText: { fontSize: 15, fontWeight: '600' },
+  menuSos: { borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.08)' },
   maneuver: { position: 'absolute', top: 0, left: 0, right: 0, paddingTop: 46, paddingBottom: 14, paddingHorizontal: 18,
               backgroundColor: chrome.banner, gap: 4,
               shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 6 },
@@ -756,10 +756,6 @@ const s = StyleSheet.create({
                paddingHorizontal: 18, borderRadius: 26, borderWidth: 1,
                shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 5 },
   searchText: { fontSize: 17, fontWeight: '600' },
-  sosBtn: { position: 'absolute', right: 18, width: 52, height: 52, borderRadius: 26, backgroundColor: colors.danger, borderWidth: 2,
-            borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center',
-            shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 5 },
-  sosBtnText: { color: '#FFFFFF', fontWeight: '900', fontSize: 13, letterSpacing: 0.5 },
   sosBar: { position: 'absolute', left: 12, right: 84, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 16, backgroundColor: colors.danger,
             zIndex: 42, shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 6 },
   sosBarTitle: { color: '#FFFFFF', fontWeight: '800', fontSize: 15 },
