@@ -47,7 +47,9 @@ def segs_do(v):
     segs = []
     for i, c in enumerate(v['cenas']):
         nome = f"{v['nome']}-{i}"
-        cc = dict(telas=[c['tela']], foco=[tuple(c['foco'])], chip=c['chip'], txt=c['txt'])
+        tl = c['tela'] if isinstance(c['tela'], list) else [c['tela']]
+        fc = [tuple(f) for f in c['foco']] if isinstance(c['foco'][0], list) else [tuple(c['foco'])]
+        cc = dict(telas=tl, foco=fc, chip=c['chip'], txt=c['txt'])
         segs.append((nome, man[nome] + LEAD + GAP, (lambda cc: (lambda t, T: cena_tela(cc, t, T)))(cc), [(nome, LEAD)]))
     dc = man['cta']; pt = [LEAD + dc * p for p in cfg['cta']['passos']]
     segs.append(('cta', LEAD + dc + 1.4, lambda t, T: cena_cta(t, T, pt), [('cta', LEAD)]))
@@ -62,7 +64,9 @@ if '--quadros' in sys.argv:
     sys.exit(0)
 
 os.makedirs(OUTDIR, exist_ok=True)
+SO = sys.argv[sys.argv.index('--so') + 1] if '--so' in sys.argv else None
 for v in cfg['videos']:
+    if SO and v['nome'] != SO: continue
     segs = segs_do(v)
     tmp = f'/tmp/curtos/{v["nome"]}'; os.makedirs(tmp, exist_ok=True)
     lista = []

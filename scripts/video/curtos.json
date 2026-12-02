@@ -191,7 +191,7 @@
      "tela": "12-oficina",
      "foco": [
       0.5,
-      0.3
+      0.22
      ],
      "chip": "MARCHA GPS",
      "txt": "E se a sua *garagem de verdade* coubesse no celular?"
@@ -208,10 +208,19 @@
     },
     {
      "fala": "Cada modificação numa fase. O que já foi pro carro, e o que ainda vem, com o valor previsto.",
-     "tela": "14-mods",
+     "tela": [
+      "13-ficha",
+      "14-mods"
+     ],
      "foco": [
-      0.5,
-      0.4
+      [
+       0.5,
+       0.3
+      ],
+      [
+       0.5,
+       0.45
+      ]
      ],
      "chip": "FICHA DO CARRO",
      "txt": "Cada *modificação numa fase:* o que já foi e o que *ainda vem.*"
