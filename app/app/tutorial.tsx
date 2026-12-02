@@ -1,13 +1,16 @@
 // Tutorial do primeiro acesso (e "Como usar o app" no menu ☰ do mapa).
-// Telas curtas, uma função por vez; arrastar pro lado ou tocar em Próximo. Dá pra pular.
+// Telas curtas, uma função por vez; arrastar pro lado ou tocar em Próximo.
+// Na primeira vez (conta nova) é obrigatório: sem "Pular" e só termina no último passo. Depois, dá pra pular.
 import React, { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Svg, { Path } from 'react-native-svg';
 import { Button } from '../src/components/ui';
 import { goBack } from '../src/lib/goBack';
+import { db } from '../src/lib/db';
+import { useSession } from '../src/lib/session';
 import { nextStep, TUTORIAL, TUTORIAL_KEY, type TutorialStep } from '../src/lib/tutorial.ts';
 import { chrome, colors, fonts } from '../src/theme/tokens.ts';
 
@@ -17,6 +20,10 @@ const TONE: Record<TutorialStep['tone'], string> = {
 
 export default function Tutorial() {
   const router = useRouter();
+  const { profile, refreshProfile } = useSession();
+  const { primeira } = useLocalSearchParams<{ primeira?: string }>();
+  const required = primeira === '1' || profile?.tutorial_done === false;
+  const [busy, setBusy] = useState(false);
   const { width } = useWindowDimensions();
   const pageW = Math.min(width, 560);
   const [i, setI] = useState(0);
@@ -27,7 +34,14 @@ export default function Tutorial() {
   const last = nextStep(i) == null;
 
   async function finish() {
-    try { await AsyncStorage.setItem(TUTORIAL_KEY, '1'); } catch { /* sem armazenamento: mostra de novo depois */ }
+    try { await AsyncStorage.setItem(TUTORIAL_KEY, '1'); } catch { /* sem armazenamento */ }
+    if (profile?.tutorial_done === false) {
+      setBusy(true);
+      await db.rpc('mark_tutorial_done');
+      await refreshProfile();
+      router.replace('/');
+      return;
+    }
     goBack(router);
   }
 
@@ -40,7 +54,7 @@ export default function Tutorial() {
     <SafeAreaView style={s.screen} edges={['top', 'bottom']}>
       <View style={[s.top, { width: pageW }]}>
         <Text style={s.count}>{i + 1} de {TUTORIAL.length}</Text>
-        {!last && (
+        {!last && !required && (
           <Pressable onPress={finish} accessibilityRole="button" hitSlop={12} style={s.skip}>
             <Text style={s.skipText}>Pular</Text>
           </Pressable>
@@ -82,7 +96,7 @@ export default function Tutorial() {
             </View>
           )}
           <View style={{ flex: 2 }}>
-            <Button title={last ? 'Começar' : 'Próximo'} color={tone} onPress={() => (last ? finish() : go(i + 1))} />
+            <Button title={last ? 'Começar' : 'Próximo'} color={tone} loading={busy} onPress={() => (last ? finish() : go(i + 1))} />
           </View>
         </View>
       </View>

@@ -85,4 +85,6 @@ export interface Profile {
   bio?: string | null;
   notify_prefs?: { equipes: boolean; eventos: boolean; social: boolean } | null;
   joined_at?: string | null;
+  /** já passou pelo tutorial (novo usuário é obrigado a passar uma vez) */
+  tutorial_done?: boolean;
 }

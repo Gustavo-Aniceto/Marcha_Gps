@@ -35,6 +35,12 @@ export const TUTORIAL: TutorialStep[] = [
     icon: 'M5 19c3-6 11-2 14-14 M15 5h4v4',
   },
   {
+    id: 'paradas', tone: 'route', where: 'Mapa · “Para onde?” → + Parada',
+    title: 'Várias paradas e Waze',
+    text: 'Monte uma sequência de destinos: o app leva de um em um. Prefere o Waze? Toque em “Waze” e ele abre já no próximo destino; o Google Maps abre com todos.',
+    icon: 'M6 19a2 2 0 1 0 0-.01 M18 5a2 2 0 1 0 0-.01 M12 12a2 2 0 1 0 0-.01 M7.5 17.5 10.5 13.5 M13.5 10.5 16.5 6.5',
+  },
+  {
     id: 'avisar', tone: 'report', where: 'Mapa · botão amarelo',
     title: 'Avise a galera',
     text: 'Viu lombada alta, valeta, buraco, blitz ou radar? Toque no botão amarelo (com o carro parado ou pelo carona). Quando 3 pessoas confirmam, você ganha pontos no Radar.',
@@ -57,6 +63,12 @@ export const TUTORIAL: TutorialStep[] = [
     title: 'Entre na sua equipe',
     text: 'Ache a sua equipe na lista, abra a página dela e toque em “Pedir pra entrar”. Quem aprova é o fundador. Depois a galera confirma que te conhece e um admin faz o check-in com o seu QR num encontro.',
     icon: 'M3 20a6 6 0 0 1 12 0 M9 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z M16 5a3 3 0 0 1 0 6 M18 20a6 6 0 0 0-3-5.2',
+  },
+  {
+    id: 'sos', tone: 'warn', where: 'Mapa · botão SOS',
+    title: 'SOS: chama a equipe',
+    text: 'Bateu, quebrou ou precisa de ajuda? Toque no botão vermelho SOS: todo mundo das suas equipes recebe o aviso com o lugar exato, mesmo no modo fantasma. Quem estiver indo aparece pra você.',
+    icon: 'M12 3 2 20h20L12 3Z M12 9v5 M12 17v.5',
   },
   {
     id: 'feed', tone: 'neon', where: 'Aba Feed',
