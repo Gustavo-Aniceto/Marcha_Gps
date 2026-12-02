@@ -78,8 +78,8 @@ await shot(page, '5-ficha');
 // mod prevista na fase Motor
 const motor = page.getByText(/Fase \d · Motor/);
 await motor.click();
-await page.getByLabel('Outra modificação').first().fill('Turbo teste');
-await page.getByRole('button', { name: 'Adicionar' }).first().click();
+await page.getByLabel('Outra modificação').last().fill('Turbo teste');
+await page.getByRole('button', { name: 'Adicionar', exact: true }).last().click();
 await page.getByText('Turbo teste').first().waitFor({ timeout: 15000 });
 must(true, 'modificação "Turbo teste" adicionada');
 await page.getByText('Turbo teste').first().click();
