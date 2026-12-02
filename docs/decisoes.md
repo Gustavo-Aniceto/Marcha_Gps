@@ -25,7 +25,7 @@ GPS com cara de videogame pra quem curte carro. Slogan: **"Carros modificados e 
 - Código de convite aceita O no lugar de 0 e I/L no lugar de 1; pela metade, diz quanto falta. Quem entrou com um e-mail sem conta vê "Não achamos conta com esse e-mail" e o botão pra sair e entrar com outro.
 
 ## Primeiro acesso
-- Depois de escolher o nome de usuário, abre um **tutorial** curto (8 telas: boas-vindas, garagem, rota, avisar, quem vê, Cena ao vivo, equipes, feed). Dá pra pular e rever pelo menu ☰ → "Como usar o app".
+- Depois de escolher o nome de usuário, abre um **tutorial** curto (10 telas: boas-vindas, garagem, rota, várias paradas/Waze, avisar, quem vê, Cena ao vivo, equipes, SOS, feed). Na primeira vez é obrigatório (sem "Pular"); depois dá pra rever pelo menu ☰ → "Como usar o app".
 - Toda tela tem **voltar**; se a pessoa abriu direto na tela (link ou app recarregado), o voltar leva pro mapa (ou pra aba Equipes, nas telas de equipe).
 
 ## Carro
