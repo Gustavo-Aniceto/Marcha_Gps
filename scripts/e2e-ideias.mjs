@@ -28,7 +28,7 @@ fs.writeFileSync(`${out}/pediu-codigo`, '1');
 await waitFile(page, 'otp.txt');
 await page.keyboard.type(fs.readFileSync(`${out}/otp.txt`, 'utf8').trim());
 await page.getByPlaceholder('ex.: vini.fixa').waitFor({ timeout: 30000 });
-await page.getByPlaceholder('ex.: vini.fixa').fill('E2E Teste');
+await page.getByPlaceholder('ex.: vini.fixa').fill(`E2E ${email.split('@')[0].replace(/\D/g, '')} Teste`);
 log('nome limpo =', await page.getByPlaceholder('ex.: vini.fixa').inputValue());
 await page.getByRole('button', { name: 'Entrar no Marcha GPS' }).click();
 
