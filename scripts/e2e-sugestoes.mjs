@@ -17,6 +17,7 @@ const ctx = await browser.newContext({ ...devices['Pixel 7'], locale: 'pt-BR',
   geolocation: { latitude: -23.5614, longitude: -46.6559, accuracy: 10 }, permissions: ['geolocation'] });
 const page = await ctx.newPage();
 page.on('pageerror', (e) => log('[erro da página]', e.message));
+page.on('response', (r) => { if (r.status() >= 400) log('[http]', r.status(), r.request().method(), r.url().slice(0, 140)); });
 page.on('console', (m) => { if (m.type() === 'error') log('[console]', m.text().slice(0, 200)); });
 
 await page.goto(`${base}/inicio?codigo=${code}`);
