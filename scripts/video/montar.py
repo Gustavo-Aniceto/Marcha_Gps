@@ -267,7 +267,7 @@ for nome, T, fn, _ in segs:
     print('cena', nome, round(T, 2), 's', flush=True)
 
 # ---------- áudio: falas nos instantes certos ----------
-rate = 22050
+rate = 24000
 total = sum(round(T * FPS) for _, T, _, _ in segs) / FPS
 buf = bytearray(int(total * rate) * 2)
 t0 = 0.0
