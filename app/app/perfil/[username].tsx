@@ -18,6 +18,7 @@ import { loadFeed, type Post, type PostKind } from '../../src/lib/social';
 import { readableAccent } from '../../src/lib/contrast.ts';
 import { colors, fonts } from '../../src/theme/tokens.ts';
 import { goBack } from '../../src/lib/goBack';
+import { PublicGarage } from '../../src/components/garage/PublicGarage';
 
 interface PublicProfile {
   id: string; username: string; avatar_key: string | null; joined_at: string; posts: number; mine: boolean;
@@ -219,6 +220,8 @@ export default function Perfil() {
               </View>
             </>
           )}
+
+          <PublicGarage username={p.username} />
 
           {p.mine && <Composer onPosted={load} initialMode={tab === 'tudo' ? 'post' : tab} key={`composer-${tab}`} />}
 

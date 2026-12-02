@@ -23,6 +23,7 @@ export const PRIVACY: LegalSection[] = [
       'Conta: o e-mail (e nome/foto, se você entrar com Google) fica no serviço de login (Neon Auth), guardado no nosso próprio banco, separado do resto.',
       'Perfil: nome de usuário, nome, bio, foto, quem te convidou e a data em que você entrou.',
       'Carros: marca, modelo, ano, cor, medidas (altura, aro, suspensão etc.), fotos que você manda e a ficha FIPE que você escolher.',
+      'Garagem: como você montou a oficina em 3D (peças e onde estão), a ficha do carro (km, potência, câmbio, anotações), as modificações que você quer fazer ou já fez (com valores previstos e gastos), os gastos que você lança (combustível, manutenção, seguro etc.) e as medições de dinamômetro. Valores, km, potência e gastos ficam só com você; quem abre o seu perfil vê apenas a oficina montada e o NOME das modificações que já estão no carro (você pode esconder isso na ficha).',
       'Localização: só enquanto o app está aberto e você não está no modo fantasma (ou está num comboio). Guardamos a última posição e um histórico curto de 15 minutos (usado pro atraso opcional na Cena ao vivo). Ao parar de compartilhar, o histórico é apagado. A velocidade nunca vai pro servidor.',
       'O que você publica: posts, fotos, comentários, curtidas, votos em enquete (secretos), avisos do Radar (com o local), confirmações, presença em eventos e fotos de "fazer a mídia".',
       'Equipes: de quais equipes você faz parte, pedidos pra entrar, verificações e convites.',
@@ -67,7 +68,7 @@ export const PRIVACY: LegalSection[] = [
   {
     title: 'Por quanto tempo',
     items: [
-      'Enquanto sua conta existir. Ao apagar a conta, somem perfil, carros, posts, comentários, posições, bloqueios e denúncias que você fez.',
+      'Enquanto sua conta existir. Ao apagar a conta, somem perfil, carros, garagem, ficha, modificações, gastos, posts, comentários, posições, bloqueios e denúncias que você fez.',
       'Histórico de posição: 15 minutos. Erros do app: 30 dias. Avisos do Radar que você fez continuam no mapa sem o seu nome (são segurança de todo mundo).',
     ],
   },

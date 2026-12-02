@@ -52,13 +52,13 @@ select t.throws(format($$ select public.review_crew_request(%L, 'rejected') $$, 
 
 select t.login(:'founder');
 select t.ok(public.is_crew_admin(:'crew'), 'fundador vira admin verificado');
-select t.ok((select invites_left from public.my_profile()) = 5, 'fundador ganha 5 convites');
+select t.ok((select invites_left from public.my_profile()) = 30, 'fundador começa com 30 convites');
 
 -- convites da equipe
 select public.create_invite('app') as code_a \gset
 select public.create_invite('app') as code_b \gset
 select public.create_invite('app') as code_n \gset
-select t.ok((select invites_left from public.my_profile()) = 2, 'convites descontados');
+select t.ok((select invites_left from public.my_profile()) = 27, 'convites descontados');
 select t.throws(format($$ select public.redeem_invite(%L, 'eu.mesmo') $$, :'code_a'), 'own_invite');
 
 select t.login(:'a');  select public.redeem_invite(:'code_a', 'membro.a');
@@ -128,7 +128,7 @@ select t.ok((select count(*) from public.invites) = 0, 'não vê convites dos ou
 
 -- convites acabam
 select t.login(:'founder');
-select public.create_invite('app'); select public.create_invite('app');
+select public.create_invite('app') from generate_series(1, 27);
 select t.throws(format($$ select public.create_invite('app') $$), 'no_invites_left');
 
 -- tema: só admin

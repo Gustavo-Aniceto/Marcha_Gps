@@ -24,8 +24,8 @@ export const TUTORIAL: TutorialStep[] = [
   },
   {
     id: 'garagem', tone: 'neon', where: 'Aba Garagem',
-    title: 'Monte o seu carro',
-    text: 'Manda de 1 a 3 fotos e a IA monta o carrinho que aparece no mapa. Coloca a altura do chão: é com ela que o GPS sabe o que raspa no seu carro.',
+    title: 'Monte o carro e a garagem',
+    text: 'Manda fotos e a IA monta o carrinho do mapa. Depois monte a oficina em 3D, guarde a ficha, as modificações (feitas e futuras) e os gastos do carro.',
     icon: 'M3 16v-3l2-5h14l2 5v3H3Z M7.5 17.5a2 2 0 1 0 0 .01 M16.5 17.5a2 2 0 1 0 0 .01',
   },
   {

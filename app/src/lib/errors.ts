@@ -58,6 +58,9 @@ const MESSAGES: Record<string, string> = {
   own_content: 'Isso é seu: dá pra apagar em vez de denunciar.',
   invalid_reason: 'Escolha o motivo da denúncia.',
   invalid_action: 'Ação inválida.',
+  garage_full: 'A garagem está cheia (40 peças). Tira uma pra colocar outra.',
+  garage_overlap: 'Tem peça fora do tabuleiro ou uma em cima da outra. Arruma e salva de novo.',
+  invalid_garage: 'Não consegui salvar a garagem. Confere se o carro ainda está na sua lista e tenta de novo.',
   // genérico: fica por último (os "algo_not_found" acima ganham antes)
   not_found: 'Não achei isso. Pode ter sido apagado.',
 };
@@ -71,6 +74,11 @@ const CHECKS: Record<string, string> = {
   cars_rim_check: 'Aro inválido (13 a 22).',
   cars_camber_deg_check: 'Cambagem inválida.',
   cars_one_active_per_owner: 'Você já tem um carro ativo. Abre a garagem de novo e salva.',
+  car_expenses_amount_cents_check: 'Valor inválido: coloque um valor maior que zero.',
+  car_mods_title_check: 'O nome da modificação precisa ter de 2 a 80 letras.',
+  car_sheets_km_check: 'Km inválido.',
+  car_sheets_power_hp_check: 'Potência inválida (de 10 a 3000 cv).',
+  car_dyno_power_hp_check: 'Potência inválida (de 10 a 3000 cv).',
   posts_carro_tem_foto: 'Foto do carro precisa de foto.',
 };
 

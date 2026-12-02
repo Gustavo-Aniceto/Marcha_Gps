@@ -1,4 +1,5 @@
-// Garagem: até 5 carros por pessoa; um deles é o que aparece no mapa ("Usar este no mapa").
+// Garagem: 4 abas. Oficina (tabuleiro 3D com o carro dentro), Ficha (modificações e previsto x realizado), Gastos e Carro
+// (monta o carrinho do mapa). Até 5 carros por pessoa; um deles é o que aparece no mapa ("Usar este no mapa").
 // Monta o carro que aparece no mapa. A pessoa manda fotos do carro e a IA monta o carrinho
 // (tipo, cor, vidro, aerofólio, marca e modelo); dá pra ajustar tudo à mão antes de salvar.
 // Depois da foto abre a ficha da tabela FIPE (marca, modelo, versão, ano, código, preço) pra confirmar.
@@ -22,6 +23,14 @@ import { BODIES, CAR_COLORS, type BodyType } from '../../src/lib/carBodies.ts';
 import { guessSummary, guessToCar } from '../../src/lib/carGuess.ts';
 import { analyzeCar, carErrorText, RoutingError } from '../../src/lib/routing';
 import { photoDataUri, photoUrl, uploadPhoto } from '../../src/lib/photos';
+import { OficinaTab, type GarageCar } from '../../src/components/garage/OficinaTab';
+import { FichaTab } from '../../src/components/garage/FichaTab';
+import { GastosTab } from '../../src/components/garage/GastosTab';
+
+type GarageTab = 'oficina' | 'ficha' | 'gastos' | 'carro';
+const TABS: { value: GarageTab; label: string }[] = [
+  { value: 'oficina', label: 'Oficina' }, { value: 'ficha', label: 'Ficha' }, { value: 'gastos', label: 'Gastos' }, { value: 'carro', label: 'Carro' },
+];
 
 interface CarForm {
   id?: string;
@@ -57,6 +66,7 @@ export default function Garagem() {
   const [analyzing, setAnalyzing] = useState(false);
   const [guessText, setGuessText] = useState<string | null>(null);
   const [aiError, setAiError] = useState<string | null>(null);
+  const [tab, setTab] = useState<GarageTab>('oficina');
   const [fipeOpen, setFipeOpen] = useState(false);
   const [fipeHint, setFipeHint] = useState<{ make?: string; model?: string; year?: number | null }>({});
 
@@ -108,12 +118,19 @@ export default function Garagem() {
     setCars(list);
     const pick = list.find((c) => c.id === keepId) ?? list[0];
     if (pick) setCar(pick);
+    else setTab('carro');   // ainda sem carro: começa montando o carrinho
   }, [profile]);
 
   useFocusEffect(useCallback(() => { loadCars(car.id); }, [loadCars]));
 
   function openCar(c: CarForm | null) {
     setCar(c ?? EMPTY); setPhotos([]); setGuessText(null); setAiError(null); setMsg(null); setError(null); setConfirmRemove(false);
+  }
+
+  // toque no carro da oficina: abre a ficha dele
+  function openFromBoard(id: string) {
+    const c = cars.find((x) => x.id === id);
+    if (c) { openCar(c); setTab('ficha'); }
   }
 
   async function putOnMap() {
@@ -184,12 +201,22 @@ export default function Garagem() {
       : 'Salvo na garagem. Toque em "Usar este no mapa" quando for sair com ele.');
   }
 
+  const boardCars: GarageCar[] = cars.filter((c) => c.id).map((c) => ({
+    id: c.id as string, make: c.make, model: c.model, color: c.color, body_type: c.body_type, tint: c.tint, spoiler: c.spoiler,
+    neon: c.neon, is_active: c.is_active,
+  }));
+
   return (
     <Screen>
       <Title>Garagem</Title>
+      <Pills options={TABS} value={tab} onChange={(v) => { setTab(v); setMsg(null); setError(null); }} />
+
+      {tab === 'oficina' && (
+        <OficinaTab cars={boardCars} onOpenCar={openFromBoard} />
+      )}
 
       {/* meus carros: um fica no mapa; os outros esperam na garagem */}
-      {cars.length > 0 && (
+      {tab !== 'oficina' && cars.length > 0 && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {cars.map((c) => {
             const on = c.id === car.id;
@@ -216,8 +243,16 @@ export default function Garagem() {
           )}
         </View>
       )}
-      {cars.length > 0 && !car.id && <Body dim>Carro novo: monte abaixo e salve. Ele fica na garagem até você escolher sair com ele.</Body>}
+      {tab !== 'oficina' && cars.length > 0 && !car.id && tab === 'carro' && <Body dim>Carro novo: monte abaixo e salve. Ele fica na garagem até você escolher sair com ele.</Body>}
 
+      {tab === 'ficha' && (car.id
+        ? <FichaTab key={car.id} car={{ id: car.id, make: car.make, model: car.model, year: car.year, fipe_price: car.fipe_price }} />
+        : <Card><Body dim>Salve o carro na aba Carro primeiro. Depois a ficha, as modificações e o placar do projeto ficam aqui.</Body></Card>)}
+      {tab === 'gastos' && (car.id
+        ? <GastosTab key={car.id} car={{ id: car.id, make: car.make, model: car.model }} />
+        : <Card><Body dim>Salve o carro na aba Carro primeiro. Depois dá pra lançar combustível, manutenção e o resto aqui.</Body></Card>)}
+
+      {tab === 'carro' && (<>
       <Card style={{ gap: 10 }}>
         <Text style={{ color: colors.text, fontSize: 16, fontWeight: '700' }}>Monte seu carrinho pelas fotos</Text>
         <Body dim>Manda de 1 a 3 fotos do seu carro (de lado, de frente ou de trás). A gente reconhece o tipo, a cor,
@@ -363,6 +398,7 @@ export default function Garagem() {
         <Button title={confirmRemove ? 'Toque de novo pra tirar da garagem' : 'Tirar da garagem'} variant="secondary"
                 color={colors.danger} onPress={removeCar} />
       )}
+      </>)}
     </Screen>
   );
 }

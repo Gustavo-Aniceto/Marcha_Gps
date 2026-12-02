@@ -1,0 +1,161 @@
+// A oficina: tabuleiro 10x10 visto em isométrico, onde a pessoa monta a garagem e deixa o carro dentro.
+// Puro (sem React): regras de encaixe (iguais às de `save_garage()` no banco), projeção isométrica e a
+// matriz que "deita" o desenho do carrinho visto de cima em cima das casas do tabuleiro.
+
+export const BOARD = 10;
+export const MAX_ITEMS = 40;
+
+export type ItemKind = 'car' | 'lift' | 'toolbox' | 'tires' | 'parts' | 'shelf' | 'neon' | 'plant' | 'fridge' | 'flag';
+export type Floor = 'grafite' | 'concreto' | 'xadrez' | 'verde';
+
+export interface GarageItem {
+  /** só pra o app achar o item na tela; o banco gera o dele */
+  id: string;
+  kind: ItemKind;
+  x: number;
+  y: number;
+  /** 0 = comprido ao longo do x, 1 = ao longo do y */
+  rot: 0 | 1;
+  car_id?: string | null;
+}
+
+export interface KindInfo { id: ItemKind; label: string; hint: string; long: boolean }
+
+/** Peças da paleta (o carro entra pela lista de carros da pessoa, não por aqui). */
+export const KINDS: KindInfo[] = [
+  { id: 'lift', label: 'Elevador', hint: '2 casas · o carro sobe nele', long: true },
+  { id: 'toolbox', label: 'Ferramentas', hint: 'Bancada de ferramentas', long: false },
+  { id: 'tires', label: 'Pneus', hint: 'Pilha de pneus', long: false },
+  { id: 'parts', label: 'Peças', hint: 'Caixa de peças', long: false },
+  { id: 'shelf', label: 'Estante', hint: 'Estante de troféus e peças', long: false },
+  { id: 'fridge', label: 'Geladeira', hint: 'A cerveja do pós-rolê', long: false },
+  { id: 'neon', label: 'Letreiro', hint: 'Letreiro neon', long: false },
+  { id: 'flag', label: 'Bandeira', hint: 'Bandeira da equipe', long: false },
+  { id: 'plant', label: 'Planta', hint: 'Um verde pra garagem', long: false },
+];
+
+export const FLOORS: { id: Floor; label: string; a: string; b: string }[] = [
+  { id: 'grafite', label: 'Grafite', a: '#2A2F38', b: '#242830' },
+  { id: 'concreto', label: 'Concreto', a: '#767C86', b: '#6B717B' },
+  { id: 'xadrez', label: 'Xadrez', a: '#E4E6EA', b: '#20242B' },
+  { id: 'verde', label: 'Epóxi verde', a: '#2D5A3F', b: '#264C36' },
+];
+
+export const isLong = (k: ItemKind) => k === 'car' || k === 'lift';
+export const kindLabel = (k: ItemKind) => (k === 'car' ? 'Carro' : KINDS.find((i) => i.id === k)?.label ?? k);
+
+/** Casas que o item ocupa. */
+export function cellsOf(it: Pick<GarageItem, 'kind' | 'x' | 'y' | 'rot'>): [number, number][] {
+  if (!isLong(it.kind)) return [[it.x, it.y]];
+  return it.rot === 0 ? [[it.x, it.y], [it.x + 1, it.y]] : [[it.x, it.y], [it.x, it.y + 1]];
+}
+
+export const inBoard = (cells: [number, number][]) => cells.every(([x, y]) => x >= 0 && y >= 0 && x < BOARD && y < BOARD);
+
+/** Só o carro pode ficar em cima do elevador (e o elevador em baixo do carro). */
+export function overlaps(a: GarageItem, b: GarageItem): boolean {
+  if (a.id === b.id) return false;
+  if ((a.kind === 'car' && b.kind === 'lift') || (a.kind === 'lift' && b.kind === 'car')) return false;
+  const bc = new Set(cellsOf(b).map(([x, y]) => `${x},${y}`));
+  return cellsOf(a).some(([x, y]) => bc.has(`${x},${y}`));
+}
+
+export type PlaceError = 'fora' | 'ocupado' | 'cheio' | null;
+
+/** Dá pra deixar `it` aí? (ignora o próprio item, então serve pra mover e girar). */
+export function placeError(items: GarageItem[], it: GarageItem): PlaceError {
+  if (!inBoard(cellsOf(it))) return 'fora';
+  const others = items.filter((o) => o.id !== it.id);
+  if (others.length >= MAX_ITEMS) return 'cheio';
+  if (others.some((o) => overlaps(it, o))) return 'ocupado';
+  return null;
+}
+
+export const PLACE_TEXT: Record<Exclude<PlaceError, null>, string> = {
+  fora: 'Não cabe aí: passa da borda do tabuleiro. Escolha outra casa ou gire a peça.',
+  ocupado: 'Essa casa já está ocupada. Escolha outra.',
+  cheio: 'A garagem está cheia (40 peças). Tire uma pra colocar outra.',
+};
+
+/** Item de cima da casa (x,y): o que aparece na frente quando tem carro em cima do elevador. */
+export function itemAt(items: GarageItem[], x: number, y: number): GarageItem | null {
+  const hit = items.filter((i) => cellsOf(i).some(([cx, cy]) => cx === x && cy === y));
+  return hit.find((i) => i.kind === 'car') ?? hit[0] ?? null;
+}
+
+/** Gira o item: se não couber girado (borda), tenta recuar uma casa. */
+export function rotated(items: GarageItem[], it: GarageItem): GarageItem | null {
+  if (!isLong(it.kind)) return it;
+  const rot = it.rot === 0 ? 1 : 0;
+  for (const [dx, dy] of [[0, 0], [rot === 0 ? -1 : 0, rot === 1 ? -1 : 0]]) {
+    const next = { ...it, rot: rot as 0 | 1, x: it.x + dx, y: it.y + dy };
+    if (next.x >= 0 && next.y >= 0 && placeError(items, next) === null) return next;
+  }
+  return null;
+}
+
+/** Onde colocar um carro (ou peça) pela primeira vez: primeira posição livre, do meio pra fora. */
+export function firstFree(items: GarageItem[], kind: ItemKind): { x: number; y: number; rot: 0 | 1 } | null {
+  const order: [number, number][] = [];
+  for (let y = 0; y < BOARD; y++) for (let x = 0; x < BOARD; x++) order.push([x, y]);
+  const c = (BOARD - 1) / 2;
+  order.sort((p, q) => Math.hypot(p[0] - c, p[1] - c) - Math.hypot(q[0] - c, q[1] - c));
+  for (const rot of (isLong(kind) ? [0, 1] : [0]) as (0 | 1)[]) {
+    for (const [x, y] of order) {
+      if (placeError(items, { id: '_', kind, x, y, rot }) === null) return { x, y, rot };
+    }
+  }
+  return null;
+}
+
+let seq = 0;
+export const newItemId = () => `n${Date.now().toString(36)}${(seq++).toString(36)}`;
+
+/** O que vai pro banco (`save_garage`). */
+export function toPayload(items: GarageItem[]) {
+  return items.map((i) => ({ kind: i.kind, x: i.x, y: i.y, rot: i.rot, ...(i.car_id ? { car_id: i.car_id } : {}) }));
+}
+
+// ---------------------------------------------------------------------------
+// Projeção isométrica
+// ---------------------------------------------------------------------------
+export interface Geom { hw: number; hh: number; ox: number; oy: number }
+
+/** Largura/altura de cada casa (metade) e onde fica o canto de cima do tabuleiro. */
+export const GEOM: Geom = { hw: 30, hh: 15, ox: BOARD * 30, oy: 78 };
+export const VIEW = { w: BOARD * 2 * GEOM.hw, h: BOARD * 2 * GEOM.hh + GEOM.oy + 18 };
+
+/** Ponto do tabuleiro (em casas, pode ser fracionado) → tela. `z` sobe o ponto em pixels. */
+export function project(bx: number, by: number, z = 0, g: Geom = GEOM): { x: number; y: number } {
+  return { x: g.ox + (bx - by) * g.hw, y: g.oy + (bx + by) * g.hh - z };
+}
+
+/**
+ * Matriz SVG (a,b,c,d,e,f) que leva o desenho do carrinho (vista de cima, frente pra cima, -32..32)
+ * pra cima das 2 casas que ele ocupa. Rot 0: frente aponta pro +x do tabuleiro; rot 1: pro +y.
+ * Como a vista de cima deitada no chão em isométrico é uma transformação afim, não precisa de 3D.
+ */
+export function carMatrix(it: Pick<GarageItem, 'x' | 'y' | 'rot'>, z = 0, g: Geom = GEOM): [number, number, number, number, number, number] {
+  const { hw, hh } = g;
+  const X = it.x, Y = it.y;
+  if (it.rot === 0) {
+    return [-hw / 64, hh / 64, -hw / 32, -hh / 32,
+            g.ox + hw * (X - Y) + hw * 0.5,
+            g.oy + hh * (X + Y) + hh * 1.5 - z];
+  }
+  return [-hw / 64, -hh / 64, hw / 32, -hh / 32,
+          g.ox + hw * (X - Y) - hw * 0.5,
+          g.oy + hh * (X + Y) + hh * 1.5 - z];
+}
+
+/** Ordem de desenho: de trás pra frente (quem tem x+y menor primeiro). */
+export function drawOrder(items: GarageItem[]): GarageItem[] {
+  const depth = (i: GarageItem) => Math.max(...cellsOf(i).map(([x, y]) => x + y)) * 10 + (i.kind === 'lift' ? 0 : i.kind === 'car' ? 2 : 1);
+  return [...items].sort((a, b) => depth(a) - depth(b));
+}
+
+/** Casa (x,y) → polígono do losango na tela. */
+export function tilePoints(x: number, y: number, g: Geom = GEOM): string {
+  return [project(x, y, 0, g), project(x + 1, y, 0, g), project(x + 1, y + 1, 0, g), project(x, y + 1, 0, g)]
+    .map((p) => `${Math.round(p.x * 10) / 10},${Math.round(p.y * 10) / 10}`).join(' ');
+}
