@@ -11,6 +11,10 @@
       "destination": "https://marcha-gps-api.guuhaniceto2.workers.dev/convite/pagina/:code"
     },
     {
+      "source": "/perfil/:username",
+      "destination": "/index.html"
+    },
+    {
       "source": "/((?!_expo|assets|.*\\..*).*)",
       "destination": "/index.html"
     }
