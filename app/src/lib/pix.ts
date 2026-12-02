@@ -54,7 +54,7 @@ export const SUPPORT_PERKS: { icon: string; title: string; sub: string; mode: 'a
   { icon: 'shield', title: 'Selo de apoiador', sub: 'Aparece no seu perfil, pra sempre.', mode: 'app' },
   { icon: 'heart', title: 'Moldura dourada na foto', sub: 'No perfil e no cartão que abre ao tocar no seu carro.', mode: 'app' },
   { icon: 'trophy', title: 'Nome no mural dos apoiadores', sub: 'Só aparece se você quiser; dá pra sair quando quiser.', mode: 'app' },
-  { icon: 'ticket', title: '+3 convites', sub: 'Pra levar sua equipe e seus amigos.', mode: 'app' },
+  { icon: 'ticket', title: '+5 convites', sub: 'Todo mundo começa com 5; quem apoia ganha mais 5 pra levar a equipe e os amigos.', mode: 'app' },
   { icon: 'chat', title: 'Grupo de apoiadores', sub: 'Vota nas próximas novidades antes de todo mundo.', mode: 'manual' },
   { icon: 'map', title: 'Cores e pintura exclusivas', sub: 'Pro seu carrinho no mapa e na garagem.', mode: 'manual' },
   { icon: 'pulse', title: 'Nome nos vídeos e eventos', sub: 'Um "apoio: @você" nas próximas edições.', mode: 'manual' },

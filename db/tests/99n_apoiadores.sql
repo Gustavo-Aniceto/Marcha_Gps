@@ -1,9 +1,10 @@
--- Apoiadores: só o master libera, selo no perfil, +3 convites uma vez, mural só de quem quer, cascata ao apagar conta
+-- Apoiadores: só o master libera, selo no perfil, +5 convites uma vez, mural só de quem quer, cascata ao apagar conta
 begin;
 select t.user('u_a_master', 'master.apoio');
 update public.profiles set is_master = true where id = 'u_a_master';
 select t.user('u_a_ana', 'ana.apoio');
 select t.user('u_a_beto', 'beto.apoio');
+select t.ok((select invites_left = 5 from public.profiles where id = 'u_a_beto'), 'conta nova já começa com 5 convites');
 update public.profiles set invites_left = 2 where id = 'u_a_ana';
 
 set local role authenticated;
@@ -17,7 +18,7 @@ select t.throws($$ select public.master_add_supporter('ninguem.assim') $$, 'not_
 select public.master_add_supporter('ana.apoio');
 select public.master_add_supporter('ana.apoio');
 reset role;
-select t.ok((select invites_left = 5 from public.profiles where id = 'u_a_ana'), 'ganhou +3 convites uma vez só');
+select t.ok((select invites_left = 7 from public.profiles where id = 'u_a_ana'), 'ganhou +5 convites uma vez só');
 select t.ok((select count(*) = 1 from public.notifications where user_id = 'u_a_ana' and kind = 'apoio'), 'ana foi avisada uma vez');
 set local role authenticated;
 select t.login('u_a_master');
@@ -41,5 +42,5 @@ select t.throws($$ select public.master_remove_supporter('ana.apoio') $$, 'not_f
 select t.ok((select supporter = false from public.public_profile('ana.apoio')), 'selo removido');
 select public.master_add_supporter('ana.apoio');
 reset role;
-select t.ok((select invites_left = 8 from public.profiles where id = 'u_a_ana'), 'refazer o selo depois de remover dá os convites de novo (decisão do master)');
+select t.ok((select invites_left = 12 from public.profiles where id = 'u_a_ana'), 'refazer o selo depois de remover dá os convites de novo (decisão do master)');
 rollback;

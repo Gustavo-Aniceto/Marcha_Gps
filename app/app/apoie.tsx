@@ -128,7 +128,7 @@ export default function Apoie() {
           <Mono>ADM MASTER · LIBERAR APOIADOR</Mono>
           <Field label="@ da pessoa que fez o Pix" value={who} onChangeText={setWho} autoCapitalize="none" autoCorrect={false} placeholder="usuario" />
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <View style={{ flex: 1 }}><Button title="Dar selo (+3 convites)" disabled={!who.trim()} loading={busy} onPress={() => grant(true)} /></View>
+            <View style={{ flex: 1 }}><Button title="Dar selo (+5 convites)" disabled={!who.trim()} loading={busy} onPress={() => grant(true)} /></View>
             <View style={{ flex: 1 }}><Button title="Tirar selo" variant="secondary" disabled={!who.trim()} onPress={() => grant(false)} /></View>
           </View>
         </Card>

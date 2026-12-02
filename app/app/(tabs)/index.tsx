@@ -19,6 +19,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { CarMarker } from '../../src/components/CarMarker';
 import { ProfileSheet } from '../../src/components/ProfileSheet';
 import { CarChooser } from '../../src/components/CarChooser';
+import { SupportNudge } from '../../src/components/SupportNudge';
 import { useTabBarSpace } from '../../src/components/GlassTabBar';
 import { ReportIcon } from '../../src/components/ReportIcon';
 import { Speedometer } from '../../src/components/Speedometer';
@@ -698,6 +699,7 @@ export default function Mapa() {
                       status={picked.same_crew ? 'SUA EQUIPE' : picked.approximate ? 'REGIÃO APROXIMADA' : undefined} />
       )}
       <CarChooser ownerId={profile?.id} onChosen={() => setCarRev((r) => r + 1)} />
+      <SupportNudge enabled={!navigating && !picked && !filterOpen && !menu} bottom={IDLE_H} />
       <MapFilterSheet visible={filterOpen} filter={filter} onChange={setFilter} onClose={() => setFilterOpen(false)} />
     </View>
   );
