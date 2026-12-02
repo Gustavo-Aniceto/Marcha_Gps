@@ -75,7 +75,9 @@ await page.getByRole('button', { name: 'Salvar ficha' }).click();
 await page.waitForTimeout(1500);
 await shot(page, '5-ficha');
 
+const step = async (n, fn) => { try { await fn(); } catch (e) { log('FALHOU no passo', n, '-', String(e.message).split('\n')[0]); process.exitCode = 1; await shot(page, `erro-${n}`).catch(() => {}); } };
 // mod prevista na fase Motor
+await step('mods', async () => {
 const motor = page.getByText(/Fase \d · Motor/);
 await motor.click();
 await page.getByLabel('Outra modificação').last().fill('Turbo teste');
@@ -85,13 +87,15 @@ must(true, 'modificação "Turbo teste" adicionada');
 await page.getByText('Turbo teste').first().click();
 await page.getByLabel(/Previsto \(R\$\)/).fill('4.800');
 await page.getByLabel(/Gasto \(R\$\)/).fill('4.650');
-await page.getByRole('button', { name: 'No carro' }).click();
+await page.getByRole('button', { name: 'No carro', exact: true }).last().click();
 await page.getByRole('button', { name: 'Salvar', exact: true }).click();
 await page.waitForTimeout(1500);
 must(await page.getByText(/R\$\s?4\.650/).count() > 0, 'valor gasto R$ 4.650 aparece na ficha');
 await shot(page, '6-mods');
+});
 
 // Gastos
+await step('gastos', async () => {
 await page.getByRole('button', { name: 'Gastos' }).click();
 await page.getByLabel(/Valor \(R\$\)/).waitFor({ timeout: 20000 });
 await page.getByRole('button', { name: 'Combustível' }).click();
@@ -100,14 +104,17 @@ await page.getByRole('button', { name: 'Lançar' }).click();
 await page.getByText(/89,90/).first().waitFor({ timeout: 15000 });
 must(true, 'gasto de R$ 89,90 lançado');
 await shot(page, '7-gastos');
+});
 
 // Perfil público (o próprio)
+await step('perfil', async () => {
 await page.goto(`${base}/perfil/e2e.garagem`);
 await page.getByText(/Garagem/).first().waitFor({ timeout: 30000 });
 await page.waitForTimeout(1500);
 await shot(page, '8-perfil');
 must(await page.getByText(/Turbo teste/).count() > 0, 'vitrine mostra o nome da mod instalada');
 must(await page.getByText(/4\.650|4650/).count() === 0, 'vitrine NÃO mostra o valor gasto');
+});
 
 log('FIM');
 await browser.close();
