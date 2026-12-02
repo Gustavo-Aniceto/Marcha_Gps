@@ -2,7 +2,7 @@
 // Linguagem simples, de propósito. Quando mudar algo que afete os dados, atualize a data.
 // Não é parecer jurídico: vale passar por um advogado antes de abrir pro público grande.
 
-export const LEGAL_UPDATED = '27 de novembro de 2026';
+export const LEGAL_UPDATED = '2 de dezembro de 2026';
 
 /** E-mail de contato sobre privacidade (LGPD). Enquanto não houver, a página mostra o caminho pelo app. */
 export const CONTACT_EMAIL: string | null = null;
@@ -30,7 +30,7 @@ export const PRIVACY: LegalSection[] = [
       'Comboio: de quais comboios você participou (entrada e saída). Ao entrar num comboio sua posição vai pro servidor mesmo no modo fantasma, só enquanto você estiver nele.',
       'Notificações no celular: se você ligar, guardamos o endereço que o navegador gera pra receber os avisos naquele aparelho (sem número de telefone). Desligou ou o aparelho saiu: apagamos.',
       'Uso: a última vez que você abriu o app (pra contar quantas pessoas usam; nunca aparece pra ninguém).',
-      'No seu aparelho: o app guarda o mapa por onde você passou e a rota em andamento, pra funcionar sem internet. Fica só no seu celular.',
+      'No seu aparelho: o app guarda o mapa por onde você passou e a rota em andamento, pra funcionar sem internet, e como você entrou da última vez (Google ou e-mail, com o e-mail), pra tela de entrar mostrar. Fica só no seu celular.',
       'Erros do app: quando algo quebra, o app manda a mensagem do erro, a tela, o navegador/celular e a sua conta (se estiver logado). Fica 30 dias, só pra consertar o app.',
     ],
   },
