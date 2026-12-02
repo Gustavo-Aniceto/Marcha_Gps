@@ -50,9 +50,15 @@ export default function Entrar() {
   useEffect(() => {
     if (!authNotice) return;
     setError(authNotice); clearAuthNotice();
-    // tira o ?error=... do endereço (senão, recarregando, o aviso volta)
-    router.setParams({ error: undefined, error_description: undefined, neon_auth_session_verifier: undefined } as never);
-  }, [authNotice, clearAuthNotice, router]);
+    // tira o ?error=... do endereço (senão, recarregando, o aviso volta); depois do roteador montar a tela
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      setTimeout(() => {
+        const u = new URL(window.location.href);
+        ['error', 'error_description', 'neon_auth_session_verifier'].forEach((k) => u.searchParams.delete(k));
+        window.history.replaceState(window.history.state, '', u.pathname + u.search + u.hash);
+      }, 50);
+    }
+  }, [authNotice, clearAuthNotice]);
 
   async function google() {
     setBusy('google'); setError(null);
