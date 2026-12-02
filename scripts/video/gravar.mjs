@@ -47,15 +47,17 @@ await ctx.storageState({ path: estado });
 // 3) roteiro com paradas e navegação
 await step('roteiro', async () => {
   await page.goto(`${base}/destino`);
-  await page.getByLabel('Buscar destino').fill('Lagoa do Taquaral');
+  await page.getByLabel('Buscar destino').fill('Lagoa do Taquaral Campinas');
   await page.getByRole('button', { name: /Pôr .* como parada/ }).first().waitFor({ timeout: 30000 });
   await page.getByRole('button', { name: /Pôr .* como parada/ }).first().click();
   await page.waitForTimeout(1200);
   const box2 = page.getByLabel(/Buscar (parada|destino)/).first();
-  await box2.fill('Estação Cultura Campinas');
-  await page.waitForTimeout(2500);
-  const mais = page.getByRole('button', { name: /Pôr .* como parada/ }).first();
-  if (await mais.count()) await mais.click();
+  for (const q of ['Estação Cultura Campinas', 'Bosque dos Jequitibás Campinas']) {
+    await page.waitForTimeout(2500);
+    await box2.fill(q);
+    const mais = page.getByRole('button', { name: /Pôr .* como parada/ }).first();
+    if (await mais.waitFor({ timeout: 12000 }).then(() => true).catch(() => false)) { await mais.click(); break; }
+  }
   await shot('03-roteiro', 1500);
   await page.getByRole('button', { name: /^Ir/ }).first().click();
   await page.getByRole('button', { name: /Roteiro: paradas/ }).waitFor({ timeout: 30000 });
@@ -87,7 +89,11 @@ await step('sos', async () => {
 });
 
 // 7) feed
-await step('feed', async () => { await page.goto(`${base}/feed`); await shot('10-feed', 5000); });
+await step('feed', async () => {
+  await page.goto(`${base}/feed`);
+  await page.getByText('Rolê Noturno', { exact: true }).first().click({ timeout: 15000 });
+  await shot('10-feed', 4000);
+});
 await step('evento', async () => {
   await page.goto(`${base}/convite-evento`);
   await page.getByRole('button', { name: /Usar no evento/ }).first().click();
