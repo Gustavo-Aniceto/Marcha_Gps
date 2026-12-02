@@ -9,7 +9,7 @@ import { useSession } from '../../src/lib/session';
 import { methodName } from '../../src/lib/loginForm.ts';
 import { checkInvite, RoutingError } from '../../src/lib/routing';
 import { formatInviteCode, inviteStatusText, loadPendingInvite, savePendingInvite } from '../../src/lib/pendingInvite';
-import { missingInvite } from '../../src/lib/pendingInviteText.ts';
+import { missingInvite, partialInviteText } from '../../src/lib/pendingInviteText.ts';
 import { NoInviteCard } from '../../src/components/NoInviteCard';
 import { colors, corner, fonts } from '../../src/theme/tokens.ts';
 
@@ -36,6 +36,8 @@ export default function Inicio() {
 
   async function check() {
     setError(null);
+    const partial = partialInviteText(code);
+    if (partial) { setNoInvite(false); setError(partial); return; }
     if (missingInvite(code)) { setNoInvite(true); return; }
     setNoInvite(false); setBusy(true);
     let r;

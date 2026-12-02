@@ -28,3 +28,11 @@ test('sem convite: aviso e quando mostrar', async () => {
   assert.match(NO_INVITE.title, /só com convite/);
   assert.match(NO_INVITE.text, /busque um membro/);
 });
+
+test('código pela metade diz quanto falta', async () => {
+  const { partialInviteText } = await import('../pendingInviteText.ts');
+  assert.equal(partialInviteText(''), null);
+  assert.equal(partialInviteText('7B2E-4F9A'), null);
+  assert.match(partialInviteText('7B2E-4F')!, /Faltam 2 caracteres/);
+  assert.match(partialInviteText('7B2E-4F9')!, /Falta 1 caractere:/);
+});

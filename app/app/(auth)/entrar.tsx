@@ -27,6 +27,7 @@ export default function Entrar() {
   const [step, setStep] = useState<Step>('email');
   const [email, setEmail] = useState(lastLogin?.method === 'email' && lastLogin.email ? lastLogin.email : '');
   const [emailTouched, setEmailTouched] = useState(false);
+  const [emailFocus, setEmailFocus] = useState(false);
   const [code, setCode] = useState('');
   const [sentAt, setSentAt] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
@@ -134,13 +135,14 @@ export default function Entrar() {
                 <Text style={{ color: colors.textMuted, fontSize: 12, fontWeight: '600' }}>E-mail</Text>
                 <TextInput value={email} placeholder="voce@email.com" placeholderTextColor={colors.textMuted}
                            onChangeText={(v) => { setEmail(v.replace(/\s/g, '')); setError(null); }}
-                           onBlur={() => setEmailTouched(!!email)}
+                           onFocus={() => setEmailFocus(true)} onBlur={() => { setEmailFocus(false); setEmailTouched(!!email); }}
                            autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email"
                            textContentType="emailAddress" inputMode="email" returnKeyType="send" onSubmitEditing={() => sendCode()}
                            accessibilityLabel="E-mail" aria-invalid={emailTouched && !!problem}
                            style={{ minHeight: 52, borderRadius: corner.field, borderWidth: 1, paddingHorizontal: 14, fontSize: 16,
                                     color: colors.text, backgroundColor: colors.panelAlt,
-                                    borderColor: emailTouched && problem ? colors.danger : colors.line }} />
+                                    borderColor: emailTouched && problem ? colors.danger : emailFocus ? colors.neon : colors.line,
+                                    ...(Platform.OS === 'web' ? { outlineStyle: 'none' } as object : null) }} />
                 {emailTouched && problem && <Text style={{ color: colors.danger, fontSize: 13 }}>{problem}</Text>}
                 {suggestion && !problem && (
                   <Pressable onPress={() => setEmail(suggestion)} accessibilityRole="button" style={{ minHeight: 36, justifyContent: 'center' }}>

@@ -6,7 +6,7 @@ import { db } from '../../src/lib/db';
 import { useSession } from '../../src/lib/session';
 import { friendlyError } from '../../src/lib/errors.ts';
 import { clearPendingInvite, formatInviteCode, loadPendingInvite } from '../../src/lib/pendingInvite';
-import { missingInvite } from '../../src/lib/pendingInviteText.ts';
+import { missingInvite, partialInviteText } from '../../src/lib/pendingInviteText.ts';
 import { cleanUsername, usernameProblem } from '../../src/lib/loginForm.ts';
 import { NoInviteCard } from '../../src/components/NoInviteCard';
 import { colors, corner } from '../../src/theme/tokens.ts';
@@ -31,6 +31,8 @@ export default function Convite() {
 
   async function redeem() {
     setError(null); setTouched(true);
+    const partial = partialInviteText(code);
+    if (partial) { setNoInvite(false); setError(partial); return; }
     if (missingInvite(code)) { setNoInvite(true); return; }
     if (problem) return;
     setNoInvite(false); setBusy(true);

@@ -28,3 +28,11 @@ export const NO_INVITE = {
 export function missingInvite(code: string): boolean {
   return formatInviteCode(code).length !== 9;
 }
+
+/** Código digitado pela metade: diz quanto falta (null = vazio ou completo). */
+export function partialInviteText(code: string): string | null {
+  const n = formatInviteCode(code).replace('-', '').length;
+  if (n === 0 || n === 8) return null;
+  const left = 8 - n;
+  return `Falta${left > 1 ? 'm' : ''} ${left} caractere${left > 1 ? 's' : ''}: o código tem 8 (ex.: 7B2E-4F9A).`;
+}
