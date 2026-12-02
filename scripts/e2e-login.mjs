@@ -15,7 +15,7 @@ page.on('pageerror', (e) => log('[erro da página]', e.message));
 
 await page.goto(`${base}/entrar`);
 await page.getByText('Continuar com Google').waitFor();
-await page.getByLabel('E-mail').fill(email);
+await page.getByRole('textbox', { name: 'E-mail' }).fill(email);
 await page.getByRole('button', { name: /Receber código/ }).click();
 await page.getByText('Confere seu e-mail').waitFor({ timeout: 20000 });
 log('codigo pedido');
@@ -46,7 +46,7 @@ await shot(page, '4-nome');
 await page.getByRole('button', { name: /Sair e entrar com outra conta/ }).click();
 await page.getByText(/ÚLTIMO ACESSO NESTE APARELHO/).waitFor({ timeout: 15000 });
 log('ultimo acesso aparece ok');
-log('email preenchido =', await page.getByLabel('E-mail').inputValue());
+log('email preenchido =', await page.getByRole('textbox', { name: 'E-mail' }).inputValue());
 await shot(page, '5-ultimo-acesso');
 
 // recarrega: continua indo pra entrar (não pro convite)
