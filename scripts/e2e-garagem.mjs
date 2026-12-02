@@ -61,6 +61,10 @@ await page.getByText('4/40 PEÇAS').waitFor({ timeout: 30000 });
 must(true, 'depois de recarregar, as 4 peças continuam');
 await page.waitForTimeout(800);
 await shot(page, '4-recarregada');
+try {
+  const svg = await page.evaluate(() => { const el = document.querySelector('[aria-label^="Sua garagem em 3D"]'); const sv = el && (el.tagName === 'svg' ? el : el.querySelector('svg')); return sv ? sv.outerHTML : ''; });
+  fs.writeFileSync(`${out}/board.svg`, svg); log('svg do tabuleiro:', svg.length, 'bytes');
+} catch (e) { log('sem svg', e.message); }
 
 // Ficha
 await page.getByRole('button', { name: 'Ficha' }).click();
