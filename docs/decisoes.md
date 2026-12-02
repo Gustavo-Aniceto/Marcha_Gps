@@ -18,6 +18,12 @@ GPS com cara de videogame pra quem curte carro. Slogan: **"Carros modificados e 
 - **Verificação do membro** depois de aprovado: 2 membros confirmam que conhecem + check-in presencial (QR escaneado por admin). Sem isso: não vê localização da equipe nem entra em comboio.
 - Só o **Adm Master** (dono do app) libera equipes novas. **Código de fundador não vence** e fica ligado pra sempre à equipe que nasceu dele: na aba Equipes o master vê a lista de códigos (livre / quem usou / pedido em análise / nome da equipe). O dono da equipe manda nome, cidade, Instagram, nº de membros, fotos de prova e faz chamada de vídeo.
 
+## Tela de entrar
+- Foto dos carros do próprio app à noite (feita com os carros 3D livres do app, sem foto de ninguém) com o ícone e o nome do app, nas telas de convite e de entrar.
+- Entra com **Google** ou **código no e-mail** (sem senha). Mostra **"Último acesso neste aparelho"** (Google ou e-mail, com o e-mail meio escondido e há quanto tempo) e o selo "Último usado" no botão. Quem já entrou no aparelho abre direto na tela de entrar.
+- E-mail errado é avisado na hora ("Falta o @", "Confere o final") e erro de digitação comum vira sugestão ("Você quis dizer ...@gmail.com?"). O código tem 6 casinhas, entra sozinho ao completar ou colar, e só dá pra pedir outro depois de 45 s.
+- Código de convite aceita O no lugar de 0 e I/L no lugar de 1; pela metade, diz quanto falta. Quem entrou com um e-mail sem conta vê "Não achamos conta com esse e-mail" e o botão pra sair e entrar com outro.
+
 ## Primeiro acesso
 - Depois de escolher o nome de usuário, abre um **tutorial** curto (8 telas: boas-vindas, garagem, rota, avisar, quem vê, Cena ao vivo, equipes, feed). Dá pra pular e rever pelo menu ☰ → "Como usar o app".
 - Toda tela tem **voltar**; se a pessoa abriu direto na tela (link ou app recarregado), o voltar leva pro mapa (ou pra aba Equipes, nas telas de equipe).
