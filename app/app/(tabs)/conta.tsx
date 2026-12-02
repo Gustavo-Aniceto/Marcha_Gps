@@ -19,7 +19,7 @@ type Section = null | 'perfil' | 'notificacoes' | 'privacidade';
 
 const KIND_ICON: Record<string, IconName> = {
   equipe_pedida: 'users', equipe_decidida: 'users', pedido_entrar: 'user', entrada_decidida: 'check', verificado: 'check',
-  evento: 'calendar', comboio: 'flag', comentario: 'chat', convite_usado: 'ticket', denuncia: 'shield', saude: 'pulse', moderacao: 'alert', sos: 'alert',
+  evento: 'calendar', comboio: 'flag', comentario: 'chat', convite_usado: 'ticket', denuncia: 'shield', saude: 'pulse', moderacao: 'alert', sos: 'alert', mensagem: 'mail', resposta: 'chat',
 };
 
 function ago(iso: string): string {
@@ -55,6 +55,7 @@ export default function Conta() {
   // notificação com o app fechado (neste aparelho)
   const [push, setPush] = useState<PushState | null>(null);
   const [pushBusy, setPushBusy] = useState(false);
+  const [inbox, setInbox] = useState(0); // mensagens esperando resposta (só Adm Master)
   const [leadsCrew, setLeadsCrew] = useState(false); // fundador/admin de alguma equipe: vê os números dela
   async function togglePush(on: boolean) {
     setPushBusy(true); setError(null);
@@ -72,6 +73,7 @@ export default function Conta() {
     setName(profile?.display_name ?? ''); setBio(profile?.bio ?? '');
     loadNotifs();
     pushState().then(setPush).catch(() => setPush('unsupported'));
+    if (profile?.is_master) db.rpc('master_feedback_count').then(({ data }) => setInbox(Number(data ?? 0)));
     if (profile) {
       db.from('crew_members').select('crew_id', { count: 'exact', head: true }).eq('user_id', profile.id).eq('status', 'verified')
         .in('role', ['founder', 'admin']).then(({ count }) => setLeadsCrew((count ?? 0) > 0));
@@ -295,6 +297,10 @@ export default function Conta() {
       <Row icon="trophy" title="Ranks" sub="Radar e mídia de eventos" onPress={() => router.push('/ranks')} />
       <Row icon="map" title="Visual e câmera do mapa" onPress={() => router.push('/camera-mapa')} />
       <Row icon="help" title="Como usar o app" onPress={() => router.push('/tutorial')} />
+      <Row icon="mail" title="Sugestões e dúvidas" sub="Fala com o dono do app e vê a resposta" onPress={() => router.push('/fale-conosco' as never)} />
+      {profile.is_master && (
+        <Row icon="chat" title="Mensagens" sub="Sugestões e dúvidas da galera" badge={inbox} onPress={() => router.push('/mensagens' as never)} />
+      )}
       {profile.is_master && (
         <Row icon="shield" title="Moderação" sub="Denúncias e saúde do app" onPress={() => router.push('/moderacao' as never)} />
       )}

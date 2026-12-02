@@ -246,6 +246,60 @@
      "txt": "Quem entra no perfil vê a garagem. *Os valores ficam só com você.*"
     }
    ]
+  },
+  {
+   "nome": "7-convite-equipes",
+   "cenas": [
+    {
+     "fala": "Você tem uma equipe de carro?",
+     "tela": "07-equipes",
+     "foco": [
+      0.5,
+      0.25
+     ],
+     "chip": "MARCHA GPS",
+     "txt": "Você tem uma *equipe* de carro?"
+    },
+    {
+     "fala": "O Marcha GPS está chegando, e eu quero a sua equipe aqui desde o começo.",
+     "tela": "02-mapa",
+     "foco": [
+      0.6,
+      0.5
+     ],
+     "chip": "ACESSO ANTECIPADO",
+     "txt": "Eu quero a sua *equipe* aqui *desde o começo.*"
+    },
+    {
+     "fala": "Página própria, eventos, comboio, e a galera toda junta no mapa.",
+     "tela": [
+      "07-equipes",
+      "10-feed"
+     ],
+     "foco": [
+      [
+       0.5,
+       0.3
+      ],
+      [
+       0.5,
+       0.45
+      ]
+     ],
+     "chip": "SUA EQUIPE",
+     "txt": "*Página própria,* eventos, *comboio* e a galera no *mapa.*"
+    },
+    {
+     "fala": "Dono de equipe, me chama no direct, e eu libero o convite pra você e pro seu pessoal.",
+     "tela": "11-modo-evento",
+     "foco": [
+      0.5,
+      0.3
+     ],
+     "chip": "DONOS DE EQUIPE",
+     "txt": "Dono de equipe, *me chama no direct* e entra *com o seu pessoal.*"
+    }
+   ]
   }
  ]
 }

@@ -169,3 +169,8 @@ GPS com cara de videogame pra quem curte carro. Slogan: **"Carros modificados e 
 - Erro que acontece no app vai sozinho pro servidor (sem dado pessoal; token e e-mail são apagados da mensagem). Repetidos viram uma linha com contagem e quantas pessoas pegaram. Ficam 30 dias.
 - De hora em hora o servidor checa banco, busca, rotas, mapa, site e login. Caiu ou voltou: o Adm Master recebe notificação. Tudo em Conta > Moderação > Saúde do app.
 
+
+## Sugestões e dúvidas
+- Conta > **Sugestões e dúvidas** (também no menu ☰ do mapa): a pessoa escolhe o tipo (sugestão, dúvida, problema, elogio), escreve de 5 a 1000 letras e envia. Até 5 por dia. Só o Adm Master lê; a resposta aparece na própria tela ("Minhas mensagens") e chega como notificação (sempre, mesmo com notificação desligada).
+- O **Adm Master** recebe um aviso a cada mensagem e tem a **caixa** em Conta > Mensagens (bolinha com quantas esperam): Abertas / Respondidas / Arquivadas; responde, marca como vista ou arquiva.
+- Entra no "baixar meus dados" e sai junto quando a conta é apagada. Só dá pra mandar logado (quem ainda não tem convite não tem canal aqui).

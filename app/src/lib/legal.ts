@@ -27,6 +27,7 @@ export const PRIVACY: LegalSection[] = [
       'Localização: só enquanto o app está aberto e você não está no modo fantasma (ou está num comboio). Guardamos a última posição e um histórico curto de 15 minutos (usado pro atraso opcional na Cena ao vivo). Ao parar de compartilhar, o histórico é apagado. A velocidade nunca vai pro servidor.',
       'O que você publica: posts, fotos, comentários, curtidas, votos em enquete (secretos), avisos do Radar (com o local), confirmações, presença em eventos e fotos de "fazer a mídia".',
       'Equipes: de quais equipes você faz parte, pedidos pra entrar, verificações e convites.',
+      'Mensagens pro Marcha GPS: o que você escreve em "Sugestões e dúvidas" (tipo, texto, data) e a resposta. Só você e o Adm Master leem. Saem junto quando você apaga a conta.',
       'Segurança e moderação: quem você bloqueou, denúncias que você fez e as que recebeu.',
       'Comboio: de quais comboios você participou (entrada e saída). Ao entrar num comboio sua posição vai pro servidor mesmo no modo fantasma, só enquanto você estiver nele.',
       'SOS (pedido de ajuda): quando você pede, guardamos o tipo (batida, carro quebrado, ajuda), o recado e o lugar exato, e mandamos pra todo mundo das suas equipes (menos quem você bloqueou), mesmo no modo fantasma. Enquanto o pedido estiver aberto (até 12 h ou até você encerrar), a posição é atualizada com o app aberto. Também guardamos quem disse que estava indo.',
