@@ -28,6 +28,7 @@ export const PRIVACY: LegalSection[] = [
       'Equipes: de quais equipes você faz parte, pedidos pra entrar, verificações e convites.',
       'Segurança e moderação: quem você bloqueou, denúncias que você fez e as que recebeu.',
       'Comboio: de quais comboios você participou (entrada e saída). Ao entrar num comboio sua posição vai pro servidor mesmo no modo fantasma, só enquanto você estiver nele.',
+      'SOS (pedido de ajuda): quando você pede, guardamos o tipo (batida, carro quebrado, ajuda), o recado e o lugar exato, e mandamos pra todo mundo das suas equipes (menos quem você bloqueou), mesmo no modo fantasma. Enquanto o pedido estiver aberto (até 12 h ou até você encerrar), a posição é atualizada com o app aberto. Também guardamos quem disse que estava indo.',
       'Notificações no celular: se você ligar, guardamos o endereço que o navegador gera pra receber os avisos naquele aparelho (sem número de telefone). Desligou ou o aparelho saiu: apagamos.',
       'Uso: a última vez que você abriu o app (pra contar quantas pessoas usam; nunca aparece pra ninguém).',
       'No seu aparelho: o app guarda o mapa por onde você passou e a rota em andamento, pra funcionar sem internet, e como você entrou da última vez (Google ou e-mail, com o e-mail), pra tela de entrar mostrar. Fica só no seu celular.',

@@ -7,7 +7,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { displayPoint, Glide } from '../../src/lib/glide.ts';
 import { avoidPoints, blockingAhead, offerText, shouldOffer } from '../../src/lib/avoid.ts';
 import type { Route } from '../../src/lib/nav.ts';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Camera, CarModel, Map as MapView, Marker, ReportsLayer, RouteLine } from '../../src/map';
 import { specFromCar } from '../../src/lib/car3dTypes';
@@ -28,6 +28,10 @@ import { useSession } from '../../src/lib/session';
 import { useMapSettings } from '../../src/lib/mapSettings';
 import { activeCount, filterCars, filterReports } from '../../src/lib/mapFilter.ts';
 import { MapFilterSheet } from '../../src/components/MapFilterSheet';
+import { SwipeAway } from '../../src/components/SwipeAway';
+import { googleMapsUrl, stopLabel, wazeUrl } from '../../src/lib/trip.ts';
+import { useSosFeed } from '../../src/lib/useSosFeed';
+import { sosKindText } from '../../src/lib/sos.ts';
 import { useLocationSharing } from '../../src/lib/useLocationSharing';
 import { markAreas } from '../../src/lib/markAreas';
 import { cameraFor, gpsQuality, navZoom, resolveTheme } from '../../src/lib/mapCamera.ts';
@@ -74,6 +78,8 @@ export default function Mapa() {
   const tabSpace = useTabBarSpace();
   const IDLE_H = BOTTOM_IDLE + tabSpace;
   const { position, permission, retry } = useLocationSharing(share, null, navigating);
+  // SOS: pedidos de ajuda abertos (o meu e os das minhas equipes)
+  const sos = useSosFeed(!!profile, position);
   const [recenter, setRecenter] = useState(0);
   // câmera presa no carro (true) ou solta porque a pessoa está olhando o mapa (false)
   const [following, setFollowing] = useState(true);
@@ -97,6 +103,10 @@ export default function Mapa() {
   const mapStyle = useMemo(() => buildMapStyle(theme), [theme]);
   const ui = theme === 'dia' ? chrome.dia : chrome.noite;
   const [menu, setMenu] = useState(false);
+  const [tripOpen, setTripOpen] = useState(false); // roteiro: paradas, Waze, Google Maps
+  // celular deitado: a barra da manobra fica na metade da esquerda e os avisos na da direita (sobra mapa no meio)
+  const { width: winW, height: winH } = useWindowDimensions();
+  const landscape = winW > winH && winH < 560;
 
   const [carRev, setCarRev] = useState(0); // muda quando a pessoa escolhe com qual carro vai sair
   useFocusEffect(useCallback(() => {
@@ -202,13 +212,19 @@ export default function Mapa() {
     const t = setTimeout(() => setOffer(null), 30_000);
     return () => clearTimeout(t);
   }, [offer]);
-  useEffect(() => { if (!navigating) { setOffer(null); askedFor.current = null; } }, [navigating]);
+  useEffect(() => { if (!navigating) { setOffer(null); askedFor.current = null; setTripOpen(false); } }, [navigating]);
+
+  // avisos que a pessoa arrastou pra cima (some aquele; o próximo continua aparecendo)
+  const [hiddenAlerts, setHiddenAlerts] = useState<Set<string>>(() => new Set());
+  const hideAlert = useCallback((id: string) => setHiddenAlerts((old) => new Set(old).add(id)), []);
+  useEffect(() => { if (!navigating) setHiddenAlerts(new Set()); }, [navigating]);
 
   // na navegação: o próximo obstáculo da rota (até 300 m) que pega no meu carro, ou radar
   const routeAlert = useMemo(() => {
     const along = nav.update?.snap.along;
     if (!route || along == null) return null;
     const ahead = routeReports.filter((o) => {
+      if (hiddenAlerts.has(o.item.id)) return false;
       if (o.item.kind === 'radar' || o.item.kind === 'blitz') return true;
       if (!myCar) return o.item.base_risk >= 2;
       return clearanceFor(myCar.ride_height_cm, o.item.base_risk, [], myCar.suspension as never) !== 'passa';
@@ -218,14 +234,14 @@ export default function Mapa() {
     const c = n.item.kind === 'radar' || n.item.kind === 'blitz' ? 'aviso'
       : myCar ? clearanceFor(myCar.ride_height_cm, n.item.base_risk, [], myCar.suspension as never) : 'raspa';
     return { r: n.item, dist: n.distance_m, c };
-  }, [route, routeReports, nav.update, myCar]);
+  }, [route, routeReports, nav.update, myCar, hiddenAlerts]);
 
   // aviso mais perto (até 250 m) que pega no meu carro
   const nearAlert = useMemo(() => {
     if (navigating || !position || !myCar) return null;
     let best: { r: Report; dist: number; c: string } | null = null;
     for (const r of reports) {
-      if (r.kind === 'radar' || r.kind === 'blitz') continue;
+      if (r.kind === 'radar' || r.kind === 'blitz' || hiddenAlerts.has(r.id)) continue;
       const dist = haversineM(position.lat, position.lon, r.lat, r.lon);
       if (dist > 250) continue;
       const c = clearanceFor(myCar.ride_height_cm, r.base_risk, [], myCar.suspension as never);
@@ -233,7 +249,7 @@ export default function Mapa() {
       if (!best || dist < best.dist) best = { r, dist, c };
     }
     return best;
-  }, [navigating, position, reports, myCar]);
+  }, [navigating, position, reports, myCar, hiddenAlerts]);
   const alert = routeAlert ?? nearAlert;
 
   // velocímetro: sua velocidade (suavizada) e o radar com velocidade logo à frente
@@ -318,6 +334,15 @@ export default function Mapa() {
           </Marker>
         ))}
 
+        {sos.items.map((x) => (
+          <Marker key={`sos-${x.id}`} id={`sos-${x.id}`} lngLat={[x.lon, x.lat]}>
+            <Pressable onPress={() => router.push({ pathname: '/sos/[id]', params: { id: x.id } })} accessibilityRole="button"
+                       accessibilityLabel={`SOS de @${x.username}`} hitSlop={8} style={s.sosPin}>
+              <Text style={s.sosPinText}>SOS</Text>
+            </Pressable>
+          </Marker>
+        ))}
+
         {position && (
           // carro em 3D, visto do mesmo ângulo do mapa (não achata quando o mapa inclina)
           <Marker id="meu-carro" lngLat={[position.lon, position.lat]} glide={web ? glide : null}>
@@ -330,7 +355,9 @@ export default function Mapa() {
 
       {/* ---------- em cima ---------- */}
       {navigating ? (
-        <View style={[s.maneuver, { paddingTop: insets.top + 14 }]} accessibilityLiveRegion="polite">
+        <View style={[s.maneuver, { paddingTop: insets.top + 14 },
+                      landscape && { right: '50%', paddingTop: insets.top + 8, paddingBottom: 10, borderBottomRightRadius: 18 }]}
+              accessibilityLiveRegion="polite">
           {nav.status === 'routing' || !next ? (
             <Text style={s.maneuverStreet}>{nav.status === 'routing'
               ? (!position ? 'Esperando o GPS achar você… (libere a localização se o navegador perguntar)' : 'Calculando a rota…')
@@ -424,8 +451,11 @@ export default function Mapa() {
       )}
 
       {alert && (
-        <View style={[s.banner, { top: navigating ? 150 : 108 }]} accessibilityLiveRegion="polite">
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        // arrastar pra cima tira o aviso do mapa (o X faz o mesmo)
+        <SwipeAway key={alert.r.id} onDismiss={() => hideAlert(alert.r.id)}
+                   style={[s.banner, { top: navigating ? (landscape ? insets.top + 8 : 150) : 108 }, landscape && navigating && { left: '52%' }, web ? ({ touchAction: 'none', cursor: 'grab' } as object) : null]}>
+          <View style={s.grip} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }} accessibilityLiveRegion="polite">
             <ReportIcon kind={alert.r.kind} size={36} />
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={s.bannerTitle}>
@@ -437,8 +467,14 @@ export default function Mapa() {
                   ? 'Raspa: sobe a suspensão antes.' : 'Seu carro raspa aqui. Passa devagar ou desvia.'}
               </Text>
             </View>
+            <Pressable onPress={() => hideAlert(alert.r.id)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Tirar esse aviso do mapa"
+                       style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}>
+              <Svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="#FFB070" strokeWidth={2.6} strokeLinecap="round">
+                <Path d="M6 6l12 12M18 6 6 18" />
+              </Svg>
+            </Pressable>
           </View>
-        </View>
+        </SwipeAway>
       )}
 
       {offer && (() => {
@@ -501,6 +537,14 @@ export default function Mapa() {
         </Svg>
       </Pressable>
 
+      {/* SOS: pede ajuda pras equipes */}
+      {!sos.mine && (
+        <Pressable style={[s.sosBtn, { bottom: (navigating ? NAV_H : IDLE_H) + (navigating ? 206 : 146) }]}
+                   onPress={() => router.push('/sos-pedir')} accessibilityRole="button" accessibilityLabel="SOS: pedir ajuda pras minhas equipes">
+          <Text style={s.sosBtnText}>SOS</Text>
+        </Pressable>
+      )}
+
       {/* minha localização / voltar pro carro, e ver a rota inteira */}
       {following ? (
         <Pressable style={[s.round, s.sideBtn, { bottom: (navigating ? NAV_H : IDLE_H) + 86, backgroundColor: ui.button, borderColor: ui.border }]}
@@ -529,10 +573,11 @@ export default function Mapa() {
 
       {navigating ? (
         <View style={[s.navPanel, { height: NAV_H, paddingBottom: 10 + insets.bottom, backgroundColor: ui.panel, borderColor: ui.border }]}>
-          <Pressable style={[s.round, s.panelBtn, { backgroundColor: ui.button, borderColor: ui.border }]} onPress={() => router.push('/destino')}
-                     accessibilityRole="button" accessibilityLabel="Trocar o destino">
-            <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={ui.icon} strokeWidth={2.2} strokeLinecap="round">
-              <Circle cx={11} cy={11} r={7} /><Path d="m20 20-3.5-3.5" />
+          <Pressable style={[s.round, s.panelBtn, { backgroundColor: tripOpen ? colors.neon : ui.button, borderColor: tripOpen ? colors.neon : ui.border }]}
+                     onPress={() => setTripOpen((o) => !o)}
+                     accessibilityRole="button" accessibilityLabel="Roteiro: paradas, Waze e Google Maps" accessibilityState={{ expanded: tripOpen }}>
+            <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={tripOpen ? colors.ink : ui.icon} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+              <Circle cx={6} cy={18} r={2.2} /><Circle cx={18} cy={6} r={2.2} /><Path d="M8 16.5c3-1 1.5-6.5 8-8.5" />
             </Svg>
           </Pressable>
           <View style={{ flex: 1, alignItems: 'center' }}>
@@ -547,6 +592,11 @@ export default function Mapa() {
                 <Text style={[s.etaSmall, { color: ui.sub }]} numberOfLines={1}>
                   {nav.update ? `${formatDuration(nav.update.remaining_s)} · ${formatDistance(nav.update.remaining_m)}` : nav.destination?.name}
                 </Text>
+                {!!stopLabel(nav.doneStops, nav.doneStops + nav.stops.length) && (
+                  <Text style={[s.etaSmall, { color: colors.route, fontSize: 12 }]} numberOfLines={1}>
+                    {stopLabel(nav.doneStops, nav.doneStops + nav.stops.length)} · {nav.destination?.name}
+                  </Text>
+                )}
               </>
             )}
           </View>
@@ -573,6 +623,73 @@ export default function Mapa() {
           <Text style={[s.searchText, { color: ui.sub }]}>Para onde?</Text>
         </Pressable>
       )}
+      {(sos.others[0] || sos.mine) && (() => {
+        const x = sos.others[0] ?? sos.mine!;
+        const d = position ? haversineM(position.lat, position.lon, x.lat, x.lon) : null;
+        return (
+          <Pressable style={[s.sosBar, { bottom: (navigating ? NAV_H : IDLE_H) + 150 }, landscape && { left: '52%' }]} accessibilityRole="alert"
+                     onPress={() => router.push({ pathname: '/sos/[id]', params: { id: x.id } })}>
+            <Text style={s.sosBarTitle} numberOfLines={1}>
+              {x.mine ? `Seu SOS está ativo · ${x.responders} indo` : `SOS: @${x.username} · ${sosKindText(x.kind)}`}
+            </Text>
+            <Text style={s.sosBarText} numberOfLines={1}>
+              {x.mine ? 'Toque pra ver quem está indo ou encerrar' : `${d != null ? `${formatDistance(d)} de você · ` : ''}toque pra ver onde`}
+              {sos.others.length > 1 ? ` · +${sos.others.length - 1}` : ''}
+            </Text>
+          </Pressable>
+        );
+      })()}
+
+      {navigating && !!nav.justArrived && (
+        <View style={[s.info, { top: landscape ? insets.top + 8 : 150, left: landscape ? '52%' : 14, backgroundColor: ui.panel, borderColor: colors.route }]}
+              accessibilityLiveRegion="polite" pointerEvents="none">
+          <Text style={[s.infoText, { color: ui.text, fontWeight: '800' }]}>Chegou em {nav.justArrived}</Text>
+          <Text style={[s.infoText, { color: ui.sub }]}>Seguindo pra próxima parada: {nav.destination?.name}</Text>
+        </View>
+      )}
+
+      {navigating && tripOpen && (() => {
+        const next = nav.destination;
+        const gmaps = googleMapsUrl(nav.stops, position);
+        return (
+          <View style={[s.trip, { bottom: NAV_H + 10, backgroundColor: ui.panel, borderColor: ui.border }, landscape && { left: '50%' }]}>
+            <Text style={[s.tripHead, { color: ui.sub }]}>
+              {nav.stops.length > 1 ? `ROTEIRO · ${nav.stops.length} PARADAS FALTANDO` : 'DESTINO'}
+            </Text>
+            {nav.stops.slice(0, 4).map((p, i) => (
+              <Text key={p.id} style={[s.tripStop, { color: i === 0 ? ui.text : ui.sub }]} numberOfLines={1}>
+                {i + 1}. {p.name}
+              </Text>
+            ))}
+            {nav.stops.length > 4 && <Text style={[s.tripStop, { color: ui.sub }]}>+ {nav.stops.length - 4} paradas</Text>}
+            <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+              <Pressable style={[s.tripBtn, { borderColor: ui.border, backgroundColor: ui.button }]} accessibilityRole="button"
+                         onPress={() => { setTripOpen(false); router.push('/destino'); }}>
+                <Text style={[s.tripBtnText, { color: ui.text }]}>+ Parada</Text>
+              </Pressable>
+              {next && (
+                <Pressable style={[s.tripBtn, { borderColor: chrome.locate, backgroundColor: chrome.locate }]} accessibilityRole="link"
+                           accessibilityLabel={`Abrir no Waze até ${next.name}`}
+                           onPress={() => { setTripOpen(false); Linking.openURL(wazeUrl(next)).catch(() => {}); }}>
+                  <Text style={[s.tripBtnText, { color: '#FFFFFF' }]}>Waze</Text>
+                </Pressable>
+              )}
+              {gmaps && (
+                <Pressable style={[s.tripBtn, { borderColor: ui.border, backgroundColor: ui.button }]} accessibilityRole="link"
+                           accessibilityLabel="Abrir no Google Maps com todas as paradas"
+                           onPress={() => { setTripOpen(false); Linking.openURL(gmaps).catch(() => {}); }}>
+                  <Text style={[s.tripBtnText, { color: ui.text }]}>Google Maps</Text>
+                </Pressable>
+              )}
+            </View>
+            <Text style={[s.tripNote, { color: ui.sub }]}>
+              O Waze abre no próximo destino{nav.stops.length > 1 ? '; ao chegar, volte aqui e toque em Waze de novo pro seguinte' : ''}.
+              Com o Waze na frente o celular não manda sua posição pro Marcha: volte pro app e ela continua.
+            </Text>
+          </View>
+        );
+      })()}
+
       {picked && (
         <ProfileSheet key={picked.user_id} username={picked.username} car={picked.car} updatedAt={picked.updated_at}
                       statusHighlight={picked.same_crew} onClose={() => setPickedId(null)}
@@ -616,6 +733,7 @@ const s = StyleSheet.create({
             borderColor: colors.warn, backgroundColor: 'rgba(28,18,6,0.95)', gap: 2 },
   bannerTitle: { color: '#FFB070', fontFamily: fonts.display, fontWeight: '800', letterSpacing: -0.3, fontSize: 17 },
   bannerText: { color: colors.warnText, fontSize: 13 },
+  grip: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,176,112,0.45)', marginBottom: 6 },
   streetPill: { maxWidth: '100%', backgroundColor: chrome.banner, borderRadius: 16,
                 paddingHorizontal: 14, paddingVertical: 6 },
   streetText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
@@ -638,6 +756,23 @@ const s = StyleSheet.create({
                paddingHorizontal: 18, borderRadius: 26, borderWidth: 1,
                shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 5 },
   searchText: { fontSize: 17, fontWeight: '600' },
+  sosBtn: { position: 'absolute', right: 18, width: 52, height: 52, borderRadius: 26, backgroundColor: colors.danger, borderWidth: 2,
+            borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center',
+            shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 5 },
+  sosBtnText: { color: '#FFFFFF', fontWeight: '900', fontSize: 13, letterSpacing: 0.5 },
+  sosBar: { position: 'absolute', left: 12, right: 84, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 16, backgroundColor: colors.danger,
+            zIndex: 42, shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 6 },
+  sosBarTitle: { color: '#FFFFFF', fontWeight: '800', fontSize: 15 },
+  sosBarText: { color: 'rgba(255,255,255,0.9)', fontSize: 13 },
+  sosPin: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12, backgroundColor: colors.danger, borderWidth: 2, borderColor: '#FFFFFF' },
+  sosPinText: { color: '#FFFFFF', fontWeight: '900', fontSize: 12 },
+  trip: { position: 'absolute', left: 12, right: 12, padding: 14, gap: 2, borderRadius: 18, borderWidth: 1, zIndex: 45, maxWidth: 520, alignSelf: 'center',
+          shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 8 },
+  tripHead: { fontFamily: fonts.mono, fontSize: 11, letterSpacing: 1, marginBottom: 4 },
+  tripStop: { fontSize: 15, fontWeight: '700', paddingVertical: 2 },
+  tripBtn: { flex: 1, minHeight: 46, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  tripBtnText: { fontSize: 14, fontWeight: '800' },
+  tripNote: { fontSize: 12, lineHeight: 17, marginTop: 8 },
   gpsPill: { position: 'absolute', right: 12, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, borderWidth: 1, zIndex: 30 },
   gpsText: { fontSize: 13, fontWeight: '700' },
   offer: { position: 'absolute', left: 12, right: 12, padding: 14, gap: 2, borderRadius: 16, borderWidth: 2, zIndex: 40,

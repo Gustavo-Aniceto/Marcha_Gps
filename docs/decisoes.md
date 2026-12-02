@@ -104,6 +104,18 @@ GPS com cara de videogame pra quem curte carro. Slogan: **"Carros modificados e 
 - Barra de baixo **flutuante com fundo de vidro** (pílula, item ativo destacado).
 - O carrinho do mapa virou **3D de verdade** (desenhado a partir da garagem: tipo, cor, vidro, aerofólio, aro, altura, cambagem, neon), visto de cima na diagonal e girando com a direção. Não usamos desenhos de jogos (direitos autorais e resolução baixa).
 
+## Dezembro: SOS, roteiro, convites e equipe
+- **Convites:** o Adm Master tem convites ilimitados e gera em lote pra campanha (ex.: quem seguir no Instagram ganha acesso antecipado), cada um vale 30 dias pra uma pessoa. Todo fundador tem 30 convites. Todo convite tem QR: a pessoa aponta a câmera e cai no app com o código.
+- **Entrada lembrada:** quem já entrou no aparelho abre direto na tela de entrar (Google ou e-mail), mostrando como entrou da última vez. O código de convite só é pedido na primeira vez.
+- **SOS:** botão vermelho no mapa. Bati, quebrou ou preciso de ajuda + recado. Todo mundo das equipes da pessoa (menos bloqueados) recebe na hora com o lugar exato, mesmo no modo fantasma, e pode tocar em "Estou indo" (quem pediu vê). Quem pediu (ou admin) encerra em "Tá tudo bem"; fecha sozinho em 12 h. Até 5 por dia. A tela lembra de ligar 192/193/190 se tiver ferido.
+- **Várias paradas:** em "Para onde?" o "+ Parada" monta um roteiro (até 10); o app leva de uma em uma e segue sozinho. Botão de roteiro na navegação: + Parada, Waze (abre na próxima parada, o link do Waze só aceita um destino) e Google Maps (abre com todas). Com o Waze na frente, o celular não manda a posição pro Marcha (limite do site instalável; só o app da loja resolve).
+- **Celular deitado:** o mapa gira junto e a tela se arruma (manobra à esquerda, avisos à direita).
+- **Aviso de lombada/valeta:** arrastar pra cima tira do mapa (o próximo continua aparecendo).
+- **Tutorial obrigatório** pra quem é novo (sem "Pular" na primeira vez). Ganhou os passos de várias paradas/Waze e SOS.
+- **Números:** fundador/admin vê os números só da própria equipe (Conta > Números da minha equipe). Moderação e Números do app continuam só do Adm Master.
+- **Equipe organizada:** cartão da equipe, atalhos em quadradinhos e seções que abrem e fecham; o que pede ação (pedidos pra entrar, comboios) já começa aberto. A parte do Adm Master ganhou uma aba própria.
+- **Racha/disputa entre carros na rua: não.** Foi pedido e recusado (crime de trânsito e regra do app de não premiar velocidade). Alternativas possíveis: duelo de estilo (voto no carro mais bem montado) ou desafio em evento de pista autorizado.
+
 ## Fora do escopo
 - Nada que premie racha/velocidade na rua (ranking por velocidade, "puxada" entre carros). Competição só no Modo Pista, em local autorizado.
 

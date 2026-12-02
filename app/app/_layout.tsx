@@ -49,9 +49,13 @@ function Gate() {
   }, [loading, inside, signedIn, segments, router, lastLogin, authNotice]);
 
   // acabou de entrar (login ou convite): sai das telas de entrada e vai pro mapa
+  // (quem é novo passa antes pelo tutorial rápido: é obrigatório uma vez)
+  const mustTutorial = inside && profile?.tutorial_done === false;
   useEffect(() => {
-    if (!loading && inside && segments[0] === '(auth)') router.replace('/');
-  }, [loading, inside, segments, router]);
+    if (loading || !inside) return;
+    if (mustTutorial) { if (segments[0] !== 'tutorial') router.replace({ pathname: '/tutorial', params: { primeira: '1' } }); return; }
+    if (segments[0] === '(auth)') router.replace('/');
+  }, [loading, inside, mustTutorial, segments, router]);
 
   // membro que já tem conta e entrou com convite de outra equipe: entra nela sozinho
   useEffect(() => {
@@ -90,11 +94,14 @@ function Gate() {
         <Stack.Screen name="post/[id]" />
         <Stack.Screen name="perfil/[username]" />
         <Stack.Screen name="equipe/[id]" />
-        <Stack.Screen name="tutorial" options={{ animation: 'fade' }} />
+        <Stack.Screen name="tutorial" options={{ animation: 'fade', gestureEnabled: !mustTutorial }} />
         <Stack.Screen name="moderacao" />
         <Stack.Screen name="numeros" />
         <Stack.Screen name="comboio/[id]" />
         <Stack.Screen name="comboio-novo" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="sos-pedir" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="sos/[id]" />
+        <Stack.Screen name="numeros-equipe" />
       </Stack.Protected>
       {/* abertas com ou sem login; ficam por último pra o roteador nunca cair nelas sozinho ao entrar */}
       <Stack.Screen name="privacidade" />

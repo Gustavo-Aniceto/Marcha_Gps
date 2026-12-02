@@ -1,4 +1,5 @@
-// Estado da navegação (destino, rota, recálculo, voz). As telas só leem daqui.
+// Estado da navegação (destino, paradas, rota, recálculo, voz). As telas só leem daqui.
+// Roteiro: `stops` são as paradas que faltam (a primeira é o destino atual). Chegou numa e tem mais: segue sozinho pra próxima.
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Speech from 'expo-speech';
@@ -7,12 +8,19 @@ import { buildRoute, initialNavState, navStep, routeErrorText, type Fix, type Na
 import { fetchRoute, RoutingError, type Place } from './routing';
 import { isOnline, saveRouteForOffline } from './pwa';
 import { markAreas } from './markAreas';
+import { addStop as addTo, moveStop as moveIn, removeStop as removeFrom } from './trip.ts';
 
 export type NavStatus = 'idle' | 'routing' | 'navigating' | 'rerouting' | 'arrived';
 
 interface NavContext {
   status: NavStatus;
   destination: Place | null;
+  /** paradas que faltam (a primeira é o destino atual) */
+  stops: Place[];
+  /** quantas paradas do roteiro já ficaram pra trás */
+  doneStops: number;
+  /** acabou de chegar numa parada do meio (mostra por alguns segundos) */
+  justArrived: string | null;
   route: Route | null;
   update: NavUpdate | null;
   error: string | null;
@@ -20,6 +28,14 @@ interface NavContext {
   recents: Place[];
   setVoice: (on: boolean) => void;
   start: (dest: Place, from: Fix | null) => void;
+  /** começa um roteiro com várias paradas, na ordem */
+  startTrip: (places: Place[], from: Fix | null) => void;
+  /** põe mais uma parada no fim (parado: começa a navegar até ela) */
+  addStop: (p: Place) => void;
+  /** tira uma parada (a primeira = pular pra próxima) */
+  removeStop: (index: number) => void;
+  /** muda a ordem das próximas paradas (a atual não sai do lugar) */
+  moveStop: (index: number, dir: -1 | 1) => void;
   stop: () => void;
   onFix: (fix: Fix) => void;
   /** acha uma rota que desvia desses pontos, SEM trocar a atual (null se não deu) */
@@ -42,9 +58,9 @@ const ACTIVE_KEY = 'marcha.navegacao.ativa';
 const ACTIVE_MAX_MS = 3 * 3_600_000;
 const OFFLINE_TEXT = 'Sem internet: seguindo a rota guardada. Recalculo quando o sinal voltar.';
 
-interface SavedNav { dest: Place; route: Route; avoid: { lat: number; lon: number }[]; at: number }
-function keepRoute(dest: Place, route: Route, avoidPts: { lat: number; lon: number }[]) {
-  const v: SavedNav = { dest, route, avoid: avoidPts, at: Date.now() };
+interface SavedNav { dest: Place; route: Route; avoid: { lat: number; lon: number }[]; at: number; stops?: Place[]; done?: number }
+function keepRoute(dest: Place, route: Route, avoidPts: { lat: number; lon: number }[], stops: Place[] = [dest], done = 0) {
+  const v: SavedNav = { dest, route, avoid: avoidPts, at: Date.now(), stops, done };
   AsyncStorage.setItem(ACTIVE_KEY, JSON.stringify(v)).catch(() => {});
   saveRouteForOffline(route.coords);
   markAreas(route.coords).catch(() => {});  // avisos do OpenStreetMap chegam no caminho todo, em qualquer região
@@ -62,6 +78,9 @@ function say(text: string, voice: boolean) {
 export function NavigationProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<NavStatus>('idle');
   const [destination, setDestination] = useState<Place | null>(null);
+  const [stops, setStops] = useState<Place[]>([]);
+  const [doneStops, setDoneStops] = useState(0);
+  const [justArrived, setJustArrived] = useState<string | null>(null);
   const [route, setRoute] = useState<Route | null>(null);
   const [update, setUpdate] = useState<NavUpdate | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -74,8 +93,8 @@ export function NavigationProvider({ children }: { children: React.ReactNode }) 
   const busy = useRef(false);
   const avoid = useRef<Point[]>([]);
   const [avoiding, setAvoiding] = useState(false);
-  const live = useRef({ status, destination, route, voice });
-  live.current = { status, destination, route, voice };
+  const live = useRef({ status, destination, route, voice, stops, doneStops });
+  live.current = { status, destination, route, voice, stops, doneStops };
 
   useEffect(() => {
     AsyncStorage.getItem(RECENTS_KEY).then((v) => { try { if (v) setRecents(JSON.parse(v)); } catch { /* ignora */ } });
@@ -90,6 +109,8 @@ export function NavigationProvider({ children }: { children: React.ReactNode }) 
         navState.current = initialNavState();
         lastReroute.current = Date.now();
         setDestination(saved.dest);
+        setStops(saved.stops?.length ? saved.stops : [saved.dest]);
+        setDoneStops(saved.done ?? 0);
         setRoute(saved.route);
         setStatus('navigating');
         if (!isOnline()) setError(OFFLINE_TEXT);
@@ -128,7 +149,7 @@ export function NavigationProvider({ children }: { children: React.ReactNode }) 
       navState.current = initialNavState();
       setRoute(r);
       setStatus('navigating');
-      keepRoute(dest, r, avoid.current);
+      keepRoute(dest, r, avoid.current, live.current.stops.length ? live.current.stops : [dest], live.current.doneStops);
       const first = navStep(r, navState.current, from);
       navState.current = first.state;
       setUpdate(first);
@@ -140,17 +161,23 @@ export function NavigationProvider({ children }: { children: React.ReactNode }) 
         : routeErrorText(code));
       // no recálculo, continua mostrando a rota antiga até conseguir
       setStatus(live.current.route ? 'navigating' : 'idle');
-      if (!live.current.route) setDestination(null);
+      if (!live.current.route) { setDestination(null); setStops([]); }
     } finally {
       busy.current = false;
     }
   }, []);
 
-  const start = useCallback((dest: Place, from: Fix | null) => {
+  const begin = useCallback((list: Place[], from: Fix | null) => {
+    const dest = list[0];
+    if (!dest) return;
     // Safari só deixa falar depois de um toque: já fala aqui, no toque
-    say('Calculando a rota.', live.current.voice);
+    say(list.length > 1 ? `Roteiro com ${list.length} paradas. Calculando a rota.` : 'Calculando a rota.', live.current.voice);
     avoid.current = []; setAvoiding(false);
+    live.current = { ...live.current, destination: dest, stops: list, doneStops: 0 };
     setDestination(dest);
+    setStops(list);
+    setDoneStops(0);
+    setJustArrived(null);
     setRoute(null);
     setUpdate(null);
     setRecents((prev) => {
@@ -163,17 +190,69 @@ export function NavigationProvider({ children }: { children: React.ReactNode }) 
     calc(dest, fix, false);
   }, [calc]);
 
+  const start = useCallback((dest: Place, from: Fix | null) => begin([dest], from), [begin]);
+  const startTrip = useCallback((places: Place[], from: Fix | null) => begin(places, from), [begin]);
+
+  /** vai pra próxima parada (chegou ou pulou) */
+  const advance = useCallback((arrivedAt: Place | null) => {
+    const rest = live.current.stops.slice(1);
+    const next = rest[0];
+    if (!next) return false;
+    const done = live.current.doneStops + 1;
+    live.current = { ...live.current, destination: next, stops: rest, doneStops: done };
+    avoid.current = []; setAvoiding(false);
+    setStops(rest); setDoneStops(done); setDestination(next);
+    setRoute(null); setUpdate(null);
+    if (arrivedAt) {
+      setJustArrived(arrivedAt.name);
+      setTimeout(() => setJustArrived(null), 8000);
+      say(`Chegou em ${arrivedAt.name}. Agora, ${next.name}.`, live.current.voice);
+    } else {
+      say(`Indo pra ${next.name}.`, live.current.voice);
+    }
+    const fix = lastFix.current;
+    if (fix) calc(next, fix, false); else setStatus('routing');
+    return true;
+  }, [calc]);
+
+  const addStop = useCallback((p: Place) => {
+    if (!live.current.destination) { begin([p], lastFix.current); return; }
+    const next = addTo(live.current.stops, p) as Place[];
+    live.current = { ...live.current, stops: next };
+    setStops(next);
+    say(`Parada adicionada: ${p.name}.`, live.current.voice);
+    const r = live.current.route;
+    if (r && live.current.destination) keepRoute(live.current.destination, r, avoid.current, next, live.current.doneStops);
+  }, [begin]);
+
+  const stopRef = useRef<() => void>(() => {});
+  const removeStop = useCallback((index: number) => {
+    if (index === 0) { if (!advance(null)) stopRef.current(); return; }
+    const next = removeFrom(live.current.stops, index) as Place[];
+    live.current = { ...live.current, stops: next };
+    setStops(next);
+  }, [advance]);
+
+  const moveStop = useCallback((index: number, dir: -1 | 1) => {
+    if (index < 1 || index + dir < 1) return; // a parada atual fica onde está
+    const next = moveIn(live.current.stops, index, dir) as Place[];
+    live.current = { ...live.current, stops: next };
+    setStops(next);
+  }, []);
+
   const stop = useCallback(() => {
     Speech.stop();
     forgetRoute();
     avoid.current = []; setAvoiding(false);
     setStatus('idle');
     setDestination(null);
+    setStops([]); setDoneStops(0); setJustArrived(null);
     setRoute(null);
     setUpdate(null);
     setError(null);
     navState.current = initialNavState();
   }, []);
+  stopRef.current = stop;
 
   const onFix = useCallback((fix: Fix) => {
     lastFix.current = fix;
@@ -186,13 +265,17 @@ export function NavigationProvider({ children }: { children: React.ReactNode }) 
     navState.current = u.state;
     setUpdate(u);
     if (u.speak) say(u.speak, v);
-    if (u.arrived) { setStatus('arrived'); forgetRoute(); return; }
+    if (u.arrived) {
+      // roteiro: chegou numa parada do meio, segue sozinho pra próxima
+      if (live.current.stops.length > 1 && advance(dest)) return;
+      setStatus('arrived'); forgetRoute(); return;
+    }
     if (u.needsReroute && st === 'navigating' && Date.now() - lastReroute.current > MIN_REROUTE_MS) {
       // sem internet não adianta pedir rota nova: segue a guardada e tenta de novo quando voltar
       if (!isOnline()) { lastReroute.current = Date.now(); setError(OFFLINE_TEXT); return; }
       calc(dest, fix, true);
     }
-  }, [calc]);
+  }, [calc, advance]);
 
   const findAlternative = useCallback(async (points: Point[]) => {
     const fix = lastFix.current, dest = live.current.destination;
@@ -210,7 +293,7 @@ export function NavigationProvider({ children }: { children: React.ReactNode }) 
     navState.current = initialNavState();
     setRoute(r);
     setStatus('navigating');
-    keepRoute(live.current.destination, r, points);
+    keepRoute(live.current.destination, r, points, live.current.stops, live.current.doneStops);
     const first = navStep(r, navState.current, fix);
     navState.current = first.state;
     setUpdate(first);
@@ -220,9 +303,10 @@ export function NavigationProvider({ children }: { children: React.ReactNode }) 
 
   const speak = useCallback((text: string) => say(text, live.current.voice), []);
 
-  const value = useMemo(() => ({ status, destination, route, update, error, voice, recents, setVoice, start, stop, onFix,
-    findAlternative, switchToAlternative, speak, avoiding }),
-    [status, destination, route, update, error, voice, recents, setVoice, start, stop, onFix, findAlternative, switchToAlternative, speak, avoiding]);
+  const value = useMemo(() => ({ status, destination, stops, doneStops, justArrived, route, update, error, voice, recents, setVoice,
+    start, startTrip, addStop, removeStop, moveStop, stop, onFix, findAlternative, switchToAlternative, speak, avoiding }),
+    [status, destination, stops, doneStops, justArrived, route, update, error, voice, recents, setVoice, start, startTrip, addStop,
+     removeStop, moveStop, stop, onFix, findAlternative, switchToAlternative, speak, avoiding]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

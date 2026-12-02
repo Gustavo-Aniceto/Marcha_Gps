@@ -19,7 +19,7 @@ type Section = null | 'perfil' | 'notificacoes' | 'privacidade';
 
 const KIND_ICON: Record<string, IconName> = {
   equipe_pedida: 'users', equipe_decidida: 'users', pedido_entrar: 'user', entrada_decidida: 'check', verificado: 'check',
-  evento: 'calendar', comboio: 'flag', comentario: 'chat', convite_usado: 'ticket', denuncia: 'shield', saude: 'pulse', moderacao: 'alert',
+  evento: 'calendar', comboio: 'flag', comentario: 'chat', convite_usado: 'ticket', denuncia: 'shield', saude: 'pulse', moderacao: 'alert', sos: 'alert',
 };
 
 function ago(iso: string): string {
@@ -55,6 +55,7 @@ export default function Conta() {
   // notificação com o app fechado (neste aparelho)
   const [push, setPush] = useState<PushState | null>(null);
   const [pushBusy, setPushBusy] = useState(false);
+  const [leadsCrew, setLeadsCrew] = useState(false); // fundador/admin de alguma equipe: vê os números dela
   async function togglePush(on: boolean) {
     setPushBusy(true); setError(null);
     try { setPush(on ? await enablePush() : await disablePush()); }
@@ -71,6 +72,10 @@ export default function Conta() {
     setName(profile?.display_name ?? ''); setBio(profile?.bio ?? '');
     loadNotifs();
     pushState().then(setPush).catch(() => setPush('unsupported'));
+    if (profile) {
+      db.from('crew_members').select('crew_id', { count: 'exact', head: true }).eq('user_id', profile.id).eq('status', 'verified')
+        .in('role', ['founder', 'admin']).then(({ count }) => setLeadsCrew((count ?? 0) > 0));
+    }
   }, [profile?.id, loadNotifs]));
 
   const unread = (notifs ?? []).filter((n) => !n.read).length;
@@ -292,6 +297,9 @@ export default function Conta() {
       <Row icon="help" title="Como usar o app" onPress={() => router.push('/tutorial')} />
       {profile.is_master && (
         <Row icon="shield" title="Moderação" sub="Denúncias e saúde do app" onPress={() => router.push('/moderacao' as never)} />
+      )}
+      {leadsCrew && (
+        <Row icon="chart" title="Números da minha equipe" sub="Membros, gente nova, eventos e atividade" onPress={() => router.push('/numeros-equipe' as never)} />
       )}
       {profile.is_master && (
         <Row icon="chart" title="Números do app" sub="Cadastros, quem usa, avisos e equipes mais ativas" onPress={() => router.push('/numeros' as never)} />

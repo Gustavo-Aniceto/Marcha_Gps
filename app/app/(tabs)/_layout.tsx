@@ -1,7 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Tabs, useRouter } from 'expo-router';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { TUTORIAL_KEY } from '../../src/lib/tutorial.ts';
+import { Tabs } from 'expo-router';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { colors } from '../../src/theme/tokens.ts';
 import { useNavigation } from '../../src/lib/navigation';
@@ -33,7 +31,6 @@ function Icon({ name, color }: { name: string; color: string }) {
 export default function TabsLayout() {
   // navegando: a barra de abas some e o mapa ocupa a tela toda (como nos apps de GPS)
   const navigating = useNavigation().status !== 'idle';
-  const router = useRouter();
   const { profile } = useSession();
   // bolinha de notificações não lidas na aba Conta (confere a cada minuto)
   const [unread, setUnread] = useState(0);
@@ -45,10 +42,7 @@ export default function TabsLayout() {
     const t = setInterval(check, 60_000);
     return () => { alive = false; clearInterval(t); };
   }, [profile?.id]);
-  // primeira vez no app: abre o tutorial (depois fica no menu ☰ do mapa, em "Como usar o app")
-  useEffect(() => {
-    AsyncStorage.getItem(TUTORIAL_KEY).then((v) => { if (!v) router.push('/tutorial'); }).catch(() => {});
-  }, []);
+  // tutorial: quem é novo é levado pelo _layout (obrigatório uma vez); depois fica no menu ☰ do mapa
   return (
     <Tabs
       // barra flutuante com fundo de vidro (src/components/GlassTabBar.tsx); as telas passam por baixo dela
