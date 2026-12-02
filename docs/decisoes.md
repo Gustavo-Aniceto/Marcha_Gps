@@ -114,6 +114,7 @@ GPS com cara de videogame pra quem curte carro. Slogan: **"Carros modificados e 
 - **Tutorial obrigatório** pra quem é novo (sem "Pular" na primeira vez). Ganhou os passos de várias paradas/Waze e SOS.
 - **Números:** fundador/admin vê os números só da própria equipe (Conta > Números da minha equipe). Moderação e Números do app continuam só do Adm Master.
 - **Equipe organizada:** cartão da equipe, atalhos em quadradinhos e seções que abrem e fecham; o que pede ação (pedidos pra entrar, comboios) já começa aberto. A parte do Adm Master ganhou uma aba própria.
+- **Modo evento:** no encontro, o master, o fundador ou o staff abre Equipes > "Modo evento (convites)" e mostra o QR no próprio celular. Cada pessoa escaneia e ganha o próprio convite; quando ela usa, aparece "@fulano entrou" e o próximo QR sozinho (tela fica acesa). Se o convite é de um evento, quem entra já fica com presença confirmada nele. Evento em collab: ao criar, marca a "Equipe parceira" e os fundadores das duas equipes podem distribuir. Cada convite gasta 1 dos convites do fundador (30); o master não tem limite.
 - **Racha/disputa entre carros na rua: não.** Foi pedido e recusado (crime de trânsito e regra do app de não premiar velocidade). Alternativas possíveis: duelo de estilo (voto no carro mais bem montado) ou desafio em evento de pista autorizado.
 
 ## Fora do escopo

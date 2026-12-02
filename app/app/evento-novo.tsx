@@ -1,6 +1,6 @@
 // Criar evento (fundador e admins). O banco recusa se a pessoa não for admin da equipe.
 // Sem escolher tipo: capa, nome, descrição, dia no calendário, horário, local (busca de endereço) e quem vê.
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { uploadPhoto } from '../src/lib/photos';
@@ -39,6 +39,13 @@ export default function EventoNovo() {
   const [searching, setSearching] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // equipes parceiras (collab): os fundadores/staff delas também veem o evento e distribuem convites no modo evento
+  const [others, setOthers] = useState<{ id: string; name: string }[]>([]);
+  const [guests, setGuests] = useState<string[]>([]);
+  useEffect(() => {
+    db.rpc('crew_directory').then(({ data }) =>
+      setOthers(((data ?? []) as { id: string; name: string }[]).filter((c) => c.id !== crew)));
+  }, [crew]);
 
   const weeks = useMemo(() => monthGrid(view.year, view.month), [view]);
   const starts = day ? atTime(day, hour, minute) : null;
@@ -79,11 +86,15 @@ export default function EventoNovo() {
       catch (x) { setBusy(false); setError(friendlyError(x)); return; }
     }
     const ends = new Date(starts.getTime() + hours * 3_600_000);
-    const { error: e } = await db.from('events').insert({
+    const { data: ev, error: e } = await db.from('events').insert({
       crew_id: crew, title: title.trim(), starts_at: starts.toISOString(), ends_at: ends.toISOString(),
-      lat: place.lat, lon: place.lon, radius_m: 200, visibility: vis, verified_only: true, created_by: profile.id,
+      lat: place.lat, lon: place.lon, radius_m: 200, visibility: vis === 'crew' && guests.length ? 'invited' : vis, verified_only: true, created_by: profile.id,
       cover_key, description: description.trim() || null, place_name: place.name.slice(0, 160),
-    });
+    }).select('id').single();
+    if (!e && ev && guests.length) {
+      const { error: g } = await db.from('event_guest_crews').insert(guests.map((c) => ({ event_id: (ev as { id: string }).id, crew_id: c })));
+      if (g) { setBusy(false); setError(`Evento criado, mas não deu pra marcar a equipe parceira: ${friendlyError(g)}`); return; }
+    }
     setBusy(false);
     if (e) setError(friendlyError(e)); else goBack(router);
   }
@@ -191,6 +202,26 @@ export default function EventoNovo() {
       <Label>Quem pode ver</Label>
       <Pills options={[{ value: 'crew', label: 'Só a equipe' }, { value: 'open', label: 'Aberto pra cena' }]}
              value={vis} onChange={(v) => setVis(v as Vis)} />
+
+      {others.length > 0 && (
+        <>
+          <Label>Equipe parceira (collab)</Label>
+          <Body dim>Opcional. O fundador e o staff da equipe parceira também podem distribuir convites ligados a este evento.</Body>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {others.map((c) => {
+              const on = guests.includes(c.id);
+              return (
+                <Pressable key={c.id} onPress={() => setGuests((g) => (on ? g.filter((x) => x !== c.id) : [...g, c.id].slice(0, 5)))}
+                           accessibilityRole="checkbox" accessibilityState={{ checked: on }}
+                           style={{ paddingHorizontal: 14, minHeight: 40, justifyContent: 'center', borderRadius: 20, borderWidth: 1,
+                                    borderColor: on ? colors.neon : colors.line, backgroundColor: on ? colors.panelAlt : colors.panel }}>
+                  <Text style={{ color: on ? colors.neon : colors.text, fontWeight: '700' }}>{on ? `✓ ${c.name}` : c.name}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </>
+      )}
       <ErrorText>{error}</ErrorText>
       <Button title="Publicar evento" onPress={save} loading={busy}
               disabled={title.trim().length < 2 || !place || !starts || startsPast} />

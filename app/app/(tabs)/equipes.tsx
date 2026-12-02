@@ -208,6 +208,8 @@ export default function Equipes() {
                                          onPress={() => router.push({ pathname: '/evento-novo', params: { crew: current.crews.id } })} />}
             {current && isStaff && <Tile icon="flag" label="Começar comboio" accent={accent}
                                          onPress={() => router.push({ pathname: '/comboio-novo', params: { crew: current.crews.id } })} />}
+            {((current && isStaff) || profile?.is_master) && <Tile icon="ticket" label="Modo evento (convites)" accent={accent}
+                                         onPress={() => router.push('/convite-evento' as never)} />}
             {current && isStaff && <Tile icon="check" label="Check-in (QR)" accent={accent}
                                          onPress={() => router.push({ pathname: '/escanear', params: { crew: current.crews.id } })} />}
             {current && isAdmin && <Tile icon="chart" label="Números da equipe" accent={accent} onPress={() => router.push('/numeros-equipe' as never)} />}
