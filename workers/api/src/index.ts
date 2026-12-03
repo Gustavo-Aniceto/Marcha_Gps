@@ -19,7 +19,7 @@ import { OVERPASS_URLS, TILES, cellTile, neonSqlUrl, overpassQuery, type Tile } 
 import { VISION_MODEL, parseGuess, validPhotos, visionRequest } from './carro';
 import { fipeTarget, parseFipe } from './fipe';
 import { OFFICIAL_SOURCES, OFFICIAL_URLS, anttLatestCsv, decodeText, type OfficialSource } from './radares';
-import { cleanError, healthChecks } from './saude';
+import { cleanError, healthChecks, slowLimitMs, type Check } from './saude';
 import { allowedEndpoint, pushPayload, pushRequest, vapidPublicKey, type VapidJwk } from './webpush';
 import { invitePage, normalizeCode, type InvitePreview } from './convitepage';
 import { authKind, authTarget, clientIp, emailFromBody, proxyHeaders } from './authproxy';
@@ -372,27 +372,46 @@ async function importTile(tile: Tile, env: Env): Promise<void> {
   console.log(`import ${tile.id}: ${csv.length} bytes, ${JSON.stringify(rows)}`);
 }
 
-// De hora em hora: cada serviço que o app usa respondeu? Grava no banco; o banco avisa o master quando muda.
+// Uma medida: respondeu como esperado e em quantos ms.
+async function probeOnce(c: Check): Promise<{ ok: boolean; detail: string | null; ms: number }> {
+  const t0 = Date.now();
+  let ok = false, detail: string | null = null;
+  try {
+    const res = await fetch(c.url, { method: c.method ?? 'GET', headers: { 'user-agent': UA }, signal: AbortSignal.timeout(10_000) });
+    ok = c.ok(res.status);
+    if (!ok) detail = `HTTP ${res.status}`;
+    await res.body?.cancel();
+  } catch (e) {
+    detail = (e as Error).name === 'TimeoutError' ? 'não respondeu em 10 s' : (e as Error).message.slice(0, 200);
+  }
+  return { ok, detail, ms: Date.now() - t0 };
+}
+
+// De hora em hora: cada serviço que o app usa respondeu (e rápido)? Grava no banco; o banco avisa o master quando muda.
+// Resposta acima do limite (1 s nos nossos) conta como "lento"; confirma com uma segunda medida pra não acusar à toa.
 async function checkHealth(env: Env): Promise<void> {
   if (!env.IMPORT_DATABASE_URL) return;
   const checks = healthChecks(authSources(authRaw(env)), photonUrl('Avenida Paulista', null, 1));
   await Promise.all(checks.map(async (c) => {
-    const t0 = Date.now();
-    let ok = false, detail: string | null = null;
-    try {
-      const res = await fetch(c.url, { method: c.method ?? 'GET', headers: { 'user-agent': UA }, signal: AbortSignal.timeout(10_000) });
-      ok = c.ok(res.status);
-      if (!ok) detail = `HTTP ${res.status}`;
-      await res.body?.cancel();
-    } catch (e) {
-      detail = (e as Error).name === 'TimeoutError' ? 'não respondeu em 10 s' : (e as Error).message.slice(0, 200);
+    let r = await probeOnce(c);
+    const limit = slowLimitMs(c.service);
+    if (r.ok && r.ms > limit) {
+      const again = await probeOnce(c);
+      if (again.ok && again.ms < r.ms) r = again;
+      if (r.ms > limit) r = { ok: false, detail: `lento: ${r.ms} ms (limite ${limit} ms)`, ms: r.ms };
     }
     try {
-      await sql(env, 'select public.record_health($1, $2, $3, $4)', [c.service, ok, detail, Date.now() - t0]);
+      await sql(env, 'select public.record_health($1, $2, $3, $4)', [c.service, r.ok, r.detail, r.ms]);
     } catch (e) {
       console.log(`saude ${c.service}: ${(e as Error).message}`.slice(0, 300));
     }
   }));
+  // algo estranho no uso (pico de contas novas, denúncias, erros)? o banco avisa o master
+  try {
+    await sql(env, 'select public.check_anomalies()', []);
+  } catch (e) {
+    console.log(`anomalias: ${(e as Error).message}`.slice(0, 300));
+  }
 }
 
 // Notificações novas -> celular (Web Push). O banco marca o que já foi; aparelho que saiu é apagado.

@@ -28,6 +28,11 @@ export function healthChecks(sources: { issuer: string; jwksUrl: string }[], pho
   return checks;
 }
 
+/** Acima disso a resposta conta como lenta (o master é avisado). Serviços nossos: 1 s; servidores públicos de terceiros: 3 s. */
+export function slowLimitMs(service: string): number {
+  return service === 'site' || service === 'dados' || service.startsWith('login') ? 1000 : 3000;
+}
+
 export interface ErrorReport {
   message: string;
   stack: string | null;

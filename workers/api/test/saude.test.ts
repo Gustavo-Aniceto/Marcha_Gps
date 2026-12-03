@@ -26,3 +26,13 @@ test('saude: limpa o erro que o app manda', () => {
   assert.equal(e.screen, '/post/123');
   assert.equal(e.version, 'v1');
 });
+
+test('limite de lentidão: 1 s nos serviços nossos, 3 s nos de terceiros', async () => {
+  const { slowLimitMs } = await import('../src/saude.ts');
+  assert.equal(slowLimitMs('site'), 1000);
+  assert.equal(slowLimitMs('dados'), 1000);
+  assert.equal(slowLimitMs('login'), 1000);
+  assert.equal(slowLimitMs('login_clerk'), 1000);
+  assert.equal(slowLimitMs('busca'), 3000);
+  assert.equal(slowLimitMs('rotas'), 3000);
+});
