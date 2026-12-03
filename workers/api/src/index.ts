@@ -32,12 +32,12 @@ interface Env {
   VAPID_PRIVATE_JWK?: string; // segredo: JWK P-256 (x, y, d) das notificações push
 }
 
-const PUSH_SUBJECT = 'https://marcha-gps.vercel.app';
+const PUSH_SUBJECT = 'https://marchagps.com.br';
 function vapid(env: Env): VapidJwk | null {
   try { return env.VAPID_PRIVATE_JWK ? (JSON.parse(env.VAPID_PRIVATE_JWK) as VapidJwk) : null; } catch { return null; }
 }
 
-const UA = 'MarchaGPS/0.1 (+https://marcha-gps.vercel.app)';
+const UA = 'MarchaGPS/0.1 (+https://marchagps.com.br)';
 const searchLimit = new RateLimiter(30, 60_000);
 const routeLimit = new RateLimiter(20, 60_000);
 const inviteLimit = new RateLimiter(10, 60_000); // por IP: conferir convite não precisa de login

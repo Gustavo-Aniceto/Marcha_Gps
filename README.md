@@ -32,7 +32,7 @@ docs/           Decisões e notas do produto
 ## Configurando
 
 **Já configurado:**
-- Neon: Data API ligada; **Neon Auth** ligado no branch `main` (Google com as credenciais do Neon por enquanto, código no e-mail); domínios confiáveis do Auth: `https://marcha-gps.vercel.app`. Migrations aplicadas; cache atualizado.
+- Neon: Data API ligada; **Neon Auth** ligado no branch `main` (Google com as credenciais do Neon por enquanto, código no e-mail); domínios confiáveis do Auth: `https://marchagps.com.br`. Migrations aplicadas; cache atualizado.
 
 Pra recriar do zero em outro ambiente:
 
@@ -75,7 +75,7 @@ Rode o `carga.sql` no SQL Editor do Neon (como dono do banco).
 
 ### 5. App
 
-**No navegador (principal):** https://marcha-gps.vercel.app — abre em qualquer celular. Pra instalar: no Android (Chrome) menu ⋮ → **Instalar app**; no iPhone (Safari) **Compartilhar → Adicionar à Tela de Início**. Todo push na `main` publica sozinho na Vercel (projeto `marcha-gps`, pasta `app`, variáveis `EXPO_PUBLIC_*` já cadastradas lá).
+**No navegador (principal):** https://marchagps.com.br — abre em qualquer celular. Pra instalar: no Android (Chrome) menu ⋮ → **Instalar app**; no iPhone (Safari) **Compartilhar → Adicionar à Tela de Início**. Todo push na `main` publica sozinho na Vercel (projeto `marcha-gps`, pasta `app`, variáveis `EXPO_PUBLIC_*` já cadastradas lá).
 
 Rodar local:
 

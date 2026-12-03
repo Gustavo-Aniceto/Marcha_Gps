@@ -19,7 +19,7 @@ test('convite: prévia com quem convidou e a equipe; fundador não mostra o mast
 
 test('convite: página tem Open Graph, escapa texto e só redireciona convite válido', () => {
   const html = invitePage('AB12-CD34', { status: 'ok', kind: 'app', inviter: 'x<script>', inviter_name: null, crew_name: '"Crew"' });
-  assert.match(html, /property="og:image" content="https:\/\/marcha-gps.vercel.app\/og-convite.png"/);
+  assert.match(html, /property="og:image" content="https:\/\/marchagps.com.br\/og-convite.png"/);
   assert.ok(!html.includes('x<script>'));
   assert.match(html, /inicio\?codigo=AB12-CD34/);
   const bad = invitePage('AB12-CD34', { status: 'vencido', kind: null, inviter: null, inviter_name: null, crew_name: null });

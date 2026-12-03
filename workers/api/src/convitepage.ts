@@ -1,4 +1,4 @@
-// Página do link de convite (https://marcha-gps.vercel.app/c/XXXX-XXXX, a Vercel repassa pra cá).
+// Página do link de convite (https://marchagps.com.br/c/XXXX-XXXX, a Vercel repassa pra cá).
 // Tem a prévia (Open Graph) que o WhatsApp/Instagram mostram e já leva pro app com o código preenchido.
 
 export interface InvitePreview {
@@ -9,7 +9,7 @@ export interface InvitePreview {
   crew_name: string | null;
 }
 
-export const APP_URL = 'https://marcha-gps.vercel.app';
+export const APP_URL = 'https://marchagps.com.br';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 

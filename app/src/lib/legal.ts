@@ -2,10 +2,10 @@
 // Linguagem simples, de propósito. Quando mudar algo que afete os dados, atualize a data.
 // Não é parecer jurídico: vale passar por um advogado antes de abrir pro público grande.
 
-export const LEGAL_UPDATED = '2 de dezembro de 2026';
+export const LEGAL_UPDATED = '3 de dezembro de 2026';
 
 /** E-mail de contato sobre privacidade (LGPD). Enquanto não houver, a página mostra o caminho pelo app. */
-export const CONTACT_EMAIL: string | null = null;
+export const CONTACT_EMAIL: string | null = 'contato@marchagps.com.br';
 
 export interface LegalSection { title: string; items: string[] }
 

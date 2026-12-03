@@ -1,6 +1,6 @@
 // Endereço do login (puro, testado). No navegador é sempre o próprio site + /api/auth.
 // EXPO_PUBLIC_AUTH_URL troca isso (ex.: rodando local sem a Vercel na frente).
-export const APP_ORIGIN = 'https://marcha-gps.vercel.app';
+export const APP_ORIGIN = 'https://marchagps.com.br';
 
 export function authBaseUrl(origin: string | null | undefined, override?: string | null): string {
   const o = override?.trim();

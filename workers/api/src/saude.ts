@@ -19,7 +19,7 @@ export function healthChecks(sources: { issuer: string; jwksUrl: string }[], pho
     { service: 'busca', url: photonUrl, ok: (s) => s === 200 },
     { service: 'rotas', url: 'https://valhalla1.openstreetmap.de/status', ok: (s) => s === 200 },
     { service: 'mapa', url: 'https://tiles.openfreemap.org/planet', ok: (s) => s === 200 },
-    { service: 'site', url: 'https://marcha-gps.vercel.app/', ok: (s) => s === 200 },
+    { service: 'site', url: 'https://marchagps.com.br/', ok: (s) => s === 200 },
   ];
   for (const src of sources) {
     const clerk = /clerk/.test(new URL(src.issuer).hostname);

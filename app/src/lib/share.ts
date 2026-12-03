@@ -23,7 +23,7 @@ export async function shareText(text: string): Promise<'shared' | 'copied' | 'fa
   }
 }
 
-export const APP_URL = 'https://marcha-gps.vercel.app';
+export const APP_URL = 'https://marchagps.com.br';
 
 /** Link do convite: abre com a prévia (WhatsApp mostra) e já entra com o código preenchido. */
 export function inviteLink(code: string): string {

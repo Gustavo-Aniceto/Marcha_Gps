@@ -21,7 +21,7 @@ export default function Inicio() {
   const [error, setError] = useState<string | null>(null);
   const [noInvite, setNoInvite] = useState(false); // tentou seguir sem código
 
-  // veio do link do convite (marcha-gps.vercel.app/c/XXXX-XXXX): já preenche e confere
+  // veio do link do convite (marchagps.com.br/c/XXXX-XXXX): já preenche e confere
   const { codigo } = useLocalSearchParams<{ codigo?: string }>();
   const fromLink = useRef(false);
   // já tinha digitado antes (ex.: voltou do login): preenche
