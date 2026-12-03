@@ -192,5 +192,6 @@ GPS com cara de videogame pra quem curte carro. Slogan: **"Carros modificados e 
 ## Auditoria de segurança e otimização (03/12/2026)
 - **Banco:** todas as tabelas têm RLS; o papel anônimo não lê nenhuma tabela; funções `SECURITY DEFINER` todas com `search_path` fixo; `profiles` só deixa editar 3 colunas. Corrigido: `cars.photo_paths` aceitava qualquer texto (agora até 3 fotos, só da própria pessoa: trigger `cars_check_photos`); o anônimo não executa mais `check_invite` (só o Worker, pelo usuário importador); 13 índices novos nas chaves estrangeiras (migration 32).
 - **Site:** cabeçalhos de segurança na Vercel (nosniff, sem iframe, referrer, permissões de câmera/GPS só do próprio site). Falta uma CSP (testar primeiro em modo "só relatar").
-- **Clerk:** o cadastro público foi fechado na instância de desenvolvimento (a que o Worker aceita). A de produção continua pública até o dono decidir.
-- **Pendentes:** DMARC do domínio (registro `_dmarc`), desligar o plugin "organization" do Neon Auth (não usado), instalar `pg_stat_statements` pra ver consultas lentas, `visible_cars()` ainda devolve todo mundo do Brasil (filtrar por área quando crescer).
+- **Clerk:** o cadastro público foi fechado nas duas instâncias (desenvolvimento e produção). Quem já tinha conta continua; ninguém novo entra por lá.
+- **Domínio:** `_dmarc` criado (`p=quarantine`). Plugin "organization" do Neon Auth desligado (o app não usa). `pg_stat_statements` instalado no Neon: as consultas mais lentas hoje são só as importações de radares/lombadas (~0,3 s, de hora em hora).
+- **Pendentes:** CSP do site (começar em modo "só relatar"); `visible_cars()` ainda devolve todo mundo do Brasil (filtrar por área quando crescer).
