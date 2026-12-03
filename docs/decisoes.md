@@ -126,7 +126,7 @@ GPS com cara de videogame pra quem curte carro. Slogan: **"Carros modificados e 
 - Nada que premie racha/velocidade na rua (ranking por velocidade, "puxada" entre carros). Competição só no Modo Pista, em local autorizado.
 
 ## Tech
-- App: React Native (Expo), publicado **primeiro como site instalável (PWA)** em `https://marcha-gps.vercel.app` pra rodar em qualquer celular sem loja. A pessoa abre no navegador e usa "Adicionar à tela inicial". O mesmo código continua gerando o app nativo pra quando for pra Play Store/App Store.
+- App: React Native (Expo), publicado **primeiro como site instalável (PWA)** em `https://marchagps.com.br` pra rodar em qualquer celular sem loja. A pessoa abre no navegador e usa "Adicionar à tela inicial". O mesmo código continua gerando o app nativo pra quando for pra Play Store/App Store.
 - Limite do PWA: o navegador só manda a localização com o app **aberto na tela**. Se a pessoa bloqueia o celular ou troca de app, o carrinho dela some do mapa da equipe depois de 10 min (regra já existente). Compartilhar em segundo plano fica pro app nativo.
 - Mapa: **MapLibre** (`@maplibre/maplibre-react-native`) + mapas gratuitos do **OpenFreeMap**. Mapbox descartado por custo. Dois visuais: navegação no estilo de app de trânsito (noite grafite ou dia claro, câmera inclinada, prédios planos) e **Cena ao vivo em 2D cinza-escuro** pra ver os carros. Plano B se o OpenFreeMap sair do ar: hospedar os próprios tiles (PMTiles) só da região.
 - Banco: **Neon** (Postgres, região São Paulo) com a Data API.
@@ -137,7 +137,7 @@ GPS com cara de videogame pra quem curte carro. Slogan: **"Carros modificados e 
 ## Segurança da comunidade
 - **Bloquear:** no perfil da pessoa ou no ⋯ de um post. Vale pros dois lados: vocês param de ver posts, comentários e o carro um do outro no mapa. A pessoa não é avisada. Os avisos do Radar continuam aparecendo (são segurança de todo mundo). Lista e desbloquear em Conta > Privacidade e dados.
 - **Denunciar** post, comentário, perfil ou aviso do Radar, com motivo (ofensivo, perigoso, golpe, expõe alguém, spam, não existe, outro). Quem denunciou nunca aparece. **3 pessoas diferentes** denunciando um post/comentário: ele some até o Adm Master decidir. O master recebe notificação na primeira denúncia e decide em Conta > Moderação: **manter** (volta a aparecer) ou **remover** (post/comentário apagado, aviso sai do Radar, perfil perde foto e bio); quem postou é avisado. Até 20 denúncias por dia por pessoa.
-- **Termos de uso** (regras da comunidade, trânsito em primeiro lugar, 18+) e **Política de privacidade** (o que guardamos, pra quê, com quem, por quanto tempo, direitos da LGPD) abrem sem login: /termos e /privacidade. Falta definir o e-mail de contato.
+- **Termos de uso** (regras da comunidade, trânsito em primeiro lugar, 18+) e **Política de privacidade** (o que guardamos, pra quê, com quem, por quanto tempo, direitos da LGPD) abrem sem login: /termos e /privacidade. E-mail de contato: contato@marchagps.com.br.
 
 ## Cargo Staff
 - Dentro de cada equipe, entre membro e admin. **Só o fundador nomeia** (Membro / Staff / Admin na lista de membros).
@@ -160,7 +160,7 @@ GPS com cara de videogame pra quem curte carro. Slogan: **"Carros modificados e 
 - Ao calcular a rota, o app baixa o mapa em volta dela; se o sinal cair, continua guiando pela rota guardada e só recalcula quando a internet voltar. Se o app fechar no meio, ao abrir de novo a rota continua (até 3 h).
 
 ## Convite por link
-- O convite vai com link (`marcha-gps.vercel.app/c/CÓDIGO`): no WhatsApp aparece a prévia ("Fulano da Equipe X te convidou pro Marcha GPS") e o toque já abre o app com o código preenchido. Código de fundador não mostra quem mandou (o master fica discreto).
+- O convite vai com link (`marchagps.com.br/c/CÓDIGO`): no WhatsApp aparece a prévia ("Fulano da Equipe X te convidou pro Marcha GPS") e o toque já abre o app com o código preenchido. Código de fundador não mostra quem mandou (o master fica discreto).
 
 ## Números do app (Adm Master)
 - Conta > Números do app: pessoas (na conta, usaram na semana/hoje, no mapa agora, verificados, com carro, com notificação), cadastros dos últimos 14 dias, Radar, comunidade e as 10 equipes mais ativas em 30 dias (posts, eventos, check-ins, comboios, gente nova).
@@ -182,3 +182,9 @@ GPS com cara de videogame pra quem curte carro. Slogan: **"Carros modificados e 
 - Tabela `supporters` (RLS: cada um só lê a própria; mural e selo só por funções). Entra em `my_data_export` e sai com a conta.
 - **Convites:** toda conta nova começa com **5** convites (default da coluna; contas antigas subiram pra pelo menos 5). Quem apoia ganha **mais 5** (uma vez).
 - **Sugestão de apoio no mapa** (`SupportNudge`, regras puras em `src/lib/supportNudge.ts`): nunca no começo. Só aparece depois de 3 dias de conta, tutorial feito e 6 dias diferentes de uso, 40 s depois de abrir o mapa, e nunca navegando, com cartão/menu/filtro aberto, nem pra quem já apoia. "Agora não" some por 21 dias; "Não mostrar mais" é pra sempre. Estado só no aparelho (`marcha.apoio.sugestao`).
+
+## Domínio e e-mail próprios (03/12/2026)
+- O app agora vive em **https://marchagps.com.br** (Cloudflare na frente, Vercel hospedando). O endereço antigo `marcha-gps.vercel.app` continua abrindo, mas links de convite, login e checagens usam o domínio novo.
+- **Código de login por e-mail** sai de `entrar@marchagps.com.br` (Resend, domínio verificado, ligado ao Neon Auth por SMTP). Se um dia falhar, o Neon volta pro remetente padrão dele.
+- **Contato:** `contato@marchagps.com.br` encaminha pro e-mail do dono (Cloudflare Email Routing). Aparece nos Termos e na Privacidade.
+- Pendente do lado do dono: credenciais próprias do Google (tela do Google ainda mostra "Neon") e desligar o Clerk depois que as 3 contas antigas reconectarem.
