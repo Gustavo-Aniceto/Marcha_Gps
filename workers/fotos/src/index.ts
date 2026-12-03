@@ -4,6 +4,7 @@
 //   GET  /img/<key>                         -> a imagem (chave impossível de adivinhar)
 import { AuthError, authSources, verifyFromSources, type Jwk } from './jwt';
 import { preflight, withCors } from './cors';
+import { sanitizeImage } from './imageSafe';
 import { KEY_RE, KINDS, MAX_BYTES, extFor, keyFor, looksLikeImage, type Kind } from './uploads';
 
 interface R2Object { body: ReadableStream; httpMetadata?: { contentType?: string } }
@@ -77,9 +78,12 @@ async function handle(req: Request, env: Env): Promise<Response> {
     const buf = await req.arrayBuffer();
     if (buf.byteLength === 0 || buf.byteLength > MAX_BYTES) return json({ error: 'arquivo_grande' }, 413);
     if (!looksLikeImage(new Uint8Array(buf), ext)) return json({ error: 'nao_e_imagem' }, 415);
+    // reescreve só com o que desenha a imagem: sem GPS/EXIF, sem sobra colada no fim, com limite de pixels
+    const safe = sanitizeImage(new Uint8Array(buf), ext);
+    if (!safe.ok) return json({ error: safe.error }, safe.error === 'imagem_enorme' ? 413 : 415);
 
     const key = keyFor(kind, sub, crypto.randomUUID(), ext);
-    await env.FOTOS.put(key, buf, {
+    await env.FOTOS.put(key, safe.bytes, {
       httpMetadata: { contentType: `image/${ext === 'jpg' ? 'jpeg' : ext}` },
       customMetadata: { user: sub, at: new Date().toISOString() },
     });

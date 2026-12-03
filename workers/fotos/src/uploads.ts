@@ -2,7 +2,7 @@
 export const KINDS = ['media', 'carro', 'post'] as const;
 export type Kind = (typeof KINDS)[number];
 
-export const MAX_BYTES = 8 * 1024 * 1024; // 8 MB
+export const MAX_BYTES = 3 * 1024 * 1024; // 3 MB (o app manda ~300 KB)
 
 const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 

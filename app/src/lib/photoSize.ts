@@ -11,3 +11,15 @@ export function resizeTarget(width: number, height: number, max = MAX_SIDE): { w
   const k = max / side;
   return { width: Math.round(width * k), height: Math.round(height * k) };
 }
+
+/** Teto de cada foto enviada: 300 KB. */
+export const MAX_UPLOAD_BYTES = 300 * 1024;
+
+/** Degraus tentados em ordem até a foto caber no teto (lado maior em px, qualidade JPEG). */
+export const SHRINK_STEPS: ReadonlyArray<{ side: number; quality: number }> = [
+  { side: 1600, quality: 0.7 },
+  { side: 1600, quality: 0.55 },
+  { side: 1280, quality: 0.5 },
+  { side: 1024, quality: 0.45 },
+  { side: 800, quality: 0.4 },
+];

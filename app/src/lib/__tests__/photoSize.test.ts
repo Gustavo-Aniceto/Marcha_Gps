@@ -16,3 +16,12 @@ test('tamanho inválido não mexe', () => {
   assert.equal(resizeTarget(0, 100), null);
   assert.equal(resizeTarget(NaN, 100), null);
 });
+
+test('degraus de redução: sempre diminuem e o teto é 300 KB', async () => {
+  const { SHRINK_STEPS, MAX_UPLOAD_BYTES } = await import('../photoSize.ts');
+  assert.equal(MAX_UPLOAD_BYTES, 300 * 1024);
+  for (let i = 1; i < SHRINK_STEPS.length; i++) {
+    assert.ok(SHRINK_STEPS[i].quality < SHRINK_STEPS[i - 1].quality);
+    assert.ok(SHRINK_STEPS[i].side <= SHRINK_STEPS[i - 1].side);
+  }
+});
