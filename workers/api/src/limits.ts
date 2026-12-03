@@ -15,3 +15,29 @@ export class RateLimiter {
     return true;
   }
 }
+
+/** Bloqueio temporário de quem erra demais (ex.: chutar código do e-mail). */
+export class FailureGate {
+  private fails = new Map<string, { n: number; first: number; until: number }>();
+  private max: number;
+  private windowMs: number;
+  private blockMs: number;
+  constructor(max: number, windowMs: number, blockMs: number) { this.max = max; this.windowMs = windowMs; this.blockMs = blockMs; }
+
+  /** Segundos que ainda faltam de bloqueio (0 = liberado). */
+  blockedFor(key: string, now = Date.now()): number {
+    const f = this.fails.get(key);
+    return f && f.until > now ? Math.ceil((f.until - now) / 1000) : 0;
+  }
+
+  fail(key: string, now = Date.now()): void {
+    let f = this.fails.get(key);
+    if (!f || now - f.first > this.windowMs) f = { n: 0, first: now, until: 0 };
+    f.n += 1;
+    if (f.n >= this.max) { f.until = now + this.blockMs; f.n = 0; f.first = now; }
+    this.fails.set(key, f);
+    if (this.fails.size > 5000) this.fails.clear();
+  }
+
+  reset(key: string): void { this.fails.delete(key); }
+}

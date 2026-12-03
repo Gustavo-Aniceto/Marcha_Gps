@@ -14,7 +14,7 @@ import { AuthError, authSources, issuerList, verifyFromSources, type Jwk } from 
 import { preflight, withCors } from '../../fotos/src/cors';
 import { normalizeQuery, parsePhoton, photonUrl } from './geocode';
 import { RouteError, cleanAvoid, parseValhalla, validPoint, valhallaBody, VALHALLA_URL } from './route';
-import { RateLimiter } from './limits';
+import { FailureGate, RateLimiter } from './limits';
 import { OVERPASS_URLS, TILES, cellTile, neonSqlUrl, overpassQuery, type Tile } from './obstacles';
 import { VISION_MODEL, parseGuess, validPhotos, visionRequest } from './carro';
 import { fipeTarget, parseFipe } from './fipe';
@@ -22,7 +22,7 @@ import { OFFICIAL_SOURCES, OFFICIAL_URLS, anttLatestCsv, decodeText, type Offici
 import { cleanError, healthChecks } from './saude';
 import { allowedEndpoint, pushPayload, pushRequest, vapidPublicKey, type VapidJwk } from './webpush';
 import { invitePage, normalizeCode, type InvitePreview } from './convitepage';
-import { authTarget, proxyHeaders } from './authproxy';
+import { authKind, authTarget, clientIp, emailFromBody, proxyHeaders } from './authproxy';
 
 interface Env {
   AUTH_URLS?: string; // endereços de login aceitos (Neon Auth), separados por vírgula
@@ -47,6 +47,12 @@ const carDay = new RateLimiter(20, 24 * 60 * 60_000);
 const fipeLimit = new RateLimiter(60, 60_000);
 const errorLimit = new RateLimiter(20, 60_000); // erros do app, por IP (não precisa de login)
 const pageLimit = new RateLimiter(30, 60_000); // página do convite, por IP
+// Login: e-mails de código não podem virar spam (custo + reputação do domínio) e código não pode ser chutado
+const authSendIp = new RateLimiter(10, 10 * 60_000); // códigos pedidos por IP
+const authSendEmail = new RateLimiter(3, 10 * 60_000); // códigos pedidos pra um mesmo e-mail
+const authAnyIp = new RateLimiter(60, 60_000); // qualquer POST de login por IP
+const authFailIp = new FailureGate(15, 10 * 60_000, 15 * 60_000); // erros de código/senha por IP
+const authFailEmail = new FailureGate(8, 10 * 60_000, 15 * 60_000); // erros pra um mesmo e-mail
 
 // chaves públicas de cada login aceito, guardadas por 10 min
 const jwksCache = new Map<string, { keys: Jwk[]; at: number }>();
@@ -67,12 +73,32 @@ async function authProxy(req: Request, env: Env): Promise<Response> {
   const url = new URL(req.url);
   const rest = url.pathname.slice('/auth'.length);
   if (!/^\/[A-Za-z0-9._~\/-]*$/.test(rest) || rest.includes('..')) return json({ error: 'caminho_invalido' }, 400);
+  const kind = authKind(req.method, rest);
+  const bodyBuf = req.method === 'GET' || req.method === 'HEAD' ? undefined : await req.arrayBuffer();
+  if (bodyBuf && bodyBuf.byteLength > 16_384) return json({ error: 'pedido_grande' }, 413);
+  const ip = clientIp(req.headers);
+  const email = bodyBuf ? emailFromBody(new TextDecoder().decode(bodyBuf)) : null;
+  if (kind !== 'other') {
+    const wait = Math.max(authFailIp.blockedFor(ip), email ? authFailEmail.blockedFor(email) : 0);
+    if (wait > 0) return json({ error: 'muitas_tentativas', retry_after: wait }, 429, { 'retry-after': String(wait), 'cache-control': 'no-store' });
+    const slow = !authAnyIp.allow(ip) || (kind === 'send' && (!authSendIp.allow(ip) || (email !== null && !authSendEmail.allow(email))));
+    if (slow) return json({ error: 'muitas_tentativas', retry_after: 60 }, 429, { 'retry-after': '60', 'cache-control': 'no-store' });
+  }
   const res = await fetch(target + rest + url.search, {
     method: req.method,
     headers: proxyHeaders(req.headers),
-    body: req.method === 'GET' || req.method === 'HEAD' ? undefined : await req.arrayBuffer(),
+    body: bodyBuf,
     redirect: 'manual',
   });
+  if (kind === 'verify') {
+    if (res.status >= 400 && res.status < 500 && res.status !== 429) {
+      authFailIp.fail(ip);
+      if (email) authFailEmail.fail(email);
+    } else if (res.ok) {
+      authFailIp.reset(ip);
+      if (email) authFailEmail.reset(email);
+    }
+  }
   const headers = new Headers(res.headers);
   headers.set('cache-control', 'no-store');
   return new Response(res.body, { status: res.status, headers });
