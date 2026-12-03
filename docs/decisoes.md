@@ -188,3 +188,9 @@ GPS com cara de videogame pra quem curte carro. Slogan: **"Carros modificados e 
 - **Código de login por e-mail** sai de `entrar@marchagps.com.br` (Resend, domínio verificado, ligado ao Neon Auth por SMTP). Se um dia falhar, o Neon volta pro remetente padrão dele.
 - **Contato:** `contato@marchagps.com.br` encaminha pro e-mail do dono (Cloudflare Email Routing). Aparece nos Termos e na Privacidade.
 - Pendente do lado do dono: credenciais próprias do Google (tela do Google ainda mostra "Neon") e desligar o Clerk depois que as 3 contas antigas reconectarem.
+
+## Auditoria de segurança e otimização (03/12/2026)
+- **Banco:** todas as tabelas têm RLS; o papel anônimo não lê nenhuma tabela; funções `SECURITY DEFINER` todas com `search_path` fixo; `profiles` só deixa editar 3 colunas. Corrigido: `cars.photo_paths` aceitava qualquer texto (agora até 3 fotos, só da própria pessoa: trigger `cars_check_photos`); o anônimo não executa mais `check_invite` (só o Worker, pelo usuário importador); 13 índices novos nas chaves estrangeiras (migration 32).
+- **Site:** cabeçalhos de segurança na Vercel (nosniff, sem iframe, referrer, permissões de câmera/GPS só do próprio site). Falta uma CSP (testar primeiro em modo "só relatar").
+- **Clerk:** o cadastro público foi fechado na instância de desenvolvimento (a que o Worker aceita). A de produção continua pública até o dono decidir.
+- **Pendentes:** DMARC do domínio (registro `_dmarc`), desligar o plugin "organization" do Neon Auth (não usado), instalar `pg_stat_statements` pra ver consultas lentas, `visible_cars()` ainda devolve todo mundo do Brasil (filtrar por área quando crescer).

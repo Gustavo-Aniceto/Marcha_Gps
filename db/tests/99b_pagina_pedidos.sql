@@ -84,7 +84,7 @@ select t.ok((select kind = 'app' and expires_at < now() + interval '8 days' from
 select t.throws($$ select public.create_invite('founder') $$, 'forbidden');
 select t.throws($$ select public.create_invite('outro') $$, 'invalid_kind');
 reset role;
-set local role anonymous;
+set local role importador;
 select kind as k from public.check_invite(:'code_app') \gset
 reset role;
 select t.ok(:'k' = 'app', 'conferência diz que é convite do app');
