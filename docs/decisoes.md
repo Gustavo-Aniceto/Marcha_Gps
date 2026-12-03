@@ -132,7 +132,7 @@ GPS com cara de videogame pra quem curte carro. Slogan: **"Carros modificados e 
 - Banco: **Neon** (Postgres, região São Paulo) com a Data API.
 - Fotos: **Cloudflare R2** com um Worker que confere o login (o armazenamento do Neon não existe na região de São Paulo).
 - **Login: Neon Auth** (27/11/2026, saiu o Clerk): fica tudo no mesmo lugar (usuários no próprio banco), grátis até 60 mil usuários ativos por mês e **sem precisar de domínio próprio**. Entradas: Google e código no e-mail. Facebook saiu (o Neon Auth não tem; ninguém tinha entrado por ele). O app fala com o login pelo próprio endereço (`/api/auth`), senão o iPhone não mantém a pessoa logada.
-- **Contas de antes da troca** entram de novo uma vez (Google ou código no mesmo e-mail) e voltam com tudo: perfil, carros, equipes, posts. Pra produção falta: as credenciais próprias do Google (hoje usa as do Neon, que mostram "Neon" na tela do Google) e um serviço de e-mail próprio (o do Neon é limitado).
+- **Contas de antes da troca** entram de novo uma vez (Google ou código no mesmo e-mail) e voltam com tudo: perfil, carros, equipes, posts. O e-mail já é próprio (Resend, ver Domínio e e-mail próprios). Falta só as credenciais próprias do Google (hoje usa as do Neon, que mostram "Neon" na tela do Google).
 
 ## Segurança da comunidade
 - **Bloquear:** no perfil da pessoa ou no ⋯ de um post. Vale pros dois lados: vocês param de ver posts, comentários e o carro um do outro no mapa. A pessoa não é avisada. Os avisos do Radar continuam aparecendo (são segurança de todo mundo). Lista e desbloquear em Conta > Privacidade e dados.
