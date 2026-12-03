@@ -26,6 +26,7 @@ GPS com cara de videogame pra quem curte carro. Slogan: **"Carros modificados e 
 
 ## Primeiro acesso
 - Depois de escolher o nome de usuário, abre um **tutorial** curto (10 telas: boas-vindas, garagem, rota, várias paradas/Waze, avisar, quem vê, Cena ao vivo, equipes, SOS, feed). Na primeira vez é obrigatório (sem "Pular"); depois dá pra rever pelo menu ☰ → "Como usar o app".
+- **Instalar no celular:** se o app ainda está no navegador do celular, a primeira tela do tutorial (logo depois do login) ensina a instalar: iPhone/Safari (Compartilhar → Adicionar à Tela de Início), Android/Chrome (botão "Instalar agora" quando o Chrome libera, senão ⋮ → Instalar app) e, dentro do Instagram/WhatsApp/outro navegador, "abra no Safari/Chrome". Avisa pra entrar de novo pelo ícone (no iPhone o app instalado não herda o login do Safari). Não aparece no computador nem pra quem já instalou. Lógica em `src/lib/installGuide.ts` (testada); `installInfo()`/`promptInstall()` em `pwa.web.ts`.
 - Toda tela tem **voltar**; se a pessoa abriu direto na tela (link ou app recarregado), o voltar leva pro mapa (ou pra aba Equipes, nas telas de equipe).
 
 ## Carro

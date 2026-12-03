@@ -3,6 +3,7 @@ import { safeInternalLink } from './safeLink';
 // e guardar o mapa da rota pra usar sem internet. No app nativo: pwa.ts (não faz nada por enquanto).
 import { db } from './db';
 import { tilesAlongRoute, type LatLon } from './offline.ts';
+import { installKind, type InstallKind } from './installGuide.ts';
 
 const base = process.env.EXPO_PUBLIC_API_URL;
 
@@ -87,4 +88,32 @@ export async function saveRouteForOffline(coords: LatLon[]): Promise<void> {
 
 export function isOnline(): boolean {
   return typeof navigator === 'undefined' || navigator.onLine !== false;
+}
+
+// ---- instalar no celular ----
+// O Chrome (Android) solta o convite de instalar uma vez, bem cedo: guardamos pra usar num toque.
+type InstallPrompt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> };
+let installEvent: InstallPrompt | null = null;
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvent = e as InstallPrompt; });
+  window.addEventListener('appinstalled', () => { installEvent = null; });
+}
+
+export function installInfo(): { kind: InstallKind; canPrompt: boolean } {
+  if (typeof navigator === 'undefined') return { kind: 'desktop', canPrompt: false };
+  const kind = installKind({
+    ua: navigator.userAgent,
+    standalone: installed(),
+    touchMac: navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1,
+  });
+  return { kind, canPrompt: !!installEvent };
+}
+
+/** Abre o "Instalar app" do Chrome (precisa ser num toque). */
+export async function promptInstall(): Promise<'accepted' | 'dismissed' | 'unavailable'> {
+  const e = installEvent;
+  if (!e) return 'unavailable';
+  installEvent = null;
+  await e.prompt();
+  return (await e.userChoice).outcome;
 }

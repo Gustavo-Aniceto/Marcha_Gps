@@ -13,6 +13,8 @@ export interface TutorialStep {
   icon: string;
   /** cor de destaque: neon do app, amarelo do botão de avisar ou laranja dos avisos */
   tone: 'neon' | 'report' | 'warn' | 'route';
+  /** passos numerados mostrados abaixo do texto (instalar no celular) */
+  list?: string[];
 }
 
 export const TUTORIAL: TutorialStep[] = [
@@ -77,6 +79,15 @@ export const TUTORIAL: TutorialStep[] = [
     icon: 'M4 5h16v11H8l-4 4V5Z',
   },
 ];
+
+/** Primeira tela do tutorial quando o app ainda não está instalado no celular. */
+export function installStep(g: { title: string; text: string; steps: string[] }): TutorialStep {
+  return {
+    id: 'instalar', tone: 'route', where: 'Antes de tudo',
+    title: g.title, text: g.text, list: g.steps,
+    icon: 'M12 3v12 M7 10l5 5 5-5 M5 20h14',
+  };
+}
 
 /** Próximo passo (ou null no fim). */
 export function nextStep(i: number): number | null {
