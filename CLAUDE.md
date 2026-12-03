@@ -19,10 +19,11 @@ Leia `docs/decisoes.md` antes de mudar regra de produto.
 - O token do Neon Auth já vem com `"role": "authenticated"`, `iss` = `aud` = origem do endereço do Auth, assinatura EdDSA (Ed25519), vale 15 min (o SDK renova). A Data API aceita o do Neon Auth do branch (e ainda o do Clerk, que está configurado como provedor externo, até desligar).
 - Workers conferem o token por `AUTH_URLS` (var do Worker, endereços separados por vírgula; chaves em `<url>/.well-known/jwks.json`; `workers/fotos/src/jwt.ts` aceita EdDSA e RS256). Hoje: Neon Auth + Clerk (antigo, sai depois).
 - Migrations em `db/migrations/`, numeradas. Nunca edite uma migration já aplicada; crie outra. Depois de aplicar, atualize o cache da Data API (Console > Data API > Refresh schema cache).
-- Toda tabela nova precisa de RLS ligado e policies.
+- Toda tabela nova precisa de RLS ligado e policies. Tabela de conteúdo da pessoa (INSERT direto) ganha trigger `enforce_rate`/`enforce_total` (migration 33). Extensões ficam fora do `public` (a Data API expõe tudo que o PUBLIC pode executar); `pg_stat_statements` está em `monitoramento`.
 - Testes: `./db/tests/run.sh` sobe um Postgres local imitando o Neon (`auth.user_id()`, papéis `authenticated`/`anonymous`) e roda `db/tests/*.sql`.
 
 ## Fotos
+- Todo upload passa por `workers/fotos/src/imageSafe.ts` (limpa metadados/GPS, corta sobra depois do fim da imagem, limite de pixels). Não pule isso nem aceite SVG/PDF/zip.
 - Sempre pelo `workers/fotos` (R2). Chave = `<tipo>/<user_id>/<uuid>.<ext>`; o banco só aceita chave da própria pessoa (`check_own_photo_key`).
 - Mídia de evento: o app chama `submit_event_media_checked`, nunca `submit_event_media`.
 

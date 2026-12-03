@@ -47,6 +47,7 @@ const carDay = new RateLimiter(20, 24 * 60 * 60_000);
 const fipeLimit = new RateLimiter(60, 60_000);
 const errorLimit = new RateLimiter(20, 60_000); // erros do app, por IP (não precisa de login)
 const pageLimit = new RateLimiter(30, 60_000); // página do convite, por IP
+const previewCache = new Map<string, { preview: InvitePreview | null; at: number }>(); // prévia do convite, 30 s
 // Login: e-mails de código não podem virar spam (custo + reputação do domínio) e código não pode ser chutado
 const authSendIp = new RateLimiter(10, 10 * 60_000); // códigos pedidos por IP
 const authSendEmail = new RateLimiter(3, 10 * 60_000); // códigos pedidos pra um mesmo e-mail
@@ -160,10 +161,16 @@ async function handle(req: Request, env: Env, ctx: ExecutionContext): Promise<Re
     const ip = req.headers.get('cf-connecting-ip') ?? 'sem-ip';
     const code = normalizeCode(url.pathname.slice('/convite/pagina/'.length));
     let preview: InvitePreview | null = null;
-    if (code && env.IMPORT_DATABASE_URL && pageLimit.allow(ip)) {
+    // o mesmo código é aberto muitas vezes (cada prévia do WhatsApp): guarda 30 s pra não ir ao banco toda vez
+    const hit = code ? previewCache.get(code) : undefined;
+    if (hit && Date.now() - hit.at < 30_000) {
+      preview = hit.preview;
+    } else if (code && env.IMPORT_DATABASE_URL && pageLimit.allow(ip)) {
       try {
         const [row] = (await sql(env, 'select status, kind, inviter, inviter_name, crew_name from public.invite_preview($1)', [code])) as InvitePreview[];
         preview = row ?? null;
+        if (previewCache.size > 500) previewCache.clear();
+        previewCache.set(code, { preview, at: Date.now() });
       } catch { /* mostra a página genérica */ }
     }
     return new Response(invitePage(code, preview), {

@@ -65,7 +65,11 @@ export default function PostScreen() {
           {comments.length === 0 && <Text style={{ color: colors.textMuted }}>Sem comentários ainda.</Text>}
           {comments.map((c) => (
             <View key={c.id} style={{ flexDirection: 'row', gap: 10 }}>
-              <Pressable onPress={() => router.push({ pathname: '/perfil/[username]', params: { username: c.username } })}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Abrir o perfil de @${c.username}`}
+                onPress={() => router.push({ pathname: '/perfil/[username]', params: { username: c.username } })}
+              >
                 <Avatar username={c.username} avatarKey={c.avatar_key} size={32} />
               </Pressable>
               <View style={{ flex: 1, backgroundColor: colors.panel, borderRadius: 14, padding: 10, gap: 2 }}>

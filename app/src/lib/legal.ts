@@ -35,6 +35,8 @@ export const PRIVACY: LegalSection[] = [
       'Notificações no celular: se você ligar, guardamos o endereço que o navegador gera pra receber os avisos naquele aparelho (sem número de telefone). Desligou ou o aparelho saiu: apagamos.',
       'Uso: a última vez que você abriu o app (pra contar quantas pessoas usam; nunca aparece pra ninguém).',
       'No seu aparelho: o app guarda o mapa por onde você passou e a rota em andamento, pra funcionar sem internet, e como você entrou da última vez (Google ou e-mail, com o e-mail), pra tela de entrar mostrar. Fica só no seu celular.',
+      'Proteção contra abuso: pra segurar spam e tentativas de adivinhar o código de entrada, o servidor olha por alguns minutos o seu endereço de internet e o e-mail digitado. Isso fica só na memória do servidor, não vai pro banco e some sozinho.',
+      'Fotos: ao enviar, o app e o servidor tiram da imagem os metadados (como a localização do GPS e o modelo do celular) e qualquer coisa que não seja a imagem em si.',
       'Erros do app: quando algo quebra, o app manda a mensagem do erro, a tela, o navegador/celular e a sua conta (se estiver logado). Fica 30 dias, só pra consertar o app.',
     ],
   },
@@ -59,7 +61,7 @@ export const PRIVACY: LegalSection[] = [
   {
     title: 'Com quem compartilhamos',
     items: [
-      'Só com os serviços que fazem o app rodar, cada um pra sua parte: Neon (banco de dados e login, em São Paulo), Cloudflare (fotos, nosso servidor e a IA que reconhece o carro pela foto; a foto vai só pra essa análise), Vercel (site do app).',
+      'Só com os serviços que fazem o app rodar, cada um pra sua parte: Neon (banco de dados e login, em São Paulo), Cloudflare (fotos, nosso servidor e a IA que reconhece o carro pela foto; a foto vai só pra essa análise), Vercel (site do app), Resend (envia o código de entrada pro seu e-mail; ele recebe só o seu e-mail e o código).',
       'Busca de endereço e rotas: o lugar buscado e os pontos da rota passam pelo nosso servidor até o Photon (Komoot) e o Valhalla (FOSSGIS), sem o seu nome ou conta.',
       'Mapa: os quadradinhos do mapa vêm do OpenFreeMap (dados do OpenStreetMap), que vê o endereço de internet de quem baixa.',
       'Alguns desses serviços guardam dados fora do Brasil (por exemplo, nos Estados Unidos), com as proteções que eles oferecem.',
