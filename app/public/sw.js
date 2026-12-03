@@ -32,13 +32,14 @@ self.addEventListener('push', (e) => {
   try { d = e.data ? e.data.json() : {}; } catch { d = { title: 'Marcha GPS', body: e.data ? e.data.text() : '' }; }
   e.waitUntil(self.registration.showNotification(d.title || 'Marcha GPS', {
     body: d.body || '', icon: '/icon-192.png', badge: '/icon-192.png', lang: 'pt-BR',
-    data: { link: typeof d.link === 'string' && d.link.startsWith('/') ? d.link : '/conta' },
+    data: { link: typeof d.link === 'string' && d.link.startsWith('/') && !d.link.startsWith('//') && !/[\\\u0000-\u001f]/.test(d.link) ? d.link : '/conta' },
   }));
 });
 
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  const link = (e.notification.data && e.notification.data.link) || '/conta';
+  let link = (e.notification.data && e.notification.data.link) || '/conta';
+  if (typeof link !== 'string' || !link.startsWith('/') || link.startsWith('//')) link = '/conta';
   e.waitUntil((async () => {
     const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const c of all) {

@@ -13,6 +13,7 @@ import { friendlyError } from '../../src/lib/errors.ts';
 import { uploadPhoto } from '../../src/lib/photos';
 import { colors, fonts } from '../../src/theme/tokens.ts';
 import { disablePush, enablePush, pushState, type PushState } from '../../src/lib/pwa';
+import { safeInternalLink } from '../../src/lib/safeLink';
 
 interface Notif { id: string; kind: string; title: string; body: string | null; link: string | null; created_at: string; read: boolean }
 type Section = null | 'perfil' | 'notificacoes' | 'privacidade';
@@ -226,7 +227,7 @@ export default function Conta() {
           {notifs === null ? <ActivityIndicator color={colors.neon} /> : notifs.length === 0 ? (
             <Body dim>Nada por aqui ainda. Quando tiver aprovação, evento ou comentário, aparece aqui.</Body>
           ) : notifs.map((n) => (
-            <Pressable key={n.id} disabled={!n.link} onPress={() => n.link && router.push(n.link as never)} accessibilityRole="button"
+            <Pressable key={n.id} disabled={!safeInternalLink(n.link)} onPress={() => { const l = safeInternalLink(n.link); if (l) router.push(l as never); }} accessibilityRole="button"
                        style={({ pressed }) => ({ flexDirection: 'row', gap: 12, padding: 12, borderRadius: 16, borderWidth: 1,
                                                   borderColor: n.read ? colors.line : colors.neon,
                                                   backgroundColor: pressed ? colors.panelAlt : colors.panel })}>

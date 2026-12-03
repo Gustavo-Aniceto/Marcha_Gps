@@ -1,3 +1,4 @@
+import { safeInternalLink } from './safeLink';
 // Site instalável: service worker (public/sw.js), notificações com o app fechado (Web Push)
 // e guardar o mapa da rota pra usar sem internet. No app nativo: pwa.ts (não faz nada por enquanto).
 import { db } from './db';
@@ -16,7 +17,8 @@ export function registerServiceWorker(onOpen?: (link: string) => void): void {
   reg = navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).catch(() => null);
   navigator.serviceWorker.addEventListener('message', (e) => {
     const d = e.data as { type?: string; link?: string } | null;
-    if (d?.type === 'abrir' && typeof d.link === 'string' && d.link.startsWith('/')) onOpen?.(d.link);
+    const safe = d?.type === 'abrir' ? safeInternalLink(d.link) : null;
+    if (safe) onOpen?.(safe);
   });
 }
 

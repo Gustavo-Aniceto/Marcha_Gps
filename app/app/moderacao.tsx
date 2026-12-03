@@ -11,6 +11,7 @@ import { photoUrl } from '../src/lib/photos';
 import { ago } from '../src/lib/social';
 import { SERVICE_NAME, TARGET_NAME, reasonLabel, type Health, type ModerationItem } from '../src/lib/moderation.ts';
 import { colors, fonts } from '../src/theme/tokens.ts';
+import { safeInternalLink } from '../src/lib/safeLink';
 
 type Tab = 'abertas' | 'resolvidas' | 'saude';
 
@@ -94,8 +95,8 @@ function ReportCard({ it, open, onDone }: { it: ModerationItem; open: boolean; o
         <Text key={i} style={{ color: colors.textDim, fontSize: 13, fontStyle: 'italic' }}>“{n}”</Text>
       ))}
       <Text style={{ color: colors.textMuted, fontSize: 12 }}>Última há {ago(it.last_at)}</Text>
-      {it.link && (
-        <Pressable onPress={() => router.push(it.link as never)} accessibilityRole="link" style={{ minHeight: 36, justifyContent: 'center' }}>
+      {safeInternalLink(it.link) && (
+        <Pressable onPress={() => router.push(safeInternalLink(it.link) as never)} accessibilityRole="link" style={{ minHeight: 36, justifyContent: 'center' }}>
           <Text style={{ color: colors.holo, fontWeight: '700' }}>Abrir no app ›</Text>
         </Pressable>
       )}
