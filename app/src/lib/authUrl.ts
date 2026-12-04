@@ -22,3 +22,15 @@ export function authErrorText(e: unknown): string {
 }
 
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+export interface SessionLookup { user: { id: string; email: string | null } | null; failed: boolean }
+
+/** Resposta de getSession -> quem está logado. `failed`: não deu pra saber (rede, 5xx, 429...) e isso NÃO é "deslogado":
+ *  só 401/403 ou resposta vazia sem erro dizem que não tem sessão. */
+export function sessionOutcome(res: { data?: { user?: { id: string; email?: string | null } | null } | null; error?: { status?: number } | null } | null | undefined): SessionLookup {
+  const u = res?.data?.user;
+  if (u) return { user: { id: u.id, email: u.email ?? null }, failed: false };
+  const st = res?.error?.status;
+  if (res?.error && st !== 401 && st !== 403) return { user: null, failed: true };
+  return { user: null, failed: false };
+}

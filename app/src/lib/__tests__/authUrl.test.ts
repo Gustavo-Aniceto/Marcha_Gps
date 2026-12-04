@@ -18,3 +18,14 @@ test('erros do login em português', () => {
   assert.match(authErrorText(null), /Tenta de novo/);
   assert.ok(EMAIL_RE.test('fulano@gmail.com') && !EMAIL_RE.test('fulano@') && !EMAIL_RE.test('a b@c.com'));
 });
+
+test('sessão: erro de rede/servidor NÃO vira "deslogado"; só 401/403 ou resposta vazia', async () => {
+  const { sessionOutcome } = await import('../authUrl.ts');
+  assert.deepEqual(sessionOutcome({ data: { user: { id: 'u1', email: 'a@b.co' } }, error: null }), { user: { id: 'u1', email: 'a@b.co' }, failed: false });
+  assert.deepEqual(sessionOutcome({ data: null, error: null }), { user: null, failed: false });
+  assert.deepEqual(sessionOutcome({ data: null, error: { status: 401 } }), { user: null, failed: false });
+  assert.equal(sessionOutcome({ data: null, error: { status: 429 } }).failed, true);
+  assert.equal(sessionOutcome({ data: null, error: { status: 503 } }).failed, true);
+  assert.equal(sessionOutcome({ data: null, error: { status: 0 } }).failed, true);
+  assert.equal(sessionOutcome(undefined).failed, false);
+});

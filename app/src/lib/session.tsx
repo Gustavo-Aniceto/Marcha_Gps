@@ -1,7 +1,7 @@
 // Sessão: login pelo Neon Auth + perfil no banco (Neon).
 // Logado mas sem perfil = ainda não entrou com convite (ou é conta antiga do Clerk: aí reconecta pelo e-mail).
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { authClient, currentUser, sessionToken, type AuthUser } from './auth';
+import { authClient, lookupUser, sessionToken, type AuthUser } from './auth';
 import { db, setTokenGetter, type Profile } from './db';
 import { clearLoginAttempt, confirmLogin, loadLastLogin, pendingLoginAttempt } from './lastLogin';
 import { googleReturnText, type LastLogin } from './loginForm.ts';
@@ -56,12 +56,15 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const refreshAuth = useCallback(async () => {
     const isFirst = firstCheck.current;
     firstCheck.current = false;
-    let u = await currentUser();
+    let r = await lookupUser();
+    // a consulta pode falhar na hora (rede, servidor ocupado, publicação nova no ar): tenta de novo antes de decidir
+    for (let i = 0; i < 2 && r.failed; i++) { await new Promise((res) => setTimeout(res, 700)); r = await lookupUser(); }
     // voltando do Google a troca do código pela sessão às vezes demora um pouco: tenta mais uma vez
-    if (!u && isFirst && cameBackFromGoogle && !initialParams.has('error')) {
-      await new Promise((r) => setTimeout(r, 900));
-      u = await currentUser();
+    if (!r.user && isFirst && cameBackFromGoogle && !initialParams.has('error')) {
+      await new Promise((res) => setTimeout(res, 900));
+      r = await lookupUser();
     }
+    const u = r.user;
     const pending = await pendingLoginAttempt();
     if (u && pending) {
       setLastLogin(await confirmLogin(u.email));
@@ -73,7 +76,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       }
     }
     if (isFirst) cleanReturnUrl();
-    setUser((old) => (old?.id === u?.id && old?.email === u?.email ? old : u));
+    // não deu pra saber (falhou 3 vezes): quem já estava logado continua logado, em vez de ser jogado pra tela de entrar
+    setUser((old) => (r.failed && old ? old : old?.id === u?.id && old?.email === u?.email ? old : u));
     setAuthLoaded(true);
   }, []);
 

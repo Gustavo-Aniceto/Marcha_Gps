@@ -2,13 +2,22 @@
 // O app fala com /api/auth no PRÓPRIO endereço: a Vercel repassa pro marcha-gps-api, que repassa pro Neon.
 // Assim o cookie da sessão é "nosso" e o Safari do iPhone não bloqueia (com o endereço do Neon direto, bloqueava).
 import { createAuthClient } from '@neon/auth';
-import { authBaseUrl } from './authUrl.ts';
+import { authBaseUrl, sessionOutcome, type SessionLookup } from './authUrl.ts';
 
 export const authClient = createAuthClient(
   authBaseUrl(typeof window !== 'undefined' && window.location ? window.location.origin : null, process.env.EXPO_PUBLIC_AUTH_URL),
 );
 
 export interface AuthUser { id: string; email: string | null }
+
+/** Quem está logado agora, dizendo se a consulta falhou (rede, erro do servidor): falha NÃO é "deslogado". */
+export async function lookupUser(): Promise<SessionLookup> {
+  try {
+    return sessionOutcome(await authClient.getSession());
+  } catch {
+    return { user: null, failed: true };
+  }
+}
 
 /** Quem está logado agora (null = ninguém). Nunca joga erro: sem rede conta como "não sei", e volta null. */
 export async function currentUser(): Promise<AuthUser | null> {
