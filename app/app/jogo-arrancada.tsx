@@ -16,6 +16,10 @@ import { loadLastRun, saveLastRun } from '../src/lib/lastRun';
 import { colors, fonts } from '../src/theme/tokens.ts';
 
 type Phase = 'ready' | 'lights' | 'armed' | 'run' | 'done' | 'foul';
+const noSelect = (Platform.OS === 'web'
+  ? { userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }
+  : {}) as object;
+const noMenu = Platform.OS === 'web' ? { onContextMenu: (e: { preventDefault: () => void }) => e.preventDefault() } : {};
 const CAR = 56;
 
 export default function Arrancada() {
@@ -190,11 +194,11 @@ export default function Arrancada() {
         <Text style={{ minHeight: 20, textAlign: 'center', fontFamily: fonts.display, fontWeight: '900', fontSize: 16, letterSpacing: 1, color: s.limiter || (justShifted && shiftBad) ? '#FF4D4D' : colors.neon }}>{showHint}</Text>
         <Text style={{ textAlign: 'center', color: colors.textDim, fontFamily: fonts.mono, fontWeight: '700' }}>{running ? `${Math.round(s.d)} m de ${TRACK_M} m` : `${TRACK_M} m`}</Text>
 
-        <Pressable onPressIn={press} accessibilityRole="button" accessibilityLabel={btn} disabled={blocked && (phase === 'ready' || phase === 'done' || phase === 'foul')}
-                   style={({ pressed }) => ({ minHeight: 80, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: btnColor,
+        <Pressable onPressIn={press} accessibilityRole="button" accessibilityLabel={btn} {...(noMenu as object)} disabled={blocked && (phase === 'ready' || phase === 'done' || phase === 'foul')}
+                   style={({ pressed }) => ({ ...noSelect, minHeight: 80, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: btnColor,
                                               opacity: blocked && (phase === 'ready' || phase === 'done' || phase === 'foul') ? 0.4 : pressed ? 0.85 : 1,
                                               borderWidth: 2, borderColor: phase === 'armed' ? '#C8FFE0' : 'transparent' })}>
-          <Text style={{ color: btnColor === colors.panelAlt ? colors.text : '#0B0D10', fontFamily: fonts.display, fontSize: 26, fontWeight: '900', letterSpacing: 0.5 }}>{btn}</Text>
+          <Text selectable={false} style={{ color: btnColor === colors.panelAlt ? colors.text : '#0B0D10', fontFamily: fonts.display, fontSize: 26, fontWeight: '900', letterSpacing: 0.5 }}>{btn}</Text>
         </Pressable>
         <Text style={{ color: colors.textMuted, fontSize: 12, textAlign: 'center', lineHeight: 17 }}>
           Toque quando acender o verde e depois a cada troca, com o ponteiro na faixa verde. {Platform.OS === 'web' ? 'No computador, a barra de espaço também vale.' : ''}

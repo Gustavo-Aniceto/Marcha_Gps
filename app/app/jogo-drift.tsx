@@ -17,14 +17,19 @@ type Phase = 'ready' | 'run' | 'done';
 const VB = ARENA_R + 3;
 const CAR_SCALE = 0.17;
 
+const noSelect = (Platform.OS === 'web'
+  ? { userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }
+  : {}) as object;
+const noMenu = Platform.OS === 'web' ? { onContextMenu: (e: { preventDefault: () => void }) => e.preventDefault() } : {};
+
 function Hold({ label, onChange, flex = 1, big }: { label: string; onChange: (on: boolean) => void; flex?: number; big?: boolean }) {
   const [on, setOn] = useState(false);
   const set = (v: boolean) => { setOn(v); onChange(v); };
   return (
-    <Pressable onPressIn={() => set(true)} onPressOut={() => set(false)} accessibilityRole="button" accessibilityLabel={label}
-               style={{ flex, minHeight: big ? 84 : 72, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 1,
+    <Pressable onPressIn={() => set(true)} onPressOut={() => set(false)} accessibilityRole="button" accessibilityLabel={label} {...(noMenu as object)}
+               style={{ ...noSelect, flex, minHeight: big ? 84 : 72, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 1,
                         borderColor: on ? colors.neon : colors.line, backgroundColor: on ? 'rgba(201,238,98,0.22)' : colors.panelAlt }}>
-      <Text style={{ color: on ? colors.neon : colors.text, fontFamily: fonts.display, fontSize: big ? 15 : 28, fontWeight: '900' }}>{label}</Text>
+      <Text selectable={false} style={{ ...noSelect, color: on ? colors.neon : colors.text, fontFamily: fonts.display, fontSize: big ? 15 : 28, fontWeight: '900' }}>{label}</Text>
     </Pressable>
   );
 }
