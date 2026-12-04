@@ -26,7 +26,7 @@ export function PublicGarage({ username }: { username: string }) {
   return (
     <Card style={{ padding: 10, gap: 8 }}>
       <Text style={{ color: colors.textDim, fontWeight: '700', paddingHorizontal: 6 }}>Garagem</Text>
-      <GarageBoard items={items} floor={g.floor} cars={cars} label={`Garagem de @${username}`} />
+      <GarageBoard items={items} floor={g.floor} cars={cars} worker label={`Garagem de @${username}`} />
       {withMods.map((c) => (
         <View key={c.id} style={{ paddingHorizontal: 6, gap: 4 }}>
           <Text style={{ color: colors.text, fontWeight: '700' }}>{c.make} {c.model}{c.year ? ` · ${c.year}` : ''}</Text>

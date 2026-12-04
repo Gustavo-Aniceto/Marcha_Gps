@@ -1,6 +1,6 @@
 // A oficina em isométrico: tabuleiro 10x10 com piso, paredes, elevador, ferramentas e o carro da pessoa dentro.
 // Tudo é SVG (funciona no navegador e no app). O carro é o mesmo desenho do mapa, "deitado" no chão por uma matriz.
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Defs, Ellipse, G, Line, Path, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { carParts, type Part } from '../lib/carDrawing.ts';
@@ -9,6 +9,7 @@ import {
   BOARD, FLOORS, GEOM, VIEW, carMatrix, cellsOf, drawOrder, project, tilePoints, type Floor, type GarageItem,
 } from '../lib/garageBoard.ts';
 import { colors } from '../theme/tokens.ts';
+import { advance, newWorker, type Worker } from '../lib/garageWorker.ts';
 
 export interface BoardCar { color: string; body_type?: string | null; tint?: string | null; spoiler?: boolean | null; neon?: string | null }
 
@@ -154,6 +155,45 @@ function CarOnBoard({ it, car, onLift }: { it: GarageItem; car: BoardCar; onLift
   );
 }
 
+/** O mecânico: boneco de caixinhas (mesmo estilo das peças), com perna andando e braço trabalhando. */
+function Mechanic({ w }: { w: Worker }) {
+  const [fx, fy] = w.face;
+  const px = -fy, py = fx; // perpendicular: lado do braço
+  const walking = w.path.length > 0;
+  const swing = walking ? Math.sin(w.t * 9) : 0;
+  const work = !walking && w.action ? Math.sin(w.t * 7) : 0;
+  const SKIN = tone('#E0AC82'), SHIRT = tone('#3FA0FF'), PANTS = tone('#3A4150'), CAP = tone('#C6FF3D'), BOOT = tone('#14161B');
+  const { x, y } = w;
+  const bob = walking ? Math.abs(Math.sin(w.t * 9)) * 1.2 : 0;
+  const sh = project(x, y, 0);
+  const arm = (side: 1 | -1) => {
+    // andando: braço balança ao contrário da perna; trabalhando: braço pra frente mexendo
+    const ext = !walking && w.action ? 0.16 + work * 0.05 * side : -swing * 0.07 * side;
+    const lift = !walking && w.action ? 17 + work * 3 : 13;
+    return <Box key={`a${side}`} bx={x + px * 0.17 * side + fx * ext - 0.035} by={y + py * 0.17 * side + fy * ext - 0.035} w={0.07} d={0.07} h={11} z0={lift - 4 + bob} c={SKIN} />;
+  };
+  const leg = (side: 1 | -1) => (
+    <G key={`l${side}`}>
+      <Box bx={x + px * 0.07 * side + fx * swing * 0.1 * side - 0.045} by={y + py * 0.07 * side + fy * swing * 0.1 * side - 0.045} w={0.09} d={0.09} h={11} z0={3} c={PANTS} />
+      <Box bx={x + px * 0.07 * side + fx * swing * 0.1 * side - 0.05} by={y + py * 0.07 * side + fy * swing * 0.1 * side - 0.05} w={0.1} d={0.1} h={3} z0={0} c={BOOT} />
+    </G>
+  );
+  const prop = !walking && w.action === 'polir' ? <Box bx={x + fx * 0.3 - 0.05} by={y + fy * 0.3 - 0.05} w={0.1} d={0.1} h={3} z0={16 + work * 3} c={tone('#E4E7EC')} />
+    : !walking && w.action === 'ferramenta' ? <Box bx={x + fx * 0.3 - 0.03} by={y + fy * 0.3 - 0.03} w={0.06} d={0.06} h={8} z0={14 + work * 2} c={tone('#8C939E')} /> : null;
+  return (
+    <G>
+      <Ellipse cx={f1(sh.x)} cy={f1(sh.y + 1)} rx={9} ry={4.5} fill="#000" opacity={0.3} />
+      {leg(1)}{leg(-1)}
+      <Box bx={x - 0.11} by={y - 0.11} w={0.22} d={0.22} h={15} z0={13 + bob} c={SHIRT} />
+      {arm(1)}{arm(-1)}
+      <Box bx={x - 0.1} by={y - 0.1} w={0.2} d={0.2} h={10} z0={28 + bob} c={SKIN} />
+      <Box bx={x - 0.11} by={y - 0.11} w={0.22} d={0.22} h={4} z0={37 + bob} c={CAP} />
+      <Box bx={x + fx * 0.14 - 0.06} by={y + fy * 0.14 - 0.06} w={0.12} d={0.12} h={2} z0={37 + bob} c={CAP} />
+      {prop}
+    </G>
+  );
+}
+
 function PartEl({ p }: { p: Part }) {
   const common = { fill: 'fill' in p ? p.fill : undefined, opacity: p.opacity, stroke: 'stroke' in p ? p.stroke : undefined, strokeWidth: 'sw' in p ? p.sw : undefined };
   switch (p.t) {
@@ -165,16 +205,51 @@ function PartEl({ p }: { p: Part }) {
 }
 
 export function GarageBoard({
-  items, floor, cars, selectedId, editable, onTapCell, onTapItem, label,
+  items, floor, cars, selectedId, editable, onTapCell, onTapItem, label, worker,
 }: {
   items: GarageItem[]; floor: Floor; cars: Record<string, BoardCar>; selectedId?: string | null; editable?: boolean;
   onTapCell?: (x: number, y: number) => void; onTapItem?: (it: GarageItem) => void; label?: string;
+  /** mostra o mecânico andando e mexendo nas peças (some na edição) */
+  worker?: boolean;
 }) {
   const [w, setW] = useState(340);
+  const wk = useRef<Worker | null>(null);
+  const [, setTick] = useState(0);
+  const itemsKey = items.map((i) => `${i.kind}${i.x}${i.y}${i.rot}`).sort().join('|');
+  const showWorker = !!worker && !editable && items.length > 0;
+  useEffect(() => {
+    if (!showWorker) { wk.current = null; return; }
+    wk.current = newWorker(items);
+    const reduce = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce || !wk.current) { setTick((n) => n + 1); return; }
+    let raf = 0, last = Date.now(), lastDraw = 0, alive = true;
+    const loop = () => {
+      if (!alive) return;
+      const now = Date.now(), dt = (now - last) / 1000; last = now;
+      if (wk.current && !(typeof document !== 'undefined' && document.hidden)) {
+        wk.current = advance(wk.current, dt, items, Math.random);
+        if (now - lastDraw > 40) { lastDraw = now; setTick((n) => n + 1); }
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => { alive = false; cancelAnimationFrame(raf); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showWorker, itemsKey]);
   const fl = FLOORS.find((x) => x.id === floor) ?? FLOORS[0];
   const ordered = useMemo(() => drawOrder(items), [items]);
   const lifts = useMemo(() => items.filter((i) => i.kind === 'lift'), [items]);
   const onLift = (car: GarageItem) => lifts.some((l) => cellsOf(l).some(([lx, ly]) => cellsOf(car).some(([cx, cy]) => cx === lx && cy === ly)));
+  const wnow = showWorker ? wk.current : null;
+  // o mecânico entra na ordem de desenho pela profundidade (x+y), igual às peças (ver `drawOrder`)
+  const depthOf = (i: GarageItem) => Math.max(...cellsOf(i).map(([x, y]) => x + y)) * 10 + (i.kind === 'lift' ? 0 : i.kind === 'car' ? 2 : 1);
+  const layers: ({ it: GarageItem } | { mech: Worker })[] = ordered.map((it) => ({ it }));
+  if (wnow) {
+    const d = (wnow.x + wnow.y - 1) * 10 + 4;
+    let at = layers.findIndex((l) => 'it' in l && depthOf(l.it) > d);
+    if (at < 0) at = layers.length;
+    layers.splice(at, 0, { mech: wnow });
+  }
   const sel = selectedId ? items.find((i) => i.id === selectedId) : null;
   const H = 46, T = 9;
   const P = project;
@@ -207,7 +282,9 @@ export function GarageBoard({
         {sel && cellsOf(sel).map(([x, y]) => (
           <Polygon key={`s${x},${y}`} points={tilePoints(x, y)} fill="rgba(198,255,61,0.22)" stroke={colors.neon} strokeWidth={1.6} />
         ))}
-        {ordered.map((it) => {
+        {layers.map((l) => {
+          if ('mech' in l) return <G key="mecanico"><Mechanic w={l.mech} /></G>;
+          const it = l.it;
           const car = it.kind === 'car' && it.car_id ? cars[it.car_id] : null;
           const body = it.kind === 'car' ? (car ? <CarOnBoard it={it} car={car} onLift={onLift(it)} /> : null)
                      : it.kind === 'lift' ? <Lift it={it} /> : <Thing it={it} />;

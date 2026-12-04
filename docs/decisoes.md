@@ -213,3 +213,4 @@ GPS com cara de videogame pra quem curte carro. Slogan: **"Carros modificados e 
 - Botões: auditoria achou 1 só-ícone sem rótulo (avatar do comentário); corrigido.
 - Vídeo do acesso antecipado: versão WebM gerada (4,9 MB); MP4 fica pra WhatsApp/Instagram.
 - **Oficina: mover o carro.** Botão "Mexer no carro" abre a edição já com o carro escolhido; setas diagonais (`movedBy` em `garageBoard.ts`) andam uma casa, ou toca numa casa vazia. Mesmas regras de encaixe do banco.
+- **Oficina: mecânico e carro de partida.** Boneco (`Mechanic` em `GarageBoard.tsx`, lógica pura em `src/lib/garageWorker.ts`) anda pelas casas livres (BFS) e faz uma ação em cada peça (polir o carro, ferramenta, pneu...); só enfeite, não grava nada, some na edição, respeita "reduzir movimento". Aparece também na garagem pública. Garagem vazia + pessoa com carro: `starterItems()` deixa o carro no elevador com a oficina montada, uma vez só (`marcha.garagem.inicial` no aparelho).

@@ -166,3 +166,17 @@ export function tilePoints(x: number, y: number, g: Geom = GEOM): string {
   return [project(x, y, 0, g), project(x + 1, y, 0, g), project(x + 1, y + 1, 0, g), project(x, y + 1, 0, g)]
     .map((p) => `${Math.round(p.x * 10) / 10},${Math.round(p.y * 10) / 10}`).join(' ');
 }
+
+/** Oficina de partida: o carro no elevador, estantes, ferramentas, pneus e o resto, com corredor livre pro mecânico. */
+export function starterItems(carId: string): GarageItem[] {
+  const mk = (kind: ItemKind, x: number, y: number, rot: 0 | 1 = 0, car_id: string | null = null): GarageItem =>
+    ({ id: newItemId(), kind, x, y, rot, car_id });
+  const out: GarageItem[] = [mk('plant', 0, 0), mk('plant', 9, 0), mk('neon', 4, 0), mk('neon', 5, 0)];
+  for (const x of [1, 2, 3, 6, 7, 8]) out.push(mk('shelf', x, 0));
+  for (const y of [1, 2, 3, 4]) out.push(mk('toolbox', 0, y));
+  out.push(mk('fridge', 0, 6), mk('parts', 0, 7), mk('plant', 0, 9));
+  for (const y of [1, 2, 3, 4]) out.push(mk('tires', 9, y));
+  out.push(mk('flag', 9, 6), mk('parts', 9, 7), mk('flag', 3, 9), mk('flag', 6, 9), mk('parts', 5, 9));
+  out.push(mk('lift', 4, 4, 0), mk('car', 4, 4, 0, carId));
+  return out;
+}

@@ -1,6 +1,7 @@
 // Aba "Oficina" da garagem: monta o tabuleiro (elevador, ferramentas, pneus...) e deixa o carro dentro.
 // Toque no carro (fora do modo editar) abre a ficha dele.
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Pressable, Text, View } from 'react-native';
 import { Body, Button, Card, ErrorText } from '../ui';
 import { Icon } from '../Icon';
@@ -9,7 +10,7 @@ import { db } from '../../lib/db';
 import { friendlyError } from '../../lib/errors.ts';
 import { colors, fonts } from '../../theme/tokens.ts';
 import {
-  FLOORS, KINDS, MAX_ITEMS, PLACE_TEXT, firstFree, itemAt, kindLabel, movedBy, newItemId, placeError, rotated, toPayload,
+  FLOORS, KINDS, MAX_ITEMS, PLACE_TEXT, firstFree, itemAt, kindLabel, movedBy, newItemId, placeError, rotated, starterItems, toPayload,
   type Floor, type GarageItem,
 } from '../../lib/garageBoard.ts';
 
@@ -47,6 +48,22 @@ export function OficinaTab({ cars, onOpenCar }: { cars: GarageCar[]; onOpenCar: 
     setFloor(g?.floor ?? 'grafite'); setItems(its); setSaved(snapshot(g?.floor ?? 'grafite', its)); setLoaded(true);
   }, []);
   useEffect(() => { load(); }, [load]);
+
+  // Garagem vazia e a pessoa tem carro: deixa o carro na oficina (uma vez só; se ela esvaziar depois, respeitamos).
+  const starter = useRef(false);
+  useEffect(() => {
+    if (!loaded || starter.current || items.length > 0 || cars.length === 0) return;
+    starter.current = true;
+    (async () => {
+      try { if (await AsyncStorage.getItem('marcha.garagem.inicial')) return; } catch { /* sem armazenamento: segue */ }
+      const car = cars.find((c) => c.is_active) ?? cars[0];
+      const { error: e } = await db.rpc('save_garage', { p_floor: 'grafite', p_items: toPayload(starterItems(car.id)) });
+      if (e) return;
+      try { await AsyncStorage.setItem('marcha.garagem.inicial', '1'); } catch { /* ok */ }
+      await load();
+      setMsg('Deixei o seu carro na oficina. Toque em Editar garagem pra mudar do seu jeito.');
+    })();
+  }, [loaded, items.length, cars, load]);
 
   const carMap = useMemo(() => Object.fromEntries(cars.map((c) => [c.id, c])) as Record<string, GarageCar>, [cars]);
   const placedCarIds = new Set(items.filter((i) => i.car_id).map((i) => i.car_id as string));
@@ -133,7 +150,7 @@ export function OficinaTab({ cars, onOpenCar }: { cars: GarageCar[]; onOpenCar: 
   return (
     <View style={{ gap: 12 }}>
       <Card style={{ padding: 10, gap: 8 }}>
-        <GarageBoard items={visible} floor={floor} cars={carMap} editable={edit} selectedId={selected?.id}
+        <GarageBoard items={visible} floor={floor} cars={carMap} editable={edit} worker selectedId={selected?.id}
                      onTapCell={tapBoard} onTapItem={tapItem}
                      label={`Sua garagem em 3D com ${visible.length} peças`} />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
