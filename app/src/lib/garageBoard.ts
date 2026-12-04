@@ -23,7 +23,7 @@ export interface KindInfo { id: ItemKind; label: string; hint: string; long: boo
 
 /** Peças da paleta (o carro entra pela lista de carros da pessoa, não por aqui). */
 export const KINDS: KindInfo[] = [
-  { id: 'lift', label: 'Elevador', hint: '2 casas · o carro sobe nele', long: true },
+  { id: 'lift', label: 'Elevador', hint: '2x2 casas · o carro sobe nele', long: true },
   { id: 'toolbox', label: 'Ferramentas', hint: 'Bancada de ferramentas', long: false },
   { id: 'tires', label: 'Pneus', hint: 'Pilha de pneus', long: false },
   { id: 'parts', label: 'Peças', hint: 'Caixa de peças', long: false },
@@ -41,13 +41,14 @@ export const FLOORS: { id: Floor; label: string; a: string; b: string }[] = [
   { id: 'verde', label: 'Epóxi verde', a: '#2D5A3F', b: '#264C36' },
 ];
 
+/** Carro e elevador ocupam 2x2 casas; o resto, 1. */
 export const isLong = (k: ItemKind) => k === 'car' || k === 'lift';
 export const kindLabel = (k: ItemKind) => (k === 'car' ? 'Carro' : KINDS.find((i) => i.id === k)?.label ?? k);
 
 /** Casas que o item ocupa. */
 export function cellsOf(it: Pick<GarageItem, 'kind' | 'x' | 'y' | 'rot'>): [number, number][] {
   if (!isLong(it.kind)) return [[it.x, it.y]];
-  return it.rot === 0 ? [[it.x, it.y], [it.x + 1, it.y]] : [[it.x, it.y], [it.x, it.y + 1]];
+  return [[it.x, it.y], [it.x + 1, it.y], [it.x, it.y + 1], [it.x + 1, it.y + 1]];
 }
 
 export const inBoard = (cells: [number, number][]) => cells.every(([x, y]) => x >= 0 && y >= 0 && x < BOARD && y < BOARD);
@@ -83,15 +84,11 @@ export function itemAt(items: GarageItem[], x: number, y: number): GarageItem | 
   return hit.find((i) => i.kind === 'car') ?? hit[0] ?? null;
 }
 
-/** Gira o item: se não couber girado (borda), tenta recuar uma casa. */
+/** Gira o item (carro: pra onde a frente aponta; elevador: o sentido dos trilhos). A área é 2x2, então sempre cabe. */
 export function rotated(items: GarageItem[], it: GarageItem): GarageItem | null {
   if (!isLong(it.kind)) return it;
-  const rot = it.rot === 0 ? 1 : 0;
-  for (const [dx, dy] of [[0, 0], [rot === 0 ? -1 : 0, rot === 1 ? -1 : 0]]) {
-    const next = { ...it, rot: rot as 0 | 1, x: it.x + dx, y: it.y + dy };
-    if (next.x >= 0 && next.y >= 0 && placeError(items, next) === null) return next;
-  }
-  return null;
+  const next = { ...it, rot: (it.rot === 0 ? 1 : 0) as 0 | 1 };
+  return placeError(items, next) === null ? next : null;
 }
 
 /** Anda a peça `dx`/`dy` casas (setas da oficina). Devolve a peça no lugar novo ou o motivo de não dar. */
@@ -137,22 +134,21 @@ export function project(bx: number, by: number, z = 0, g: Geom = GEOM): { x: num
   return { x: g.ox + (bx - by) * g.hw, y: g.oy + (bx + by) * g.hh - z };
 }
 
+/** Tamanho do carro: casas por unidade do desenho (-32..32). A maior picape (42 unidades) ocupa ~1,9 casa. */
+export const CAR_SCALE = 1 / 22;
+
 /**
  * Matriz SVG (a,b,c,d,e,f) que leva o desenho do carrinho (vista de cima, frente pra cima, -32..32)
- * pra cima das 2 casas que ele ocupa. Rot 0: frente aponta pro +x do tabuleiro; rot 1: pro +y.
+ * pro meio da área 2x2 que ele ocupa. Rot 0: frente aponta pro +x do tabuleiro; rot 1: pro +y.
  * Como a vista de cima deitada no chão em isométrico é uma transformação afim, não precisa de 3D.
  */
 export function carMatrix(it: Pick<GarageItem, 'x' | 'y' | 'rot'>, z = 0, g: Geom = GEOM): [number, number, number, number, number, number] {
   const { hw, hh } = g;
-  const X = it.x, Y = it.y;
-  if (it.rot === 0) {
-    return [-hw / 64, hh / 64, -hw / 32, -hh / 32,
-            g.ox + hw * (X - Y) + hw * 0.5,
-            g.oy + hh * (X + Y) + hh * 1.5 - z];
-  }
-  return [-hw / 64, -hh / 64, hw / 32, -hh / 32,
-          g.ox + hw * (X - Y) - hw * 0.5,
-          g.oy + hh * (X + Y) + hh * 1.5 - z];
+  const k = CAR_SCALE;
+  const e = g.ox + hw * (it.x - it.y);
+  const f = g.oy + hh * (it.x + it.y + 2) - z;
+  if (it.rot === 0) return [-k * hw, k * hh, -k * hw, -k * hh, e, f];
+  return [-k * hw, -k * hh, k * hw, -k * hh, e, f];
 }
 
 /** Ordem de desenho: de trás pra frente (quem tem x+y menor primeiro). */

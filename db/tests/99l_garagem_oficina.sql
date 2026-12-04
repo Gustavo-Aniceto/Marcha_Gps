@@ -21,6 +21,14 @@ select t.throws($$ select public.save_garage('grafite', jsonb_build_array(
 select t.throws(format($$ select public.save_garage('grafite', jsonb_build_array(jsonb_build_object('kind', 'car', 'x', 9, 'y', 0, 'rot', 0, 'car_id', %L))) $$, :'c1'), 'garage_overlap');
 select t.throws($$ select public.save_garage('grafite', jsonb_build_array(jsonb_build_object('kind', 'lift', 'x', 4, 'y', 9, 'rot', 1))) $$, 'garage_overlap');
 select t.throws($$ select public.save_garage('grafite', jsonb_build_array(jsonb_build_object('kind', 'toolbox', 'x', 4, 'y', 4), jsonb_build_object('kind', 'tires', 'x', 4, 'y', 4))) $$, 'garage_overlap');
+-- elevador 2x2: a casa de baixo/direita também é dele
+select t.throws($$ select public.save_garage('grafite', jsonb_build_array(jsonb_build_object('kind', 'lift', 'x', 2, 'y', 3), jsonb_build_object('kind', 'toolbox', 'x', 3, 'y', 4))) $$, 'garage_overlap');
+select t.throws($$ select public.save_garage('grafite', jsonb_build_array(jsonb_build_object('kind', 'lift', 'x', 9, 'y', 4))) $$, 'garage_overlap');
+select t.ok(public.save_garage('grafite', jsonb_build_array(jsonb_build_object('kind', 'lift', 'x', 8, 'y', 8), jsonb_build_object('kind', 'toolbox', 'x', 7, 'y', 8))) = 2, 'elevador 2x2 no canto cabe, peça do lado também');
+select public.save_garage('xadrez', jsonb_build_array(
+  jsonb_build_object('kind', 'lift', 'x', 2, 'y', 3, 'rot', 0),
+  jsonb_build_object('kind', 'car', 'x', 2, 'y', 3, 'rot', 0, 'car_id', :'c1'),
+  jsonb_build_object('kind', 'toolbox', 'x', 8, 'y', 0)));
 select t.throws(format($$ select public.save_garage('grafite', jsonb_build_array(jsonb_build_object('kind', 'car', 'x', 0, 'y', 0, 'car_id', %L))) $$, :'co'), 'invalid_garage');
 select t.throws($$ select public.save_garage('grafite', jsonb_build_array(jsonb_build_object('kind', 'car', 'x', 0, 'y', 0))) $$, 'garage_items_check');
 select t.throws($$ select public.save_garage('lava', '[]'::jsonb) $$, 'invalid_garage');

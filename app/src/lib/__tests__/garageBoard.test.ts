@@ -1,18 +1,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cellsOf, placeError, rotated, firstFree, carMatrix, project, drawOrder, itemAt, toPayload, movedBy, MAX_ITEMS, type GarageItem } from '../garageBoard.ts';
+import { cellsOf, placeError, rotated, firstFree, carMatrix, CAR_SCALE, project, drawOrder, itemAt, toPayload, movedBy, MAX_ITEMS, type GarageItem } from '../garageBoard.ts';
 
 const it = (kind: GarageItem['kind'], x: number, y: number, rot: 0 | 1 = 0, id = `${kind}${x}${y}`): GarageItem => ({ id, kind, x, y, rot, car_id: kind === 'car' ? 'c1' : null });
 
-test('carro e elevador ocupam 2 casas, o resto 1', () => {
-  assert.deepEqual(cellsOf(it('car', 2, 3, 0)), [[2, 3], [3, 3]]);
-  assert.deepEqual(cellsOf(it('lift', 2, 3, 1)), [[2, 3], [2, 4]]);
+test('carro e elevador ocupam 2x2 casas, o resto 1', () => {
+  assert.deepEqual(cellsOf(it('car', 2, 3, 0)), [[2, 3], [3, 3], [2, 4], [3, 4]]);
+  assert.deepEqual(cellsOf(it('lift', 2, 3, 1)), [[2, 3], [3, 3], [2, 4], [3, 4]]);
   assert.deepEqual(cellsOf(it('toolbox', 5, 5)), [[5, 5]]);
 });
 
 test('não passa da borda', () => {
   assert.equal(placeError([], it('car', 9, 0, 0)), 'fora');
   assert.equal(placeError([], it('car', 8, 0, 0)), null);
+  assert.equal(placeError([], it('lift', 9, 4, 0)), 'fora');
+  assert.equal(placeError([], it('lift', 8, 8, 0)), null);
   assert.equal(placeError([], it('lift', 0, 9, 1)), 'fora');
   assert.equal(placeError([], it('plant', 9, 9)), null);
 });
@@ -36,17 +38,11 @@ test('limite de 40 peças', () => {
   assert.equal(placeError(many, it('plant', 9, 9, 0, 'novo')), 'cheio');
 });
 
-test('girar: recua quando bate na borda e falha quando não cabe', () => {
-  const car = it('car', 8, 0, 0);
+test('girar: a área é quadrada, então só vira a frente; não gira se bater', () => {
+  const car = it('car', 8, 8, 0);
   const r = rotated([car], car)!;
-  assert.equal(r.rot, 1); assert.deepEqual([r.x, r.y], [8, 0]);
-  const corner = it('car', 8, 9, 0);
-  const g = rotated([corner], corner)!;
-  assert.equal(g.rot, 1); assert.deepEqual([g.x, g.y], [8, 8]);
-  const wall = [it('toolbox', 0, 1), it('toolbox', 1, 1), it('toolbox', 0, 0, 0, 'x'), ];
-  const c = it('car', 0, 0, 0, 'carro');
-  assert.equal(rotated([c, it('toolbox', 0, 1)], c), null);
-  assert.ok(wall.length);
+  assert.equal(r.rot, 1); assert.deepEqual([r.x, r.y], [8, 8]);
+  assert.equal(rotated([car], r)!.rot, 0);
 });
 
 test('firstFree acha lugar livre e para quando lota', () => {
@@ -61,15 +57,18 @@ test('firstFree acha lugar livre e para quando lota', () => {
 test('matriz do carro: frente, traseira e lado caem nas casas certas (rot 0 e 1)', () => {
   const apply = (m: number[], lx: number, ly: number) => ({ x: m[0] * lx + m[2] * ly + m[4], y: m[1] * lx + m[3] * ly + m[5] });
   const near = (p: { x: number; y: number }, q: { x: number; y: number }) => { assert.ok(Math.abs(p.x - q.x) < 1e-9 && Math.abs(p.y - q.y) < 1e-9, `${JSON.stringify(p)} != ${JSON.stringify(q)}`); };
-  const m0 = carMatrix({ x: 3, y: 4, rot: 0 });
-  near(apply(m0, 0, -32), project(5, 4.5));   // frente → +x
-  near(apply(m0, 0, 32), project(3, 4.5));    // traseira
-  near(apply(m0, 32, 0), project(4, 5));      // lado direito → +y
+  const d = 32 * CAR_SCALE;                    // 32 unidades do desenho, em casas
+  const m0 = carMatrix({ x: 3, y: 4, rot: 0 }); // área 2x2: meio em (4,5)
+  near(apply(m0, 0, 0), project(4, 5));
+  near(apply(m0, 0, -32), project(4 + d, 5));   // frente → +x
+  near(apply(m0, 0, 32), project(4 - d, 5));    // traseira
+  near(apply(m0, 32, 0), project(4, 5 + d));    // lado direito → +y
   const m1 = carMatrix({ x: 3, y: 4, rot: 1 });
-  near(apply(m1, 0, -32), project(3.5, 6));   // frente → +y
-  near(apply(m1, 0, 32), project(3.5, 4));
-  near(apply(m1, 32, 0), project(3, 5));      // lado direito → -x
-  near(apply(carMatrix({ x: 3, y: 4, rot: 0 }, 12), 0, 0), { ...project(4, 4.5), y: project(4, 4.5).y - 12 }); // subiu no elevador
+  near(apply(m1, 0, -32), project(4, 5 + d));   // frente → +y
+  near(apply(m1, 0, 32), project(4, 5 - d));
+  near(apply(m1, 32, 0), project(4 - d, 5));    // lado direito → -x
+  near(apply(carMatrix({ x: 3, y: 4, rot: 0 }, 12), 0, 0), { ...project(4, 5), y: project(4, 5).y - 12 }); // subiu no elevador
+  assert.ok(2 * 21 * CAR_SCALE < 2, 'a maior picape cabe na área de 2 casas');
 });
 
 test('ordem de desenho: de trás pra frente, elevador antes do carro', () => {

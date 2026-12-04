@@ -38,7 +38,7 @@ test('o mecânico anda, nunca pisa numa peça e faz a ação ao chegar', () => {
 
 test('toda peça tem ação', () => {
   for (const k of ['car', 'lift', 'toolbox', 'tires', 'parts', 'shelf', 'fridge', 'neon', 'plant', 'flag'] as const) assert.ok(ACTION_OF[k]);
-  assert.deepEqual(cellsOf(it('car', 1, 1)).length, 2);
+  assert.equal(cellsOf(it('car', 1, 1)).length, 4);
 });
 
 test('sem peças ou sem lugar livre não trava', () => {

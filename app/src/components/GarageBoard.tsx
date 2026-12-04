@@ -50,21 +50,30 @@ function Cyl({ bx, by, r, h, z0 = 0, c, ring }: { bx: number; by: number; r: num
 const RED = tone('#C8362B'), GRAY = tone('#8C939E'), DARK = tone('#2B2F38'), YELLOW = tone('#F2B705'), WOOD = tone('#B07A3C'),
       WHITE = tone('#E4E7EC'), BROWN = tone('#6B4A2B'), STEEL = tone('#5C6572');
 
-/** Elevador de dois postes. `lbox` mapeia (ao longo, atravessado) pro x/y do tabuleiro conforme o giro. */
-function Lift({ it }: { it: GarageItem }) {
+/** Elevador 2x2 de quatro postes com dois trilhos amarelos (pra onde o carro aponta). `lbox` mapeia (ao longo, atravessado) pro x/y do tabuleiro. */
+function Lift({ it, front }: { it: GarageItem; front?: boolean }) {
   const r0 = it.rot === 0;
   const lbox = (u: number, v: number, du: number, dv: number, h: number, z0: number, c: Tone, key: string) =>
     r0 ? <Box key={key} bx={it.x + u} by={it.y + v} w={du} d={dv} h={h} z0={z0} c={c} />
        : <Box key={key} bx={it.x + v} by={it.y + u} w={dv} d={du} h={h} z0={z0} c={c} />;
   return (
-    <G>
-      {lbox(0.05, 0.1, 1.9, 0.8, 2, 0, STEEL, 'base')}
-      {lbox(0.12, 0.08, 0.14, 0.14, 62, 0, GRAY, 'p1')}
-      {lbox(1.74, 0.08, 0.14, 0.14, 62, 0, GRAY, 'p2')}
-      {lbox(0.12, 0.08, 1.76, 0.1, 5, 58, STEEL, 'viga')}
-      {lbox(0.2, 0.2, 1.6, 0.14, 4, 12, YELLOW, 'trilho1')}
-      {lbox(0.2, 0.66, 1.6, 0.14, 4, 12, YELLOW, 'trilho2')}
-    </G>
+    // a parte de trás (base, trilhos, poste e viga do fundo) vem antes do carro; a da frente, depois
+    front ? (
+      <G>
+        {lbox(1.74, 0.12, 0.14, 0.14, 62, 0, GRAY, 'p2')}
+        {lbox(0.12, 1.74, 0.14, 0.14, 62, 0, GRAY, 'p3')}
+        {lbox(1.74, 1.74, 0.14, 0.14, 62, 0, GRAY, 'p4')}
+        {lbox(0.12, 1.78, 1.76, 0.1, 5, 58, STEEL, 'viga2')}
+      </G>
+    ) : (
+      <G>
+        {lbox(0.06, 0.06, 1.88, 1.88, 2, 0, STEEL, 'base')}
+        {lbox(0.12, 0.12, 0.14, 0.14, 62, 0, GRAY, 'p1')}
+        {lbox(0.12, 0.12, 1.76, 0.1, 5, 58, STEEL, 'viga1')}
+        {lbox(0.24, 0.32, 1.52, 0.28, 4, 12, YELLOW, 'trilho1')}
+        {lbox(0.24, 1.4, 1.52, 0.28, 4, 12, YELLOW, 'trilho2')}
+      </G>
+    )
   );
 }
 
@@ -133,12 +142,12 @@ function CarOnBoard({ it, car, onLift }: { it: GarageItem; car: BoardCar; onLift
   const sideColor = shade(car.color, -0.45);
   const m = (z: number) => carMatrix(it, lift + z).join(' ');
   const glow = car.neon ? NEON[car.neon] : null;
-  const mid = project(it.x + (it.rot === 0 ? 1 : 0.5), it.y + (it.rot === 0 ? 0.5 : 1), 0);
+  const mid = project(it.x + 1, it.y + 1, 0);
   return (
     <G>
       {/* sombra no chão (fica no chão mesmo com o carro no elevador) */}
-      <Ellipse cx={f1(mid.x)} cy={f1(mid.y + 2)} rx={46} ry={20} fill="#000" opacity={onLift ? 0.4 : 0.28} />
-      {glow && <Ellipse cx={f1(mid.x)} cy={f1(mid.y)} rx={50} ry={24} fill={glow} opacity={0.28} />}
+      <Ellipse cx={f1(mid.x)} cy={f1(mid.y + 2)} rx={64} ry={29} fill="#000" opacity={onLift ? 0.4 : 0.28} />
+      {glow && <Ellipse cx={f1(mid.x)} cy={f1(mid.y)} rx={70} ry={33} fill={glow} opacity={0.28} />}
       <G transform={`matrix(${m(0)})`}>
         {parts.slice(1, 5).map((p, i) => p.t === 'rect' ? <Rect key={i} x={p.x} y={p.y} width={p.w} height={p.h} rx={p.rx} fill={p.fill} /> : null)}
       </G>
@@ -243,16 +252,13 @@ export function GarageBoard({
   const wnow = showWorker ? wk.current : null;
   // o mecânico entra na ordem de desenho pela profundidade (x+y), igual às peças (ver `drawOrder`)
   const depthOf = (i: GarageItem) => Math.max(...cellsOf(i).map(([x, y]) => x + y)) * 10 + (i.kind === 'lift' ? 0 : i.kind === 'car' ? 2 : 1);
-  const layers: ({ it: GarageItem } | { mech: Worker })[] = ordered.map((it) => ({ it }));
-  if (wnow) {
-    const d = (wnow.x + wnow.y - 1) * 10 + 4;
-    let at = layers.findIndex((l) => 'it' in l && depthOf(l.it) > d);
-    if (at < 0) at = layers.length;
-    layers.splice(at, 0, { mech: wnow });
-  }
-  const sel = selectedId ? items.find((i) => i.id === selectedId) : null;
-  const H = 46, T = 9;
-  const P = project;
+  type Layer = { d: number; it?: GarageItem; front?: boolean; mech?: Worker };
+  const layers: Layer[] = ordered.flatMap((it): Layer[] => {
+    const d = depthOf(it);
+    return it.kind === 'lift' ? [{ d, it }, { d: d + 3, it, front: true }] : [{ d, it }];
+  });
+  if (wnow) layers.push({ d: (wnow.x + wnow.y - 1) * 10 + 4, mech: wnow });
+  layers.sort((p, q) => p.d - q.d);
   const tiles: React.ReactNode[] = [];
   for (let y = 0; y < BOARD; y++) for (let x = 0; x < BOARD; x++) {
     tiles.push(
@@ -283,8 +289,9 @@ export function GarageBoard({
           <Polygon key={`s${x},${y}`} points={tilePoints(x, y)} fill="rgba(198,255,61,0.22)" stroke={colors.neon} strokeWidth={1.6} />
         ))}
         {layers.map((l) => {
-          if ('mech' in l) return <G key="mecanico"><Mechanic w={l.mech} /></G>;
-          const it = l.it;
+          if (l.mech) return <G key="mecanico"><Mechanic w={l.mech} /></G>;
+          const it = l.it as GarageItem;
+          if (l.front) return <G key={`${it.id}f`}><Lift it={it} front /></G>;
           const car = it.kind === 'car' && it.car_id ? cars[it.car_id] : null;
           const body = it.kind === 'car' ? (car ? <CarOnBoard it={it} car={car} onLift={onLift(it)} /> : null)
                      : it.kind === 'lift' ? <Lift it={it} /> : <Thing it={it} />;
