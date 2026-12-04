@@ -13,6 +13,7 @@ import { addStop, MAX_STOPS, moveStop, removeStop } from '../src/lib/trip.ts';
 import { colors, corner, fonts, touch } from '../src/theme/tokens.ts';
 import { goBack } from '../src/lib/goBack';
 import { useSavedPlaces } from '../src/lib/useSavedPlaces';
+import { matchLocal, mergeSuggestions, type Suggestion } from '../src/lib/suggest.ts';
 import { distanceText, filterSaved, findNearby, kindLabel, metersBetween, SAVED_KINDS, toPlace, type SavedKind, type SavedPlace } from '../src/lib/savedPlaces.ts';
 
 export default function Destino() {
@@ -46,7 +47,7 @@ export default function Destino() {
       } finally {
         if (my === seq.current) setLoading(false);
       }
-    }, 450);
+    }, 280);
     return () => clearTimeout(t);
   }, [q]);
 
@@ -64,7 +65,7 @@ export default function Destino() {
   const move = (i: number, dir: -1 | 1) => (navigating ? nav.moveStop(i, dir) : setDraft((d) => moveStop(d, i, dir) as Place[]));
   const startDraft = () => { nav.startTrip(draft, lastKnownPosition()); goBack(router); };
 
-  const idle = q.trim().length < 3;
+  const idle = q.trim().length < 2;
   const here = lastKnownPosition();
   const favs = filterSaved(saved.items, kindFilter);
   const goSaved = (sp: SavedPlace) => { const p = toPlace(sp); if (building) { if (!list.some((x) => x.id === p.id) && !full) add(p); } else goNow(p); };
@@ -75,7 +76,9 @@ export default function Destino() {
   }
 
   const showRecents = idle && nav.recents.length > 0;
-  const rows = showRecents ? nav.recents : results;
+  // enquanto digita: favoritos e recentes na hora (sem internet), depois o que a busca achar
+  const local = React.useMemo(() => matchLocal(q, saved.items, nav.recents), [q, saved.items, nav.recents]);
+  const rows: Suggestion[] = showRecents ? nav.recents : idle ? [] : mergeSuggestions(local, results);
 
   return (
     <View style={s.screen}>
@@ -123,7 +126,7 @@ export default function Destino() {
       )}
 
       {loading && <ActivityIndicator color={colors.neon} style={{ marginTop: 16 }} />}
-      {!!error && !loading && <Text style={s.error}>{error}</Text>}
+      {!!error && !loading && rows.length === 0 && <Text style={s.error}>{error}</Text>}
 
       <FlatList
         data={rows}
@@ -179,7 +182,9 @@ export default function Destino() {
                 <Pressable onPress={() => (building ? (!inTrip && !full && add(item)) : goNow(item))} style={({ pressed }) => [{ flex: 1, paddingVertical: 12 }, pressed && { opacity: 0.7 }]}
                            accessibilityRole="button" accessibilityLabel={building ? `Pôr parada: ${item.name}` : `Ir para ${item.name}`}>
                   <Text style={s.name} numberOfLines={1}>{item.name}</Text>
-                  {!!item.detail && <Text style={s.detail} numberOfLines={1}>{item.detail}</Text>}
+                  {(!!item.detail || !!item.tag) && (
+                    <Text style={s.detail} numberOfLines={1}>{item.tag ? `${item.tag}${item.detail ? ' · ' : ''}` : ''}{item.detail}</Text>
+                  )}
                 </Pressable>
                 <Pressable onPress={() => (savedHere ? setSaveMsg(`Já está salvo como ${kindLabel(savedHere.kind)}.`) : setPicking(picking === item.id ? null : item.id))}
                            hitSlop={6} style={s.star} accessibilityRole="button"
