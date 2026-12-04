@@ -1,5 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { gameKey, baseGame, layoutOfKey, DB_LAYOUTS, DRAG_LAYOUTS } from '../gameLayouts.ts';
+import { DRIFT_LAYOUTS } from '../driftPhysics.ts';
 import { TRACKS, trackById, decoDots } from '../gameTracks.ts';
 import { SHIFT_LOCK_S, shiftQuality, HP_DEFAULT, HP_MAX, HP_MIN, clampHp, DRAG_MAX_MS, DRAG_MIN_MS, GREEN_ZONE, TRACK_M, formatEt, ghostDistance, inGreen, newRace, raceTimeMs, reactionVerdict, shiftUp, step } from '../dragRace.ts';
 import { DRIFT_MAX_POINTS, RUN_SECONDS, newDrift, step as dstep, totalScore, verdict, ARENA_R, CONE_R, type DriftInput } from '../driftPhysics.ts';
@@ -125,4 +127,29 @@ test('pistas: 5 opções, ids únicos, padrão e pontos decorativos fixos', () =
   assert.deepEqual(decoDots('sand', 40), decoDots('sand', 40));
   assert.equal(decoDots('none', 40).length, 0);
   for (const d of decoDots('sand', 40)) assert.ok(Math.hypot(d.x, d.y) <= 40);
+});
+
+test('desenhos de pista: chaves do banco e cones respeitados', () => {
+  assert.equal(gameKey('drift', 'padrao'), 'drift');
+  assert.equal(gameKey('drift', 'oito'), 'drift:oito');
+  assert.equal(gameKey('arrancada', 'meia'), 'arrancada:meia');
+  assert.equal(gameKey('arrancada', 'oito'), 'arrancada'); // desenho que não existe nesse jogo volta pro padrão
+  assert.equal(baseGame('drift:rosca'), 'drift');
+  assert.equal(layoutOfKey('arrancada:oitava'), 'oitava');
+  assert.equal(DRIFT_LAYOUTS.map((l) => l.id).slice(1).join(), DB_LAYOUTS.drift.join());
+  assert.equal(DRAG_LAYOUTS.map((l) => l.id).slice(1).join(), DB_LAYOUTS.arrancada.join());
+  for (const l of DRIFT_LAYOUTS) {
+    let s = newDrift(300, l); const dt = 1 / 60;
+    for (let i = 0; i < 60 * 60 && !s.done; i++) {
+      s = dstep(s, { steer: i % 240 < 120 ? 1 : -1, handbrake: Math.floor(i / 30) % 3 === 0 }, dt);
+      assert.ok(Math.hypot(s.x, s.y) <= ARENA_R + 0.01, `${l.id}: saiu da arena`);
+      for (const c of l.cones) assert.ok(Math.hypot(s.x - c.x, s.y - c.y) >= c.r - 0.01, `${l.id}: entrou no cone`);
+    }
+  }
+  // 1/8 de milha é bem mais rápida que 1/2 milha
+  assert.ok(raceTimeMs(0.92, 150, 400, 201) < raceTimeMs(0.92, 150, 400, 402));
+  assert.ok(raceTimeMs(0.92, 150, 400, 402) < raceTimeMs(0.92, 150, 400, 804));
+  assert.ok(raceTimeMs(0.92, 150, 1000, 804) >= 11000 + 1000); // nem o melhor passa do piso do banco
+  assert.ok(raceTimeMs(0.92, 150, 1000, 201) >= 5000 + 500);
+  assert.equal(ghostDistance(10000, 20000, 804), 804);
 });

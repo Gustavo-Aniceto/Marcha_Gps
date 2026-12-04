@@ -7,6 +7,18 @@ import { HP_REF, clampHp } from './dragRace.ts';
 export const ARENA_R = 40;      // m
 export const CONE_R = 5;        // m (círculo no meio, pra contornar)
 export const RUN_SECONDS = 60;
+
+/** Desenhos de pista (obstáculos dentro da arena redonda). O ranking é separado por desenho. */
+export interface DriftCone { x: number; y: number; r: number }
+export interface DriftLayout { id: string; name: string; sub: string; cones: DriftCone[] }
+export const DRIFT_LAYOUTS: DriftLayout[] = [
+  { id: 'padrao', name: 'Arena', sub: 'Um cone no meio', cones: [{ x: 0, y: 0, r: CONE_R }] },
+  { id: 'oito', name: 'Oito', sub: 'Dois cones: faça o 8', cones: [{ x: -16, y: 0, r: 4.5 }, { x: 16, y: 0, r: 4.5 }] },
+  { id: 'slalom', name: 'Slalom', sub: 'Quatro cones em fila', cones: [-24, -8, 8, 24].map((x) => ({ x, y: 0, r: 3.5 })) },
+  { id: 'rosca', name: 'Rosca', sub: 'Ilha grande no centro', cones: [{ x: 0, y: 0, r: 15 }] },
+  { id: 'trevo', name: 'Trevo', sub: 'Cones nos 4 cantos', cones: [[-17, -17], [17, -17], [-17, 17], [17, 17]].map(([x, y]) => ({ x, y, r: 4 })) },
+];
+export const driftLayoutById = (id: string | null | undefined): DriftLayout => DRIFT_LAYOUTS.find((l) => l.id === id) ?? DRIFT_LAYOUTS[0];
 export const DRIFT_MAX_POINTS = 200000; // acima disso o banco recusa
 const MIN_SLIP = 0.22;          // rad (~12,6°) pra contar como drift
 const MAX_SLIP = 1.4;           // rad: passou disso é rodopio, não drift
@@ -27,10 +39,11 @@ export interface DriftState {
   bestChain: number;  // maior sequência guardada
   done: boolean;
   hp: number;         // potência usada no jogo (cv)
+  cones: DriftCone[]; // obstáculos do desenho de pista escolhido
   slide: number;      // 0..1: o quanto o carro está "solto" (pneu escorregando); sobe com freio de mão ou esterço forte em velocidade
 }
 
-export const newDrift = (hp: number = HP_REF): DriftState => ({
+export const newDrift = (hp: number = HP_REF, layout: DriftLayout = DRIFT_LAYOUTS[0]): DriftState => ({ cones: layout.cones,
   t: 0, x: 0, y: ARENA_R - 9, h: 0, vx: 6, vy: 0, score: 0, pending: 0, driftT: 0, idle: 0, mult: 1, slip: 0,
   drifting: false, hits: 0, hitFlash: 0, bestChain: 0, done: false, hp: clampHp(hp), slide: 0,
 });
@@ -92,12 +105,17 @@ export function step(s0: DriftState, input: DriftInput, dt: number): DriftState 
     const vn = s.vx * nx + s.vy * ny;
     if (vn > 0) { s.vx -= 1.4 * vn * nx; s.vy -= 1.4 * vn * ny; }
     crashed = true;
-  } else if (dist < CONE_R + 1.5) {
-    const nx = (s.x || 0.001) / (dist || 0.001), ny = s.y / (dist || 0.001);
-    s.x = nx * (CONE_R + 1.5); s.y = ny * (CONE_R + 1.5);
-    const vn = s.vx * nx + s.vy * ny;
-    if (vn < 0) { s.vx -= 1.4 * vn * nx; s.vy -= 1.4 * vn * ny; }
-    crashed = true;
+  }
+  for (const c of s.cones) {
+    const dx = s.x - c.x, dy = s.y - c.y;
+    const dc = Math.hypot(dx, dy);
+    if (dc < c.r + 1.5) {
+      const nx = (dx || 0.001) / (dc || 0.001), ny = dy / (dc || 0.001);
+      s.x = c.x + nx * (c.r + 1.5); s.y = c.y + ny * (c.r + 1.5);
+      const vn = s.vx * nx + s.vy * ny;
+      if (vn < 0) { s.vx -= 1.4 * vn * nx; s.vy -= 1.4 * vn * ny; }
+      crashed = true;
+    }
   }
   if (crashed) {
     if (s.hitFlash <= 0) s.hits += 1; // encostado na parede conta uma batida só

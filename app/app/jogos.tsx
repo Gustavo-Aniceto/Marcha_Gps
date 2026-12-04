@@ -15,7 +15,7 @@ export default function Jogos() {
   const router = useRouter();
   const g = useGameCar();
   const [key, setKey] = useState(0);
-  const [mine, setMine] = useState<Partial<Record<GameId, number>>>({});
+  const [mine, setMine] = useState<Record<string, number>>({});
   useFocusEffect(React.useCallback(() => { setKey((k) => k + 1); fetchMyBest().then(setMine); }, []));
   const color = g.car?.color ?? '#B9C0CB';
   return (

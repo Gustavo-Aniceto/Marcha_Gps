@@ -57,6 +57,18 @@ select t.ok((select count(*) = 0 from public.game_leaderboard('arrancada', 'equi
 -- sem equipe: só eu no ranking da equipe
 select t.login('u_j_sem');
 select t.ok((select count(*) = 1 from public.game_leaderboard('arrancada', 'equipe')), 'sem equipe vê só a si mesmo');
+-- desenhos de pista: ranking separado e limites próprios
+select t.login('u_j_ana');
+select t.ok((public.submit_game_score('drift:oito', 4000) ->> 'is_best')::boolean, 'drift:oito tem ranking próprio');
+select t.ok((select best = 5000 from public.game_best where owner_id = 'u_j_ana' and game = 'drift'), 'o ranking padrão do drift não muda');
+select t.ok((public.submit_game_score('arrancada:oitava', 6500) ->> 'is_best')::boolean, 'arrancada 1/8 aceita tempo curto');
+select t.throws($$ select public.submit_game_score('arrancada', 6500) $$, 'pontuacao_invalida');
+select t.throws($$ select public.submit_game_score('arrancada:meia', 9000) $$, 'pontuacao_invalida');
+select t.ok((public.submit_game_score('arrancada:meia', 15000) ->> 'is_best')::boolean, 'meia milha aceita 15 s');
+select t.throws($$ select public.submit_game_score('drift:inventado', 100) $$, 'jogo_invalido');
+select t.throws($$ select * from public.game_leaderboard('arrancada:xyz', 'geral') $$, 'jogo_invalido');
+select t.ok((select count(*) = 1 from public.game_leaderboard('drift:oito', 'geral')), 'ranking do desenho só tem quem jogou nele');
+select t.ok((select count(*) = 1 from public.game_crew_leaderboard('arrancada:meia')), 'equipes por desenho');
 -- ranking das equipes: melhor marca de cada equipe (sem o bloqueado), menor tempo primeiro
 select t.login('u_j_ana');
 select t.ok((select array_agg(name order by rank_pos) = array['Outra equipe jogos', 'Equipe jogos'] from public.game_crew_leaderboard('arrancada')), 'equipes: ordem pelo melhor tempo');
@@ -66,7 +78,7 @@ select t.ok((select count(*) = 1 from public.game_crew_leaderboard('drift')), 'd
 select t.throws($$ select * from public.game_crew_leaderboard('x') $$, 'jogo_invalido');
 -- exportação inclui os jogos
 select t.login('u_j_ana');
-select t.ok(jsonb_array_length(public.my_data_export() -> 'minijogos') = 2, 'exportação traz os melhores dos jogos');
+select t.ok(jsonb_array_length(public.my_data_export() -> 'minijogos') = 5, 'exportação traz os melhores dos jogos');
 reset role;
 -- limite de volume
 select t.user('u_j_spam', 'spam.jogos');

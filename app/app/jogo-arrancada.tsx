@@ -11,8 +11,11 @@ import { useGameCar } from '../src/lib/useGameCar';
 import { useNoSelect } from '../src/lib/useNoSelect';
 import { useTrack } from '../src/lib/useTrack';
 import { TrackPicker } from '../src/components/TrackPicker';
+import { LayoutPicker } from '../src/components/LayoutPicker';
+import { useLayout } from '../src/lib/useLayout';
+import { dragLayoutById, gameKey } from '../src/lib/gameLayouts.ts';
 import {
-  GEAR_COUNT, GREEN_ZONE, SHIFT_LABEL, TRACK_M, ghostDistance, newRace, reactionVerdict, shiftUp, step, formatEt, inGreen, type RaceState,
+  GEAR_COUNT, GREEN_ZONE, SHIFT_LABEL, ghostDistance, newRace, reactionVerdict, shiftUp, step, formatEt, inGreen, type RaceState,
 } from '../src/lib/dragRace.ts';
 import { fetchBoard, submitScore } from '../src/lib/minijogos';
 import { loadLastRun, saveLastRun } from '../src/lib/lastRun';
@@ -28,6 +31,12 @@ const CAR = 56;
 export default function Arrancada() {
   useNoSelect();
   const { track, setTrack } = useTrack();
+  const { layoutId, setLayoutId } = useLayout('arrancada');
+  const layout = dragLayoutById(layoutId);
+  const LEN = layout.len;
+  const lenRef = useRef(LEN); lenRef.current = LEN;
+  const key = gameKey('arrancada', layout.id);
+  const keyRef = useRef(key); keyRef.current = key;
   const T = track.drag;
   const g = useGameCar();
   const look = g.car;
@@ -46,7 +55,7 @@ export default function Arrancada() {
   const [result, setResult] = useState<{ total: number; reaction: number | null; best: number | null; isBest: boolean; error?: string } | null>(null);
   const [boardKey, setBoardKey] = useState(0);
 
-  const sim = useRef<RaceState>(newRace());
+  const sim = useRef<RaceState>(newRace(402));
   const phaseRef = useRef<Phase>('ready');
   const greenAt = useRef(0);
   const reaction = useRef<number | null>(null);
@@ -56,12 +65,18 @@ export default function Arrancada() {
   const clearTimers = () => { timers.current.forEach(clearTimeout); timers.current = []; };
 
   useEffect(() => {
+    let alive = true;
+    lastTotal.current = null; setRival(null);
     (async () => {
-      const last = await loadLastRun('arrancada');
+      const last = await loadLastRun(key);
+      if (!alive) return;
       if (last) { setRival({ best: last, label: 'Sua puxada anterior' }); return; }
-      const mine = (await fetchBoard('arrancada', 'geral')).rows.find((r) => r.is_me);
-      if (mine) setRival({ best: mine.best, label: 'Seu melhor tempo' });
+      const mine = (await fetchBoard(key, 'geral')).rows.find((r) => r.is_me);
+      if (alive && mine) setRival({ best: mine.best, label: 'Seu melhor tempo' });
     })();
+    return () => { alive = false; };
+  }, [key]);
+  useEffect(() => {
     return () => { clearTimers(); cancelAnimationFrame(raf.current); };
   }, []);
 
@@ -69,8 +84,8 @@ export default function Arrancada() {
     cancelAnimationFrame(raf.current);
     const total = Math.round(sim.current.t * 1000 + (reaction.current ?? 0));
     setP('done');
-    const r = await submitScore('arrancada', total);
-    saveLastRun('arrancada', total); lastTotal.current = total;
+    const r = await submitScore(keyRef.current, total);
+    saveLastRun(keyRef.current, total); lastTotal.current = total;
     setResult(r.ok ? { total, reaction: reaction.current, best: r.r.best, isBest: r.r.is_best } : { total, reaction: reaction.current, best: null, isBest: false, error: r.error });
     setBoardKey((k) => k + 1);
   }, []);
@@ -92,7 +107,7 @@ export default function Arrancada() {
   const launch = useCallback((reactionMs: number) => {
     clearTimers();
     reaction.current = reactionMs;
-    sim.current = { ...newRace(), v: 0.5 };
+    sim.current = { ...newRace(lenRef.current), v: 0.5 };
     setP('run');
     loop();
   }, [loop]);
@@ -101,7 +116,7 @@ export default function Arrancada() {
   const start = () => {
     if (lastTotal.current) setRival({ best: lastTotal.current, label: 'Sua puxada anterior' });
     clearTimers(); cancelAnimationFrame(raf.current);
-    sim.current = newRace(); reaction.current = null; setResult(null); setAmbers(0); setP('lights');
+    sim.current = newRace(lenRef.current); reaction.current = null; setResult(null); setAmbers(0); setP('lights');
     const wait = 500 + Math.random() * 1500;
     timers.current.push(setTimeout(() => setAmbers(1), 600), setTimeout(() => setAmbers(2), 1200), setTimeout(() => setAmbers(3), 1800));
     timers.current.push(setTimeout(() => {
@@ -131,9 +146,9 @@ export default function Arrancada() {
 
   const s = sim.current;
   const running = phase === 'run' || phase === 'done';
-  const myTop = (1 - (running ? s.d : 0) / TRACK_M) * (h - CAR);
+  const myTop = (1 - (running ? s.d : 0) / LEN) * (h - CAR);
   const sinceGreen = phase === 'run' ? performance.now() - greenAt.current : phase === 'done' && rival ? rival.best : 0;
-  const rvTop = (1 - (rival && (phase === 'run' || phase === 'done') ? ghostDistance(rival.best, sinceGreen) : 0) / TRACK_M) * (h - CAR);
+  const rvTop = (1 - (rival && (phase === 'run' || phase === 'done') ? ghostDistance(rival.best, sinceGreen, LEN) : 0) / LEN) * (h - CAR);
   const btn = phase === 'ready' ? 'Preparar' : phase === 'lights' ? 'Espere o verde…' : phase === 'armed' ? 'LARGAR!' : phase === 'run' ? 'MARCHA!' : 'Correr de novo';
   const btnColor = phase === 'armed' ? '#3DDC84' : phase === 'run' ? (inGreen(s.rpm) ? colors.neon : colors.panelAlt) : colors.neon;
   const verdict = result && reactionVerdict(result.reaction);
@@ -147,7 +162,7 @@ export default function Arrancada() {
     { on: phase === 'armed' || phase === 'run', c: '#3DDC84' },
   ];
   const trackPad = CAR / 2;
-  const markY = (m: number) => (1 - m / TRACK_M) * (h - CAR) + trackPad;
+  const markY = (m: number) => (1 - m / LEN) * (h - CAR) + trackPad;
 
   return (
     <Screen scroll>
@@ -168,7 +183,7 @@ export default function Arrancada() {
           <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, backgroundColor: T.edge, opacity: 0.85 }} />
           <View pointerEvents="none" style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: 4, backgroundColor: T.edge, opacity: 0.85 }} />
           {/* marcas de distância */}
-          {[100, 200, 300].map((m) => (
+          {[0.25, 0.5, 0.75].map((f) => Math.round((f * LEN) / 10) * 10).map((m) => (
             <View key={m} pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: markY(m), height: 1, backgroundColor: '#FFFFFF', opacity: 0.07 }}>
               <Text style={{ position: 'absolute', left: 6, top: -14, color: '#8D95A6', fontSize: 10, fontWeight: '700' }}>{m} m</Text>
             </View>
@@ -193,14 +208,14 @@ export default function Arrancada() {
           ))}
           {/* progresso */}
           <View style={{ position: 'absolute', right: 8, top: 18, bottom: 10, width: 4, borderRadius: 2, backgroundColor: '#FFFFFF14' }} pointerEvents="none">
-            <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: `${Math.round((running ? s.d / TRACK_M : 0) * 100)}%`, borderRadius: 2, backgroundColor: colors.neon }} />
+            <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: `${Math.round((running ? s.d / LEN : 0) * 100)}%`, borderRadius: 2, backgroundColor: colors.neon }} />
           </View>
         </View>
 
         {/* conta-giros */}
         <Tacho size={tachSize} rpm={s.rpm} gear={s.gear + 1} kmh={Math.round(s.v * 3.6)} limiter={s.limiter} active={running} />
         <Text style={{ minHeight: 20, textAlign: 'center', fontFamily: fonts.display, fontWeight: '900', fontSize: 16, letterSpacing: 1, color: s.limiter || (justShifted && shiftBad) ? '#FF4D4D' : colors.neon }}>{showHint}</Text>
-        <Text style={{ textAlign: 'center', color: colors.textDim, fontFamily: fonts.mono, fontWeight: '700' }}>{running ? `${Math.round(s.d)} m de ${TRACK_M} m` : `${TRACK_M} m`}</Text>
+        <Text style={{ textAlign: 'center', color: colors.textDim, fontFamily: fonts.mono, fontWeight: '700' }}>{running ? `${Math.round(s.d)} m de ${LEN} m` : `${LEN} m`}</Text>
 
         <Pressable onPressIn={press} accessibilityRole="button" accessibilityLabel={btn} {...(noMenu as object)} disabled={blocked && (phase === 'ready' || phase === 'done' || phase === 'foul')}
                    style={({ pressed }) => ({ ...noSelect, minHeight: 80, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: btnColor,
@@ -213,7 +228,7 @@ export default function Arrancada() {
         </Text>
       </Card>
 
-      <Card><TrackPicker value={track.id} onChange={setTrack} /></Card>
+      <Card style={{ gap: 12 }}><LayoutPicker game="arrancada" value={layout.id} onChange={setLayoutId} /><TrackPicker value={track.id} onChange={setTrack} /></Card>
       {!blocked && <GameCarCard g={g} />}
       {phase === 'foul' && <Card accent="#FF4D4D"><Body>Queimou a largada! Espere o sinal verde acender antes de tocar.</Body></Card>}
       {phase === 'done' && result && (
@@ -230,7 +245,7 @@ export default function Arrancada() {
           )}
         </Card>
       )}
-      <GameBoard game="arrancada" refreshKey={boardKey} />
+      <GameBoard game={key} title={`Arrancada · ${layout.name}`} refreshKey={boardKey} />
     </Screen>
   );
 }

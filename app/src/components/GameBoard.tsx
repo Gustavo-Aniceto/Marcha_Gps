@@ -3,10 +3,11 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { Card, Pills } from './ui';
 import { useRouter } from 'expo-router';
+import { baseGame } from '../lib/gameLayouts.ts';
 import { fetchBoard, fetchCrewBoard, GAME_INFO, type BoardRow, type CrewRow, type GameId, type Scope } from '../lib/minijogos';
 import { colors, fonts } from '../theme/tokens.ts';
 
-export function GameBoard({ game, refreshKey = 0, onRows }: { game: GameId; refreshKey?: number; onRows?: (rows: BoardRow[], scope: Scope) => void }) {
+export function GameBoard({ game, title, refreshKey = 0, onRows }: { game: string; title?: string; refreshKey?: number; onRows?: (rows: BoardRow[], scope: Scope) => void }) {
   const router = useRouter();
   const [view, setView] = useState<Scope | 'equipes'>('equipe');
   const scope: Scope = view === 'equipes' ? 'geral' : view;
@@ -24,10 +25,10 @@ export function GameBoard({ game, refreshKey = 0, onRows }: { game: GameId; refr
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [game, view]);
   useEffect(() => { setRows(null); setCrews(null); load(); }, [load, refreshKey]);
-  const info = GAME_INFO[game];
+  const info = GAME_INFO[baseGame(game)];
   return (
     <Card style={{ gap: 10 }}>
-      <Text style={{ color: colors.text, fontFamily: fonts.display, fontSize: 17, fontWeight: '800' }}>Ranking · {info.title}</Text>
+      <Text style={{ color: colors.text, fontFamily: fonts.display, fontSize: 17, fontWeight: '800' }}>Ranking · {title ?? info.title}</Text>
       <Pills<Scope | 'equipes'> options={[{ value: 'equipe', label: 'Minha equipe' }, { value: 'geral', label: 'Geral' }, { value: 'equipes', label: 'Equipes' }]} value={view} onChange={setView} />
       {view === 'equipes' ? (
         (view === 'equipes' && crews === null && !error) ? <ActivityIndicator color={colors.neon} /> : error ? <Text style={{ color: colors.textMuted }}>{error}</Text> :

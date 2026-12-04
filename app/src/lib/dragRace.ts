@@ -42,6 +42,7 @@ export interface RaceState {
   v: number;          // m/s
   gear: number;       // 0..4
   lock: number;       // s restantes de troca de marcha (sem força)
+  len: number;        // m da pista (1/8, 1/4 ou 1/2 milha)
   rpm: number;        // 0..1
   done: boolean;
   limiter: boolean;   // batendo no corte de giro
@@ -51,7 +52,7 @@ export interface RaceState {
   lockTotal: number;  // duração da troca em andamento
 }
 
-export const newRace = (): RaceState => ({ t: 0, d: 0, v: 0, gear: 0, lock: 0, rpm: 0.3, done: false, limiter: false, lastShift: null, lastShiftT: -9, rpmFrom: 0.3, lockTotal: 0 });
+export const newRace = (len: number = TRACK_M): RaceState => ({ len, t: 0, d: 0, v: 0, gear: 0, lock: 0, rpm: 0.3, done: false, limiter: false, lastShift: null, lastShiftT: -9, rpmFrom: 0.3, lockTotal: 0 });
 
 // curva de força: sobe até ~90%, cai rápido perto do corte de giro (passar da hora também custa)
 const eff = (r: number) => (r < 0.9 ? Math.max(0.35, 1 - 4 * (0.9 - r) * (0.9 - r)) : Math.max(0.3, 1 - 8 * Math.max(0, r - 0.93)));
@@ -84,9 +85,9 @@ export function step(s: RaceState, dt: number, hp: number = HP_REF): RaceState {
   if (limiter) rpm = 0.955 + 0.045 * (Math.floor(s.t * 24) % 2); // o corte de giro faz o ponteiro tremer
   const d = s.d + v * dt;
   const t = s.t + dt;
-  if (d >= TRACK_M) {
-    const over = (d - TRACK_M) / Math.max(v, 0.1); // tira o excesso do último passo
-    return { ...s, t: t - over, d: TRACK_M, v, lock, rpm, done: true, limiter };
+  if (d >= s.len) {
+    const over = (d - s.len) / Math.max(v, 0.1); // tira o excesso do último passo
+    return { ...s, t: t - over, d: s.len, v, lock, rpm, done: true, limiter };
   }
   return { ...s, t, d, v, lock, rpm, limiter };
 }
@@ -103,8 +104,8 @@ export function shiftUp(s: RaceState): RaceState {
 export const inGreen = (rpm: number) => rpm >= GREEN_ZONE[0] && rpm <= GREEN_ZONE[1];
 
 /** Tempo (ms) de uma corrida em que a pessoa troca sempre que a rotação passa de `at` (serve pra teste e pra IA do rival). */
-export function raceTimeMs(at: number | number[], reactionMs = 0, hp: number = HP_REF): number {
-  let s = newRace();
+export function raceTimeMs(at: number | number[], reactionMs = 0, hp: number = HP_REF, len: number = TRACK_M): number {
+  let s = newRace(len);
   const dt = 1 / 240;
   let n = 0;
   while (!s.done && n++ < 240 * 60) {
@@ -125,9 +126,9 @@ export function reactionVerdict(ms: number | null): DragVerdict {
 }
 
 /** Posição (m) de um "fantasma" que termina em `etMs`, pra animar o rival do ranking (só visual). */
-export function ghostDistance(etMs: number, tMs: number): number {
+export function ghostDistance(etMs: number, tMs: number, len: number = TRACK_M): number {
   const p = Math.max(0, Math.min(1, tMs / etMs));
-  return TRACK_M * Math.pow(p, 1.55);
+  return len * Math.pow(p, 1.55);
 }
 
 export const formatEt = (ms: number) => `${(ms / 1000).toFixed(3).replace('.', ',')} s`;

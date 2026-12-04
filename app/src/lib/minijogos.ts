@@ -8,29 +8,29 @@ export interface BoardRow { rank_pos: number; user_id: string; username: string;
 export interface CrewRow { rank_pos: number; crew_id: string; name: string; color: string | null; best: number; players: number; is_mine: boolean }
 export interface Submitted { best: number | null; is_best: boolean; plays: number | null }
 
-export async function submitScore(game: GameId, score: number): Promise<{ ok: true; r: Submitted } | { ok: false; error: string }> {
+export async function submitScore(game: string, score: number): Promise<{ ok: true; r: Submitted } | { ok: false; error: string }> {
   const { data, error } = await db.rpc('submit_game_score', { p_game: game, p_score: Math.round(score) });
   if (error) return { ok: false, error: friendlyError(error) };
   return { ok: true, r: data as Submitted };
 }
 
-export async function fetchBoard(game: GameId, scope: Scope): Promise<{ rows: BoardRow[]; error?: string }> {
+export async function fetchBoard(game: string, scope: Scope): Promise<{ rows: BoardRow[]; error?: string }> {
   const { data, error } = await db.rpc('game_leaderboard', { p_game: game, p_scope: scope });
   if (error) return { rows: [], error: friendlyError(error) };
   return { rows: ((data ?? []) as BoardRow[]).map((r) => ({ ...r, rank_pos: Number(r.rank_pos) })) };
 }
 
-export async function fetchCrewBoard(game: GameId): Promise<{ rows: CrewRow[]; error?: string }> {
+export async function fetchCrewBoard(game: string): Promise<{ rows: CrewRow[]; error?: string }> {
   const { data, error } = await db.rpc('game_crew_leaderboard', { p_game: game });
   if (error) return { rows: [], error: friendlyError(error) };
   return { rows: ((data ?? []) as CrewRow[]).map((r) => ({ ...r, rank_pos: Number(r.rank_pos), players: Number(r.players) })) };
 }
 
 /** Meu melhor em cada jogo (tabela game_best, leitura só do dono). */
-export async function fetchMyBest(): Promise<Partial<Record<GameId, number>>> {
+export async function fetchMyBest(): Promise<Record<string, number>> {
   const { data } = await db.from('game_best').select('game,best');
-  const out: Partial<Record<GameId, number>> = {};
-  for (const r of (data ?? []) as { game: GameId; best: number }[]) out[r.game] = r.best;
+  const out: Record<string, number> = {};
+  for (const r of (data ?? []) as { game: string; best: number }[]) out[r.game] = r.best;
   return out;
 }
 

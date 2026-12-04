@@ -12,8 +12,11 @@ import { useNoSelect } from '../src/lib/useNoSelect';
 import { useTrack } from '../src/lib/useTrack';
 import { decoDots } from '../src/lib/gameTracks.ts';
 import { TrackPicker } from '../src/components/TrackPicker';
+import { LayoutPicker } from '../src/components/LayoutPicker';
+import { useLayout } from '../src/lib/useLayout';
+import { gameKey } from '../src/lib/gameLayouts.ts';
 import { carParts } from '../src/lib/carDrawing.ts';
-import { ARENA_R, CONE_R, RUN_SECONDS, formatPoints, newDrift, step, totalScore, verdict, type DriftInput, type DriftState } from '../src/lib/driftPhysics.ts';
+import { ARENA_R, CONE_R, RUN_SECONDS, formatPoints, newDrift, driftLayoutById, step, totalScore, verdict, type DriftInput, type DriftState } from '../src/lib/driftPhysics.ts';
 import { submitScore } from '../src/lib/minijogos';
 import { colors, fonts } from '../src/theme/tokens.ts';
 
@@ -41,6 +44,11 @@ function Hold({ label, onChange, flex = 1, big }: { label: string; onChange: (on
 export default function Drift() {
   useNoSelect();
   const { track, setTrack } = useTrack();
+  const { layoutId, setLayoutId } = useLayout('drift');
+  const layout = driftLayoutById(layoutId);
+  const key = gameKey('drift', layout.id);
+  const keyRef = useRef(key); keyRef.current = key;
+  const layoutRef = useRef(layout); layoutRef.current = layout;
   const D = track.drift;
   const dots = React.useMemo(() => decoDots(D.deco, ARENA_R), [D.deco]);
   const g = useGameCar();
@@ -67,7 +75,7 @@ export default function Drift() {
     cancelAnimationFrame(raf.current);
     phaseRef.current = 'done'; setPhase('done');
     const s = st.current; const points = totalScore(s);
-    const r = await submitScore('drift', points);
+    const r = await submitScore(keyRef.current, points);
     setResult(r.ok ? { points, best: r.r.best, isBest: r.r.is_best, chain: Math.round(s.bestChain), hits: s.hits }
                    : { points, best: null, isBest: false, chain: Math.round(s.bestChain), hits: s.hits, error: r.error });
     setBoardKey((k) => k + 1);
@@ -75,7 +83,7 @@ export default function Drift() {
 
   const start = useCallback(() => {
     cancelAnimationFrame(raf.current);
-    st.current = newDrift(hpRef.current); trail.current = []; setResult(null);
+    st.current = newDrift(hpRef.current, layoutRef.current); trail.current = []; setResult(null);
     phaseRef.current = 'run'; setPhase('run');
     let last = performance.now(); let n = 0;
     const tick = (now: number) => {
@@ -122,7 +130,7 @@ export default function Drift() {
     <Screen scroll>
       <Title back="/jogos" sub="Jogue o carro de lado e emende as derrapadas sem bater">Drift</Title>
       <GameCarCard g={g} />
-      <Card><TrackPicker value={track.id} onChange={setTrack} /></Card>
+      <Card style={{ gap: 12 }}><LayoutPicker game="drift" value={layout.id} onChange={setLayoutId} /><TrackPicker value={track.id} onChange={setTrack} /></Card>
       <Card style={{ gap: 10 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
           <Text style={{ color: colors.text, fontFamily: fonts.display, fontSize: 30, fontWeight: '900' }}>{formatPoints(running || phase === 'done' ? totalScore(s) : 0)}</Text>
@@ -136,8 +144,9 @@ export default function Drift() {
             {dots.map((d, i) => D.deco === 'rain'
               ? <Ellipse key={i} cx={d.x} cy={d.y} rx={d.r * 1.8} ry={d.r * 0.8} fill={D.ring} opacity={0.12} />
               : <Circle key={i} cx={d.x} cy={d.y} r={d.r} fill={D.deco === 'sand' ? D.inner : D.ring} opacity={D.deco === 'sand' ? 0.18 : 0.8} />)}
-            <Circle r={CONE_R} fill={D.cone} stroke={D.coneRing} strokeWidth={0.8} />
-            <Circle r={CONE_R * 0.5} fill={D.coneCore} />
+            {layout.cones.map((c, i) => c.r > 10
+              ? <Circle key={i} cx={c.x} cy={c.y} r={c.r} fill={D.page} stroke={D.ring} strokeWidth={0.7} strokeOpacity={0.8} />
+              : <G key={i}><Circle cx={c.x} cy={c.y} r={c.r} fill={D.cone} stroke={D.coneRing} strokeWidth={0.8} /><Circle cx={c.x} cy={c.y} r={c.r * 0.5} fill={D.coneCore} /></G>)}
             <Defs>
               <RadialGradient id="smoke" cx="0.5" cy="0.5" r="0.5">
                 <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.5} />
@@ -198,7 +207,7 @@ export default function Drift() {
           <Body dim>{`Maior sequência: ${formatPoints(result.chain)} pts · ${result.hits} ${result.hits === 1 ? 'batida' : 'batidas'}`}</Body>
         </Card>
       )}
-      <GameBoard game="drift" refreshKey={boardKey} />
+      <GameBoard game={key} title={`Drift · ${layout.name}`} refreshKey={boardKey} />
     </Screen>
   );
 }
