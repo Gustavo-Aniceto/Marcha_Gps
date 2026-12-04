@@ -1,9 +1,12 @@
 // Carro ativo da pessoa pros minijogos: aparência (garagem) e potência (ficha, em cv; fica só com a pessoa).
 // Sem cv na ficha, a tela pergunta e já grava na ficha.
 import { useCallback, useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { db } from './db';
 import { useSession } from './session';
-import { HP_DEFAULT, clampHp } from './dragRace.ts';
+import { HP_DEFAULT, HP_MAX, HP_MIN, clampHp } from './dragRace.ts';
+
+const OVERRIDE_KEY = (carId: string) => `marcha.jogo.cv.${carId}`;
 
 export interface GameCar {
   id: string; name: string;
@@ -29,6 +32,20 @@ export function useGameCar() {
   }, [profile]);
   useEffect(() => { load(); }, [load]);
 
+  /** Potência ajustada só pro jogo (não mexe na ficha): serve pra testar "e se eu tivesse mais cv?". Fica no aparelho, por carro. */
+  const [override, setOverride] = useState<number | null>(null);
+  useEffect(() => {
+    if (!car) { setOverride(null); return; }
+    AsyncStorage.getItem(OVERRIDE_KEY(car.id)).then((v) => { const n = Number(v); setOverride(v && Number.isFinite(n) && n >= HP_MIN && n <= HP_MAX ? Math.round(n) : null); }).catch(() => {});
+  }, [car?.id]);
+  const setHpOverride = useCallback((n: number | null) => {
+    if (!car) return;
+    const v = n == null ? null : Math.min(HP_MAX, Math.max(HP_MIN, Math.round(n)));
+    setOverride(v);
+    if (v == null) AsyncStorage.removeItem(OVERRIDE_KEY(car.id)).catch(() => {});
+    else AsyncStorage.setItem(OVERRIDE_KEY(car.id), String(v)).catch(() => {});
+  }, [car]);
+
   /** Grava os cv na ficha (só o campo de potência) e passa a usar. */
   const saveHp = useCallback(async (hp: number): Promise<string | null> => {
     if (!profile || !car) return 'Sem carro.';
@@ -40,6 +57,7 @@ export function useGameCar() {
   }, [profile, car]);
 
   const needsHp = !!car && car.hp == null && !skipHp;
-  const hp = clampHp(car?.hp ?? HP_DEFAULT);
-  return { car, loading, hp, needsHp, skip: () => setSkipHp(true), saveHp };
+  const hp = clampHp(override ?? car?.hp ?? HP_DEFAULT);
+  const baseHp = clampHp(car?.hp ?? HP_DEFAULT);
+  return { car, loading, hp, baseHp, adjusted: override != null && override !== baseHp, needsHp, skip: () => setSkipHp(true), saveHp, setHpOverride };
 }

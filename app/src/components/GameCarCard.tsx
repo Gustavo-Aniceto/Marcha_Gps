@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Button, Card, ErrorText, Field } from './ui';
 import { CarMarker } from './CarMarker';
-import { HP_DEFAULT, HP_MAX } from '../lib/dragRace.ts';
+import { HP_DEFAULT, HP_MAX, HP_MIN } from '../lib/dragRace.ts';
 import type { useGameCar } from '../lib/useGameCar';
 import { colors, fonts } from '../theme/tokens.ts';
 
@@ -28,10 +28,29 @@ export function GameCarCard({ g }: { g: ReturnType<typeof useGameCar> }) {
         <View style={{ flex: 1 }}>
           <Text style={{ color: colors.text, fontFamily: fonts.display, fontWeight: '800', fontSize: 16 }} numberOfLines={1}>{car.name}</Text>
           <Text style={{ color: colors.textDim, fontSize: 13 }}>
-            {g.needsHp ? 'Quantos cavalos ele tem?' : car.hp != null ? `${g.hp} cv${car.hp > HP_MAX ? ` (no jogo vale até ${HP_MAX})` : ''} · da sua ficha` : `Sem cv na ficha: jogando com ${HP_DEFAULT} cv`}
+            {g.needsHp ? 'Quantos cavalos ele tem?' : g.adjusted ? `${g.hp} cv · ajustado só pro jogo (ficha: ${car.hp ?? '—'})` : car.hp != null ? `${g.hp} cv${car.hp > HP_MAX ? ` (no jogo vale até ${HP_MAX})` : ''} · da sua ficha` : `Sem cv na ficha: jogando com ${HP_DEFAULT} cv`}
           </Text>
         </View>
       </View>
+      {!g.needsHp && (
+        <View style={{ gap: 6 }}>
+          <Text style={{ color: colors.textMuted, fontSize: 12, fontWeight: '700' }}>Ajustar potência no jogo (não muda a ficha)</Text>
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            {[-50, -10, 10, 50].map((d) => (
+              <Pressable key={d} onPress={() => g.setHpOverride(g.hp + d)} accessibilityRole="button" accessibilityLabel={`${d > 0 ? 'Mais' : 'Menos'} ${Math.abs(d)} cavalos`}
+                         style={{ flex: 1, minHeight: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.panelAlt, borderWidth: 1, borderColor: colors.line }}>
+                <Text style={{ color: colors.text, fontFamily: fonts.mono, fontWeight: '800' }}>{d > 0 ? `+${d}` : d}</Text>
+              </Pressable>
+            ))}
+          </View>
+          {g.adjusted && (
+            <Pressable onPress={() => g.setHpOverride(null)} accessibilityRole="button">
+              <Text style={{ color: colors.neon, textAlign: 'center', fontWeight: '700', fontSize: 13 }}>Voltar pra potência da ficha ({g.baseHp} cv)</Text>
+            </Pressable>
+          )}
+          <Text style={{ color: colors.textMuted, fontSize: 11, lineHeight: 16 }}>Vale de {HP_MIN} a {HP_MAX} cv e muda a arrancada e o drift. Só fica no seu aparelho; o ranking mistura carros, é diversão.</Text>
+        </View>
+      )}
       {g.needsHp && (
         <>
           <Text style={{ color: colors.textMuted, fontSize: 13, lineHeight: 19 }}>
