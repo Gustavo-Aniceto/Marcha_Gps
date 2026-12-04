@@ -11,6 +11,7 @@ import { snapToRoute, type Route } from '../lib/nav.ts';
 import { glyphFor, parseReportImageId, reportImageId } from '../lib/reportGlyphs.ts';
 import { getStudio, specKey, type CarSpec } from '../lib/car3d';
 import { wheelRadius } from '../lib/car3dShape.ts';
+import { twistMove, twistStart, type Twist } from '../lib/twist.ts';
 
 const MapCtx = createContext<maplibregl.Map | null>(null);
 
@@ -73,6 +74,28 @@ export function Map({ style, mapStyle, compass, onPress, children, attributionPo
       if (ap.right != null) box.style.right = `${ap.right}px`;
     }
     if (compass) m.addControl(new maplibregl.NavigationControl({ showZoom: false }), 'top-right');
+    // girar com dois dedos: o do MapLibre exige uma torção grande e quase nunca pega junto com a pinça de zoom.
+    // Troca por um que começa com poucos graus (o zoom e a inclinação de dois dedos continuam do MapLibre).
+    m.touchZoomRotate.disableRotation();
+    const holderEl = m.getCanvasContainer();
+    const angle = (t: TouchList) => Math.atan2(t[1].clientY - t[0].clientY, t[1].clientX - t[0].clientX) * 180 / Math.PI;
+    let tw: Twist | null = null, bearing0 = 0, rotating = false;
+    const endTwist = (e: Event) => {
+      if (rotating) { rotating = false; m.fire(new maplibregl.Event('rotateend', { originalEvent: e })); }
+      tw = null;
+    };
+    const onTouchStart = (e: TouchEvent) => { if (e.touches.length === 2) tw = twistStart(angle(e.touches)); else endTwist(e); };
+    const onTouchMove = (e: TouchEvent) => {
+      if (!tw || e.touches.length !== 2) return;
+      const d = twistMove(tw, angle(e.touches));
+      if (d == null) return;
+      if (!rotating) { rotating = true; bearing0 = m.getBearing(); m.fire(new maplibregl.Event('rotatestart', { originalEvent: e })); }
+      m.setBearing(bearing0 - d);
+    };
+    holderEl.addEventListener('touchstart', onTouchStart, { passive: true });
+    holderEl.addEventListener('touchmove', onTouchMove, { passive: true });
+    holderEl.addEventListener('touchend', endTwist, { passive: true });
+    holderEl.addEventListener('touchcancel', endTwist, { passive: true });
     m.on('click', (e) => {
       // clique em cima de um carrinho não fecha o card
       if ((e.originalEvent.target as HTMLElement | null)?.closest('.maplibregl-marker')) return;

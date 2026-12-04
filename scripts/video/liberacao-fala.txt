@@ -1,0 +1,9 @@
+Narração do vídeo "acesso antecipado libera hoje às 18h" (17 s). Falar em ritmo animado, uma linha por cena.
+
+0:00  O acesso antecipado do Marcha GPS está chegando.
+0:03,4  Libera hoje, por volta das 18 horas.
+0:07,8  Entra, monta o seu carro, traça rotas e usa bastante.
+0:12,4 E compartilha com a rapaziada! Marca o @marcha_gps.
+
+Pra juntar a voz (voz.mp3/wav) no vídeo sem refazer a imagem:
+ffmpeg -i marcha-liberacao-18h.mp4 -i voz.mp3 -map 0:v -map 1:a -c:v copy -c:a aac -b:a 128k -shortest marcha-liberacao-18h-voz.mp4
