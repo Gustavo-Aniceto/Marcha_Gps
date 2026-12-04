@@ -2,7 +2,7 @@
 // Tudo é SVG (funciona no navegador e no app). O carro é o mesmo desenho do mapa, "deitado" no chão por uma matriz.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
-import Svg, { Defs, Ellipse, G, Line, Path, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, Ellipse, G, Line, LinearGradient, Path, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { carParts, type Part } from '../lib/carDrawing.ts';
 import { shade } from '../lib/carBodies.ts';
 import {
@@ -28,7 +28,9 @@ function Box({ bx, by, w, d, h, z0 = 0, c }: { bx: number; by: number; w: number
     <G>
       <Polygon points={pts([P(bx, by + d, z0), P(bx + w, by + d, z0), P(bx + w, by + d, t), P(bx, by + d, t)])} fill={c.left} />
       <Polygon points={pts([P(bx + w, by, z0), P(bx + w, by + d, z0), P(bx + w, by + d, t), P(bx + w, by, t)])} fill={c.right} />
-      <Polygon points={pts([P(bx, by, t), P(bx + w, by, t), P(bx + w, by + d, t), P(bx, by + d, t)])} fill={c.top} />
+      <Polygon points={pts([P(bx, by, t), P(bx + w, by, t), P(bx + w, by + d, t), P(bx, by + d, t)])} fill={c.top}
+               stroke="rgba(255,255,255,0.22)" strokeWidth={0.5} strokeLinejoin="round" />
+      {h > 6 && <Line x1={f1(P(bx + w, by + d, z0).x)} y1={f1(P(bx + w, by + d, z0).y)} x2={f1(P(bx + w, by + d, t).x)} y2={f1(P(bx + w, by + d, t).y)} stroke="rgba(255,255,255,0.16)" strokeWidth={0.6} />}
     </G>
   );
 }
@@ -113,7 +115,7 @@ function Thing({ it }: { it: GarageItem }) {
     case 'neon': {
       const c = project(x + 0.5, y + 0.5, 0);
       return (<G>
-        <Ellipse cx={f1(c.x)} cy={f1(c.y)} rx={26} ry={13} fill="#C6FF3D" opacity={0.16} />
+        <Ellipse cx={f1(c.x)} cy={f1(c.y)} rx={40} ry={20} fill="url(#ng-C6FF3D)" />
         <Box bx={x + 0.46} by={y + 0.1} w={0.08} d={0.8} h={40} z0={0} c={DARK} />
         <Box bx={x + 0.5} by={y + 0.2} w={0.03} d={0.6} h={30} z0={6} c={{ top: '#C6FF3D', left: '#C6FF3D', right: '#9BD92B' }} />
       </G>);
@@ -139,26 +141,44 @@ function CarOnBoard({ it, car, onLift }: { it: GarageItem; car: BoardCar; onLift
   const parts = useMemo(() => carParts({ body: car.body_type, color: car.color, tint: car.tint, spoiler: car.spoiler }), [car]);
   const lift = onLift ? 16 : 0;
   const body = parts[5] && parts[5].t === 'rect' ? parts[5] : null;
-  const sideColor = shade(car.color, -0.45);
   const m = (z: number) => carMatrix(it, lift + z).join(' ');
   const glow = car.neon ? NEON[car.neon] : null;
   const mid = project(it.x + 1, it.y + 1, 0);
+  const gid = `cg${it.id}`;
+  // faróis (frente) e lanternas (trás) acendem no chão: um feixe de luz suave
+  const fx = it.rot === 0 ? 1 : 0, fy = it.rot === 0 ? 0 : 1;
+  const beam = (d: number, w: number, color: string, op: number) => {
+    const px = -fy, py = fx;
+    const l1 = project(it.x + 1 + fx * d + px * w, it.y + 1 + fy * d + py * w, 0), r1 = project(it.x + 1 + fx * d - px * w, it.y + 1 + fy * d - py * w, 0);
+    const l2 = project(it.x + 1 + fx * (d + 1.1 * Math.sign(d)) + px * w * 2, it.y + 1 + fy * (d + 1.1 * Math.sign(d)) + py * w * 2, 0);
+    const r2 = project(it.x + 1 + fx * (d + 1.1 * Math.sign(d)) - px * w * 2, it.y + 1 + fy * (d + 1.1 * Math.sign(d)) - py * w * 2, 0);
+    return <Polygon points={pts([l1, l2, r2, r1])} fill={color} opacity={op} />;
+  };
   return (
     <G>
+      <Defs>
+        <LinearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor={shade(car.color, 0.28)} />
+          <Stop offset="0.5" stopColor={car.color} />
+          <Stop offset="1" stopColor={shade(car.color, -0.3)} />
+        </LinearGradient>
+      </Defs>
       {/* sombra no chão (fica no chão mesmo com o carro no elevador) */}
       <Ellipse cx={f1(mid.x)} cy={f1(mid.y + 2)} rx={74} ry={34} fill="#000" opacity={onLift ? 0.4 : 0.28} />
-      {glow && <Ellipse cx={f1(mid.x)} cy={f1(mid.y)} rx={82} ry={38} fill={glow} opacity={0.28} />}
+      {glow && <Ellipse cx={f1(mid.x)} cy={f1(mid.y)} rx={90} ry={42} fill={`url(#ng-${glow.slice(1)})`} />}
+      {beam(1.0, 0.16, '#FFF3C4', 0.16)}
+      {beam(-1.0, 0.18, '#FF3B3B', 0.1)}
       <G transform={`matrix(${m(0)})`}>
         {parts.slice(1, 5).map((p, i) => p.t === 'rect' ? <Rect key={i} x={p.x} y={p.y} width={p.w} height={p.h} rx={p.rx} fill={p.fill} /> : null)}
       </G>
-      {/* "paredes" do carro: a carroceria repetida, subindo, dá volume */}
+      {/* "paredes" do carro: a carroceria repetida, subindo, dá volume (mais escura embaixo, mais clara em cima) */}
       {body && body.t === 'rect' && [1, 2, 3, 4, 5, 6, 7].map((z) => (
         <G key={z} transform={`matrix(${m(z)})`}>
-          <Rect x={body.x} y={body.y} width={body.w} height={body.h} rx={body.rx} fill={sideColor} />
+          <Rect x={body.x} y={body.y} width={body.w} height={body.h} rx={body.rx} fill={shade(car.color, -0.6 + z * 0.05)} />
         </G>
       ))}
       <G transform={`matrix(${m(8)})`}>
-        {parts.slice(5).map((p, i) => <PartEl key={i} p={p} />)}
+        {parts.slice(5).map((p, i) => <PartEl key={i} p={i === 0 && p.t === 'rect' ? { ...p, fill: `url(#${gid})` } : p} />)}
       </G>
     </G>
   );
@@ -270,21 +290,51 @@ export function GarageBoard({
     <View onLayout={(e: LayoutChangeEvent) => setW(Math.max(200, Math.round(e.nativeEvent.layout.width)))} style={{ width: '100%' }}>
       <Svg width={w} height={Math.round((w * VIEW.h) / VIEW.w)} viewBox={`0 0 ${VIEW.w} ${VIEW.h}`} accessibilityLabel={label ?? 'Garagem em 3D'}>
         <Defs>
+          <LinearGradient id="gbwallL" x1="0" y1="1" x2="0" y2="0">
+            <Stop offset="0" stopColor="#171A20" /><Stop offset="1" stopColor="#262B34" />
+          </LinearGradient>
+          <LinearGradient id="gbwallR" x1="0" y1="1" x2="0" y2="0">
+            <Stop offset="0" stopColor="#1E222A" /><Stop offset="1" stopColor="#30353F" />
+          </LinearGradient>
+          <LinearGradient id="gbsheen" x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.09} /><Stop offset="0.45" stopColor="#FFFFFF" stopOpacity={0} />
+            <Stop offset="1" stopColor="#000000" stopOpacity={0.18} />
+          </LinearGradient>
+          {Object.values(NEON).concat('#C6FF3D').filter((v, i, a) => a.indexOf(v) === i).map((c) => (
+            <RadialGradient key={c} id={`ng-${c.slice(1)}`} cx="50%" cy="50%" r="50%">
+              <Stop offset="0" stopColor={c} stopOpacity={0.5} /><Stop offset="0.6" stopColor={c} stopOpacity={0.16} /><Stop offset="1" stopColor={c} stopOpacity={0} />
+            </RadialGradient>
+          ))}
           <RadialGradient id="gbglow" cx="50%" cy="60%" r="60%">
             <Stop offset="0" stopColor="#C6FF3D" stopOpacity={0.12} />
             <Stop offset="1" stopColor="#C6FF3D" stopOpacity={0} />
           </RadialGradient>
         </Defs>
         <Rect x={0} y={0} width={VIEW.w} height={VIEW.h} fill="url(#gbglow)" />
-        {/* paredes de trás */}
-        <Polygon points={pts([P(0, 0, 0), P(0, BOARD, 0), P(0, BOARD, H), P(0, 0, H)])} fill="#1D2027" />
-        <Polygon points={pts([P(0, 0, 0), P(BOARD, 0, 0), P(BOARD, 0, H), P(0, 0, H)])} fill="#262A33" />
+        {/* paredes de trás: degradê (mais claro em cima), faixa escura embaixo e juntas de painel a cada casa */}
+        <Polygon points={pts([P(0, 0, 0), P(0, BOARD, 0), P(0, BOARD, H), P(0, 0, H)])} fill="url(#gbwallL)" />
+        <Polygon points={pts([P(0, 0, 0), P(BOARD, 0, 0), P(BOARD, 0, H), P(0, 0, H)])} fill="url(#gbwallR)" />
+        <Polygon points={pts([P(0, 0, 0), P(0, BOARD, 0), P(0, BOARD, 9), P(0, 0, 9)])} fill="rgba(0,0,0,0.28)" />
+        <Polygon points={pts([P(0, 0, 0), P(BOARD, 0, 0), P(BOARD, 0, 9), P(0, 0, 9)])} fill="rgba(0,0,0,0.28)" />
+        {Array.from({ length: BOARD + 1 }, (_, i) => (
+          <G key={`j${i}`}>
+            <Line x1={f1(P(0, i, 0).x)} y1={f1(P(0, i, 0).y)} x2={f1(P(0, i, H).x)} y2={f1(P(0, i, H).y)} stroke="rgba(255,255,255,0.05)" strokeWidth={0.7} />
+            <Line x1={f1(P(i, 0, 0).x)} y1={f1(P(i, 0, 0).y)} x2={f1(P(i, 0, H).x)} y2={f1(P(i, 0, H).y)} stroke="rgba(255,255,255,0.05)" strokeWidth={0.7} />
+          </G>
+        ))}
         <Polygon points={pts([P(0, 0, H), P(0, BOARD, H), P(0, BOARD, H + 3), P(0, 0, H + 3)])} fill="#C6FF3D" opacity={0.7} />
         <Polygon points={pts([P(0, 0, H), P(BOARD, 0, H), P(BOARD, 0, H + 3), P(0, 0, H + 3)])} fill="#C6FF3D" opacity={0.7} />
         {/* espessura do piso */}
         <Polygon points={pts([P(0, BOARD, 0), P(BOARD, BOARD, 0), P(BOARD, BOARD, -T), P(0, BOARD, -T)])} fill="#14161B" />
         <Polygon points={pts([P(BOARD, 0, 0), P(BOARD, BOARD, 0), P(BOARD, BOARD, -T), P(BOARD, 0, -T)])} fill="#0D0F13" />
         {tiles}
+        {/* brilho do piso encerado: claro no fundo, escuro na frente */}
+        <Polygon points={pts([P(0, 0, 0), P(BOARD, 0, 0), P(BOARD, BOARD, 0), P(0, BOARD, 0)])} fill="url(#gbsheen)" pointerEvents="none" />
+        {/* faixa de segurança amarela em volta de cada elevador */}
+        {items.filter((i) => i.kind === 'lift').map((l) => (
+          <Polygon key={`sf${l.id}`} pointerEvents="none" points={pts([P(l.x - 0.08, l.y - 0.08, 0), P(l.x + 2.08, l.y - 0.08, 0), P(l.x + 2.08, l.y + 2.08, 0), P(l.x - 0.08, l.y + 2.08, 0)])}
+                   fill="none" stroke="#F2B705" strokeWidth={1.4} strokeDasharray="6 4" opacity={0.75} />
+        ))}
         {sel && cellsOf(sel).map(([x, y]) => (
           <Polygon key={`s${x},${y}`} points={tilePoints(x, y)} fill="rgba(198,255,61,0.22)" stroke={colors.neon} strokeWidth={1.6} />
         ))}
@@ -293,10 +343,13 @@ export function GarageBoard({
           const it = l.it as GarageItem;
           if (l.front) return <G key={`${it.id}f`}><Lift it={it} front /></G>;
           const car = it.kind === 'car' && it.car_id ? cars[it.car_id] : null;
+          const small = it.kind !== 'car' && it.kind !== 'lift';
+          const sc = project(it.x + 0.5, it.y + 0.5, 0);
           const body = it.kind === 'car' ? (car ? <CarOnBoard it={it} car={car} onLift={onLift(it)} /> : null)
                      : it.kind === 'lift' ? <Lift it={it} /> : <Thing it={it} />;
           return (
             <G key={it.id} onPress={onTapItem ? () => onTapItem(it) : undefined}>
+              {small && it.kind !== 'neon' && <Ellipse cx={f1(sc.x + 3)} cy={f1(sc.y + 3)} rx={it.kind === 'flag' ? 9 : 24} ry={it.kind === 'flag' ? 4.5 : 11} fill="#000" opacity={0.3} />}
               {body}
             </G>
           );
