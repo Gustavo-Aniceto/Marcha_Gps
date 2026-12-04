@@ -1,9 +1,11 @@
 // Equipes, organizada em abas: Minha equipe | Descobrir | Eventos (| Adm, só pro Adm Master).
 // Minha equipe: cartão da equipe, atalhos (página, evento, comboio, check-in, convidar, ranks) e seções que abrem e
 // fecham: comboios, membros, convites e tema. O que pede ação agora começa aberto.
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { FOUNDER_TUTORIAL_KEY } from '../../src/lib/tutorial.ts';
 import { Body, Button, Card, ErrorText, Field, Label, Mono, Pills, Screen, Title } from '../../src/components/ui';
 import { db } from '../../src/lib/db';
 import { useSession } from '../../src/lib/session';
@@ -129,6 +131,19 @@ export default function Equipes() {
   const isFounder = current?.status === 'verified' && current.role === 'founder';
   const isVerified = current?.status === 'verified';
   const verifiedAnywhere = mine.some((m) => m.status === 'verified');
+  const founderAnywhere = mine.some((m) => m.status === 'verified' && m.role === 'founder');
+  const openFounderGuide = () => router.push({ pathname: '/tutorial', params: { guia: 'fundador' } } as never);
+  // fundador: o guia de convites abre sozinho uma vez (depois fica no atalho "Como convidar")
+  useEffect(() => {
+    if (!founderAnywhere) return;
+    let alive = true;
+    AsyncStorage.getItem(FOUNDER_TUTORIAL_KEY).then(async (v) => {
+      if (!alive || v) return;
+      await AsyncStorage.setItem(FOUNDER_TUTORIAL_KEY, '1');   // abre uma vez só, mesmo se fechar no meio
+      openFounderGuide();
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, [founderAnywhere]);
   const accent = current ? readableAccent(current.crews.color) : colors.neon;
   const myOpenRequest = requests.find((r) => r.requester_id === profile?.id && (r.status === 'pending' || r.status === 'more_info'));
   const crewRequests = joinRequests.filter((r) => !current || r.crew_id === current.crews.id);
@@ -251,6 +266,7 @@ export default function Equipes() {
                                          onPress={() => router.push({ pathname: '/escanear', params: { crew: current.crews.id } })} />}
             {current && isAdmin && <Tile icon="chart" label="Números da equipe" accent={accent} onPress={() => router.push('/numeros-equipe' as never)} />}
             {verifiedAnywhere && <Tile icon="ticket" label="Convidar pro app" accent={accent} onPress={newInvite} />}
+            {founderAnywhere && <Tile icon="help" label="Como convidar" accent={accent} onPress={openFounderGuide} />}
             <Tile icon="trophy" label="Ranks" accent={accent} onPress={() => router.push('/ranks')} />
           </View>
         )}
@@ -307,7 +323,12 @@ export default function Equipes() {
                    right={unlimited ? <Mono color={colors.neon}>ILIMITADO</Mono> : <Mono color={colors.textDim}>{`${profile?.invites_left ?? 0} RESTANDO`}</Mono>}>
             <Body dim>O convite só dá acesso ao app (vale 7 dias, uma pessoa). Lá dentro a pessoa pede pra entrar na equipe e o fundador aprova. Você responde por quem convidar.</Body>
             <Button title="Gerar convite" color={current?.crews.color} onPress={newInvite} />
-            {unlimited && !profile?.is_master && <Body dim>Como fundador, você gera quantos convites quiser.</Body>}
+            {unlimited && !profile?.is_master && (
+              <Text style={{ color: colors.textDim, fontSize: 15, lineHeight: 22 }}>
+                Como fundador, você gera quantos convites quiser. Toque no QR na frente do código pra mostrar.{' '}
+                <Text style={{ color: accent, fontWeight: '700' }} accessibilityRole="link" onPress={openFounderGuide}>Ver o passo a passo ›</Text>
+              </Text>
+            )}
             {openInvites.filter((i) => i.code !== invite).slice(0, unlimited ? 30 : 5).map((i) => (
               <InviteCodeRow key={i.code} code={i.code} accent={accent}
                              right={<Text style={{ color: colors.textMuted, fontSize: 12 }}>até {new Date(i.expires_at).toLocaleDateString('pt-BR')}</Text>} />

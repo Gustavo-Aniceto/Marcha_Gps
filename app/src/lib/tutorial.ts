@@ -80,6 +80,52 @@ export const TUTORIAL: TutorialStep[] = [
   },
 ];
 
+/** Tutorial do fundador: como convidar a galera sozinho (convites sem limite + QR).
+ *  Abre sozinho uma vez na aba Equipes pra quem é fundador e fica no atalho "Como convidar". */
+export const FOUNDER_TUTORIAL_KEY = 'marcha.tutorial.fundador.v1';
+
+const QR_ICON = 'M4 4h6v6H4Z M14 4h6v6h-6Z M4 14h6v6H4Z M14 14h2.5v2.5 M17 20h3v-3';
+
+export const FOUNDER_TUTORIAL: TutorialStep[] = [
+  {
+    id: 'f-ilimitado', tone: 'neon', where: 'Pra fundadores · 1 minuto',
+    title: 'Convites sem limite',
+    text: 'Como fundador, você gera quantos convites quiser pra galera da sua equipe. Cada convite vale pra uma pessoa, por 7 dias, e só dá acesso ao app.',
+    icon: 'M4 8a2 2 0 0 0 0 4 2 2 0 0 1 0 4v2h16v-2a2 2 0 0 1 0-4 2 2 0 0 1 0-4V6H4v2Z M14 6v12',
+  },
+  {
+    id: 'f-gerar', tone: 'neon', where: 'Aba Equipes · Convites pro app',
+    title: 'Gere o convite',
+    text: 'Leva 3 toques:',
+    list: ['Abra a aba Equipes.', 'Toque em “Convites pro app” pra abrir a lista.', 'Toque em “Gerar convite”. O código novo aparece na hora.'],
+    icon: 'M12 5v14 M5 12h14',
+  },
+  {
+    id: 'f-qr', tone: 'route', where: 'Na frente de cada código',
+    title: 'Mostre o QR',
+    text: 'Toque no botãozinho de QR na frente do código. A pessoa aponta a câmera do celular dela e o Marcha GPS abre com o convite já preenchido. Ela só escolhe como entrar e o nome.',
+    icon: QR_ICON,
+  },
+  {
+    id: 'f-enviar', tone: 'route', where: 'Embaixo do QR',
+    title: 'Ou mande pelo WhatsApp',
+    text: 'Longe da pessoa? Embaixo do QR toque em “Enviar” (ou “Copiar link”). No WhatsApp aparece a prévia do convite e o toque já abre o app com o código.',
+    icon: 'M5 18.5V6.5h14v10H9l-4 2Z',
+  },
+  {
+    id: 'f-evento', tone: 'report', where: 'Equipes · Modo evento (convites)',
+    title: 'No encontro: Modo evento',
+    text: 'Muita gente de uma vez? Abra “Modo evento (convites)” e deixe o celular com o QR grande. Cada um escaneia, entra, e o próximo QR aparece sozinho. Quem entra pelo evento já fica com presença confirmada.',
+    icon: 'M4 5.5h16V20H4Z M4 10h16 M8.5 3.5v4 M15.5 3.5v4',
+  },
+  {
+    id: 'f-padrinho', tone: 'warn', where: 'Importante',
+    title: 'Você é o padrinho',
+    text: 'Quem entra pelo seu convite fica com você de padrinho: convide só quem você conhece. Pra proteger a equipe, são até 200 convites por dia. Dá pra rever este guia em Equipes › “Como convidar”.',
+    icon: 'M12 3.5l7 2.5v5.5c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-2.5Z M9 12l2 2 4-4',
+  },
+];
+
 /** Primeira tela do tutorial quando o app ainda não está instalado no celular. */
 export function installStep(g: { title: string; text: string; steps: string[] }): TutorialStep {
   return {

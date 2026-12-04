@@ -1,17 +1,24 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { nextStep, TUTORIAL } from '../tutorial.ts';
+import { FOUNDER_TUTORIAL, nextStep, TUTORIAL } from '../tutorial.ts';
 import { GLYPHS, glyphFor, parseReportImageId, reportImageId } from '../reportGlyphs.ts';
 import { REPORT_KINDS } from '../reports.ts';
 
 test('tutorial: passos com id único e texto que cabe em tela pequena', () => {
   assert.ok(TUTORIAL.length >= 5);
   assert.equal(new Set(TUTORIAL.map((s) => s.id)).size, TUTORIAL.length);
-  for (const s of TUTORIAL) {
+  for (const s of [...TUTORIAL, ...FOUNDER_TUTORIAL]) {
     assert.ok(s.title.length > 0 && s.title.length <= 32, s.id);
     assert.ok(s.text.length > 0 && s.text.length <= 260, `${s.id}: ${s.text.length}`);
     assert.ok(s.where.length > 0 && s.icon.startsWith('M'), s.id);
   }
+});
+
+test('tutorial do fundador: ids únicos, sem repetir os do tutorial geral', () => {
+  assert.ok(FOUNDER_TUTORIAL.length >= 4);
+  const ids = [...TUTORIAL, ...FOUNDER_TUTORIAL].map((s) => s.id);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.ok(FOUNDER_TUTORIAL.some((s) => /QR/.test(s.text)), 'explica o botão de QR');
 });
 
 test('tutorial: anda até o fim', () => {
