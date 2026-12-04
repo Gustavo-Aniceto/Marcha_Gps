@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { TRACKS, trackById, decoDots } from '../gameTracks.ts';
 import { SHIFT_LOCK_S, shiftQuality, HP_DEFAULT, HP_MAX, HP_MIN, clampHp, DRAG_MAX_MS, DRAG_MIN_MS, GREEN_ZONE, TRACK_M, formatEt, ghostDistance, inGreen, newRace, raceTimeMs, reactionVerdict, shiftUp, step } from '../dragRace.ts';
 import { DRIFT_MAX_POINTS, RUN_SECONDS, newDrift, step as dstep, totalScore, verdict, ARENA_R, CONE_R, type DriftInput } from '../driftPhysics.ts';
 
@@ -114,4 +115,14 @@ test('arrancada: qualidade da troca e giro caindo com a embreagem pisada', () =>
   assert.ok(s.rpm < r0, 'o giro cai durante a troca');
   assert.ok(s.rpm >= 24 / 41 - 0.05, 'e para perto do giro da nova marcha');
   assert.ok(raceTimeMs(0.9, 200, 400) < raceTimeMs(0.65, 200, 400), 'trocar cedo demais custa tempo');
+});
+
+test('pistas: 5 opções, ids únicos, padrão e pontos decorativos fixos', () => {
+  assert.equal(TRACKS.length, 5);
+  assert.equal(new Set(TRACKS.map((t) => t.id)).size, 5);
+  assert.equal(trackById('nao-existe').id, 'autodromo');
+  assert.equal(trackById('chuva').name, 'Chuva');
+  assert.deepEqual(decoDots('sand', 40), decoDots('sand', 40));
+  assert.equal(decoDots('none', 40).length, 0);
+  for (const d of decoDots('sand', 40)) assert.ok(Math.hypot(d.x, d.y) <= 40);
 });

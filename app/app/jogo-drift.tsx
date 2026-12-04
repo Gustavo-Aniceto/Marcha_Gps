@@ -2,13 +2,16 @@
 // Pontua pelo ângulo e pela sequência sem bater. Nada vem do GPS.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
-import Svg, { Circle, Defs, G, Polyline, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, Ellipse, G, Polyline, RadialGradient, Stop } from 'react-native-svg';
 import { Body, Card, ErrorText, Screen, Title } from '../src/components/ui';
 import { PartEl } from '../src/components/CarMarker';
 import { GameBoard } from '../src/components/GameBoard';
 import { GameCarCard } from '../src/components/GameCarCard';
 import { useGameCar } from '../src/lib/useGameCar';
 import { useNoSelect } from '../src/lib/useNoSelect';
+import { useTrack } from '../src/lib/useTrack';
+import { decoDots } from '../src/lib/gameTracks.ts';
+import { TrackPicker } from '../src/components/TrackPicker';
 import { carParts } from '../src/lib/carDrawing.ts';
 import { ARENA_R, CONE_R, RUN_SECONDS, formatPoints, newDrift, step, totalScore, verdict, type DriftInput, type DriftState } from '../src/lib/driftPhysics.ts';
 import { submitScore } from '../src/lib/minijogos';
@@ -37,6 +40,9 @@ function Hold({ label, onChange, flex = 1, big }: { label: string; onChange: (on
 
 export default function Drift() {
   useNoSelect();
+  const { track, setTrack } = useTrack();
+  const D = track.drift;
+  const dots = React.useMemo(() => decoDots(D.deco, ARENA_R), [D.deco]);
   const g = useGameCar();
   const look = g.car;
   const hpRef = useRef(400);
@@ -116,18 +122,22 @@ export default function Drift() {
     <Screen scroll>
       <Title back="/jogos" sub="Jogue o carro de lado e emende as derrapadas sem bater">Drift</Title>
       <GameCarCard g={g} />
+      <Card><TrackPicker value={track.id} onChange={setTrack} /></Card>
       <Card style={{ gap: 10 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
           <Text style={{ color: colors.text, fontFamily: fonts.display, fontSize: 30, fontWeight: '900' }}>{formatPoints(running || phase === 'done' ? totalScore(s) : 0)}</Text>
           <Text style={{ color: s.mult > 1 ? colors.neon : colors.textMuted, fontFamily: fonts.mono, fontWeight: '800', fontSize: 18 }}>{running && s.pending > 0 ? `×${s.mult}` : ''}</Text>
           <Text style={{ color: colors.textDim, fontFamily: fonts.mono, fontWeight: '800', fontSize: 18 }}>{running ? `${left}s` : `${RUN_SECONDS}s`}</Text>
         </View>
-        <View style={{ aspectRatio: 1, borderRadius: 20, overflow: 'hidden', backgroundColor: '#15171C', borderWidth: 1, borderColor: s.hitFlash > 0 ? '#FF4D4D' : colors.line }}>
+        <View style={{ aspectRatio: 1, borderRadius: 20, overflow: 'hidden', backgroundColor: D.page, borderWidth: 1, borderColor: s.hitFlash > 0 ? '#FF4D4D' : colors.line }}>
           <Svg width="100%" height="100%" viewBox={`${-VB} ${-VB} ${VB * 2} ${VB * 2}`}>
-            <Circle r={ARENA_R} fill="#1D2027" stroke="#C6FF3D" strokeWidth={0.7} strokeOpacity={0.7} />
-            <Circle r={ARENA_R * 0.66} fill="none" stroke="#FFFFFF" strokeOpacity={0.06} strokeWidth={0.4} strokeDasharray="2 3" />
-            <Circle r={CONE_R} fill="#FF7A1A" stroke="#FFD2A8" strokeWidth={0.8} />
-            <Circle r={CONE_R * 0.5} fill="#FFB36B" />
+            <Circle r={ARENA_R} fill={D.ground} stroke={D.ring} strokeWidth={0.7} strokeOpacity={0.8} />
+            <Circle r={ARENA_R * 0.66} fill="none" stroke={D.inner} strokeOpacity={0.1} strokeWidth={0.4} strokeDasharray="2 3" />
+            {dots.map((d, i) => D.deco === 'rain'
+              ? <Ellipse key={i} cx={d.x} cy={d.y} rx={d.r * 1.8} ry={d.r * 0.8} fill={D.ring} opacity={0.12} />
+              : <Circle key={i} cx={d.x} cy={d.y} r={d.r} fill={D.deco === 'sand' ? D.inner : D.ring} opacity={D.deco === 'sand' ? 0.18 : 0.8} />)}
+            <Circle r={CONE_R} fill={D.cone} stroke={D.coneRing} strokeWidth={0.8} />
+            <Circle r={CONE_R * 0.5} fill={D.coneCore} />
             <Defs>
               <RadialGradient id="smoke" cx="0.5" cy="0.5" r="0.5">
                 <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.5} />
@@ -136,7 +146,7 @@ export default function Drift() {
             </Defs>
             {trail.current.length > 1 && [0, 1].map((k) => (
               <Polyline key={k} points={trail.current.map((p) => `${p[k * 2].toFixed(1)},${p[k * 2 + 1].toFixed(1)}`).join(' ')}
-                        fill="none" stroke="#0A0B0E" strokeOpacity={0.75} strokeWidth={0.9} strokeLinejoin="round" />
+                        fill="none" stroke={D.skid} strokeOpacity={0.75} strokeWidth={0.9} strokeLinejoin="round" />
             ))}
             {s.drifting && trail.current.slice(-8).map((p, i, a) => (
               <Circle key={i} cx={(p[0] + p[2]) / 2} cy={(p[1] + p[3]) / 2} r={1.6 + (a.length - i) * 0.55} fill="url(#smoke)" opacity={0.25 + 0.75 * (i / a.length)} />

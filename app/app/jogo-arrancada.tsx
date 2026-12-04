@@ -9,6 +9,8 @@ import { Tacho } from '../src/components/Tacho';
 import { GameCarCard } from '../src/components/GameCarCard';
 import { useGameCar } from '../src/lib/useGameCar';
 import { useNoSelect } from '../src/lib/useNoSelect';
+import { useTrack } from '../src/lib/useTrack';
+import { TrackPicker } from '../src/components/TrackPicker';
 import {
   GEAR_COUNT, GREEN_ZONE, SHIFT_LABEL, TRACK_M, ghostDistance, newRace, reactionVerdict, shiftUp, step, formatEt, inGreen, type RaceState,
 } from '../src/lib/dragRace.ts';
@@ -25,6 +27,8 @@ const CAR = 56;
 
 export default function Arrancada() {
   useNoSelect();
+  const { track, setTrack } = useTrack();
+  const T = track.drag;
   const g = useGameCar();
   const look = g.car;
   const hpRef = useRef(400);
@@ -151,7 +155,7 @@ export default function Arrancada() {
       {blocked && <GameCarCard g={g} />}
       <Card style={{ gap: 10 }}>
         {/* árvore de largada */}
-        <View style={{ alignSelf: 'center', flexDirection: 'row', gap: 12, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 18, backgroundColor: '#0C0D10', borderWidth: 1, borderColor: '#2B303A' }} accessibilityLabel="Sinal de largada">
+        <View style={{ alignSelf: 'center', flexDirection: 'row', gap: 12, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 18, backgroundColor: T.panel, borderWidth: 1, borderColor: '#2B303A' }} accessibilityLabel="Sinal de largada">
           {bulbs.map((b, i) => (
             <View key={i} style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: b.on ? `${b.c}33` : 'transparent' }}>
               <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: b.on ? b.c : phase === 'foul' && i === 3 ? '#FF4D4D' : '#23262E', borderWidth: 1, borderColor: b.on ? '#FFFFFF55' : '#343843' }} />
@@ -160,7 +164,9 @@ export default function Arrancada() {
         </View>
 
         {/* pista */}
-        <View style={{ flexDirection: 'row', height: h, borderRadius: 18, overflow: 'hidden', backgroundColor: '#17191F', borderWidth: 1, borderColor: '#2B303A' }}>
+        <View style={{ flexDirection: 'row', height: h, borderRadius: 18, overflow: 'hidden', backgroundColor: T.bg, borderWidth: 1, borderColor: '#2B303A' }}>
+          <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, backgroundColor: T.edge, opacity: 0.85 }} />
+          <View pointerEvents="none" style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: 4, backgroundColor: T.edge, opacity: 0.85 }} />
           {/* marcas de distância */}
           {[100, 200, 300].map((m) => (
             <View key={m} pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: markY(m), height: 1, backgroundColor: '#FFFFFF', opacity: 0.07 }}>
@@ -168,13 +174,13 @@ export default function Arrancada() {
             </View>
           ))}
           {[0, 1].map((lane) => (
-            <View key={lane} style={{ flex: 1, borderRightWidth: lane === 0 ? 2 : 0, borderStyle: 'dashed', borderColor: '#FFFFFF33' }}>
+            <View key={lane} style={{ flex: 1, borderRightWidth: lane === 0 ? 2 : 0, borderStyle: 'dashed', borderColor: T.lane }}>
               {/* linha de chegada quadriculada */}
               <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 12, flexDirection: 'row', flexWrap: 'wrap', overflow: 'hidden' }} pointerEvents="none">
-                {Array.from({ length: 24 }, (_, i) => <View key={i} style={{ width: '12.5%', height: 6, backgroundColor: (i + Math.floor(i / 8)) % 2 === 0 ? '#F2F2F2' : '#14161A' }} />)}
+                {Array.from({ length: 24 }, (_, i) => <View key={i} style={{ width: '12.5%', height: 6, backgroundColor: (i + Math.floor(i / 8)) % 2 === 0 ? '#F2F2F2' : T.finishDark }} />)}
               </View>
               {/* largada */}
-              <View style={{ position: 'absolute', bottom: 8, left: 14, right: 14, height: 2, backgroundColor: '#FFFFFF', opacity: 0.35 }} pointerEvents="none" />
+              <View style={{ position: 'absolute', bottom: 8, left: 14, right: 14, height: 2, backgroundColor: T.mark, opacity: 0.45 }} pointerEvents="none" />
               <View style={{ position: 'absolute', left: 0, right: 0, top: lane === 0 ? myTop : rvTop, alignItems: 'center', opacity: lane === 0 ? 1 : (rival ? 0.7 : 0) }}>
                 {lane === 0
                   ? <CarMarker color={look?.color ?? '#B9C0CB'} body={look?.body_type} tint={look?.tint} spoiler={look?.spoiler} size={CAR} heading={0} />
@@ -207,6 +213,7 @@ export default function Arrancada() {
         </Text>
       </Card>
 
+      <Card><TrackPicker value={track.id} onChange={setTrack} /></Card>
       {!blocked && <GameCarCard g={g} />}
       {phase === 'foul' && <Card accent="#FF4D4D"><Body>Queimou a largada! Espere o sinal verde acender antes de tocar.</Body></Card>}
       {phase === 'done' && result && (
