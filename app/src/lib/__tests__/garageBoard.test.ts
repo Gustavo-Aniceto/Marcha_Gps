@@ -68,7 +68,7 @@ test('matriz do carro: frente, traseira e lado caem nas casas certas (rot 0 e 1)
   near(apply(m1, 0, 32), project(4, 5 - d));
   near(apply(m1, 32, 0), project(4 - d, 5));    // lado direito → -x
   near(apply(carMatrix({ x: 3, y: 4, rot: 0 }, 12), 0, 0), { ...project(4, 5), y: project(4, 5).y - 12 }); // subiu no elevador
-  assert.ok(2 * 21 * CAR_SCALE < 2, 'a maior picape cabe na área de 2 casas');
+  assert.ok(2 * 21 * CAR_SCALE < 2.5, 'a maior picape não passa muito das 2 casas');
 });
 
 test('ordem de desenho: de trás pra frente, elevador antes do carro', () => {

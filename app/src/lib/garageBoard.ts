@@ -134,8 +134,8 @@ export function project(bx: number, by: number, z = 0, g: Geom = GEOM): { x: num
   return { x: g.ox + (bx - by) * g.hw, y: g.oy + (bx + by) * g.hh - z };
 }
 
-/** Tamanho do carro: casas por unidade do desenho (-32..32). A maior picape (42 unidades) ocupa ~1,9 casa. */
-export const CAR_SCALE = 1 / 22;
+/** Tamanho do carro: casas por unidade do desenho (-32..32). Hatch ~1,7 casa; a maior picape (42 unidades) passa um pouco das 2 casas. */
+export const CAR_SCALE = 1 / 18;
 
 /**
  * Matriz SVG (a,b,c,d,e,f) que leva o desenho do carrinho (vista de cima, frente pra cima, -32..32)

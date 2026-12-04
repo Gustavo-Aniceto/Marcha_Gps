@@ -146,8 +146,8 @@ function CarOnBoard({ it, car, onLift }: { it: GarageItem; car: BoardCar; onLift
   return (
     <G>
       {/* sombra no chão (fica no chão mesmo com o carro no elevador) */}
-      <Ellipse cx={f1(mid.x)} cy={f1(mid.y + 2)} rx={64} ry={29} fill="#000" opacity={onLift ? 0.4 : 0.28} />
-      {glow && <Ellipse cx={f1(mid.x)} cy={f1(mid.y)} rx={70} ry={33} fill={glow} opacity={0.28} />}
+      <Ellipse cx={f1(mid.x)} cy={f1(mid.y + 2)} rx={74} ry={34} fill="#000" opacity={onLift ? 0.4 : 0.28} />
+      {glow && <Ellipse cx={f1(mid.x)} cy={f1(mid.y)} rx={82} ry={38} fill={glow} opacity={0.28} />}
       <G transform={`matrix(${m(0)})`}>
         {parts.slice(1, 5).map((p, i) => p.t === 'rect' ? <Rect key={i} x={p.x} y={p.y} width={p.w} height={p.h} rx={p.rx} fill={p.fill} /> : null)}
       </G>
