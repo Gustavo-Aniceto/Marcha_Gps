@@ -9,9 +9,23 @@ const V_REDLINE = [26, 41, 56, 72, 90];
 /** aceleração máxima (m/s²) de cada marcha, na rotação ideal */
 const A_PEAK = [12.5, 9.4, 7.4, 6.0, 4.9];
 const DRAG = 0.00035;
-/** troca na faixa verde é rápida; fora dela perde tempo */
+/** Tempo com a embreagem pisada (sem força) em cada troca. Câmbio manual de arrancada: ~0,07 s na hora certa. */
 export const SHIFT_LOSS_S = 0.08;
 export const SHIFT_LOSS_BAD_S = 0.18;
+export type ShiftQuality = 'perfeita' | 'boa' | 'cedo' | 'muito_cedo' | 'tarde';
+/** Como foi a troca, pela rotação em que a pessoa trocou: perto do pico de potência é perfeita; baixa demais o motor
+ *  cai fora da faixa de força (e a próxima marcha encosta sem torque); passou do corte, perdeu tempo no limitador. */
+export function shiftQuality(rpm: number, limiter = false): ShiftQuality {
+  if (limiter || rpm > 0.97) return 'tarde';
+  if (rpm >= 0.88) return 'perfeita';
+  if (rpm >= 0.82) return 'boa';
+  if (rpm >= 0.62) return 'cedo';
+  return 'muito_cedo';
+}
+export const SHIFT_LOCK_S: Record<ShiftQuality, number> = { perfeita: 0.07, boa: 0.1, cedo: 0.16, muito_cedo: 0.24, tarde: 0.2 };
+export const SHIFT_LABEL: Record<ShiftQuality, string> = {
+  perfeita: 'TROCA PERFEITA', boa: 'BOA TROCA', cedo: 'CEDO DEMAIS', muito_cedo: 'MUITO CEDO — motor sem força', tarde: 'TARDE — bateu no corte',
+};
 /** faixa verde do conta-giros (fração da rotação máxima) */
 export const GREEN_ZONE: [number, number] = [0.82, 0.95];
 /** tempos fora disso o banco recusa (só dá pra chegar lá mexendo no app) */
@@ -31,9 +45,13 @@ export interface RaceState {
   rpm: number;        // 0..1
   done: boolean;
   limiter: boolean;   // batendo no corte de giro
+  lastShift: ShiftQuality | null; // última troca (a tela mostra o aviso por um instante)
+  lastShiftT: number;             // t da última troca
+  rpmFrom: number;    // giro de quando pisou a embreagem (o motor cai até casar com a próxima marcha)
+  lockTotal: number;  // duração da troca em andamento
 }
 
-export const newRace = (): RaceState => ({ t: 0, d: 0, v: 0, gear: 0, lock: 0, rpm: 0.3, done: false, limiter: false });
+export const newRace = (): RaceState => ({ t: 0, d: 0, v: 0, gear: 0, lock: 0, rpm: 0.3, done: false, limiter: false, lastShift: null, lastShiftT: -9, rpmFrom: 0.3, lockTotal: 0 });
 
 // curva de força: sobe até ~90%, cai rápido perto do corte de giro (passar da hora também custa)
 const eff = (r: number) => (r < 0.9 ? Math.max(0.35, 1 - 4 * (0.9 - r) * (0.9 - r)) : Math.max(0.3, 1 - 8 * Math.max(0, r - 0.93)));
@@ -46,7 +64,7 @@ export function step(s: RaceState, dt: number, hp: number = HP_REF): RaceState {
   let limiter = false;
   if (lock > 0) {
     lock = Math.max(0, lock - dt);
-    v = Math.max(0, v - 0.6 * dt);
+    v = Math.max(0, v - (0.5 + DRAG * v * v) * dt); // embreagem pisada: só arrasto e atrito, sem força
   } else if (rpm >= 1) {
     limiter = true; // corte de giro: sem força até trocar
     v = Math.max(0, v - DRAG * v * v * dt);
@@ -55,7 +73,15 @@ export function step(s: RaceState, dt: number, hp: number = HP_REF): RaceState {
     const a = Math.min(A_GRIP, A_PEAK[g] * (clampHp(hp) / HP_REF) * eff(rEff)) - DRAG * v * v;
     v = Math.min(V_REDLINE[g], v + a * dt);
   }
-  rpm = Math.min(1, v / V_REDLINE[g]);
+  const target = Math.min(1, v / V_REDLINE[g]);
+  if (lock > 0 && s.lockTotal > 0) {
+    // com a embreagem pisada o motor cai (ou sobe) até casar com a nova marcha, em vez de pular de uma vez
+    const k = 1 - lock / s.lockTotal;
+    rpm = s.rpmFrom + (target - s.rpmFrom) * Math.min(1, k * 1.15);
+  } else {
+    rpm = target;
+  }
+  if (limiter) rpm = 0.955 + 0.045 * (Math.floor(s.t * 24) % 2); // o corte de giro faz o ponteiro tremer
   const d = s.d + v * dt;
   const t = s.t + dt;
   if (d >= TRACK_M) {
@@ -69,7 +95,9 @@ export function step(s: RaceState, dt: number, hp: number = HP_REF): RaceState {
 export function shiftUp(s: RaceState): RaceState {
   if (s.done || s.gear >= GEAR_COUNT - 1 || s.lock > 0) return s;
   const gear = s.gear + 1;
-  return { ...s, gear, lock: inGreen(s.rpm) ? SHIFT_LOSS_S : SHIFT_LOSS_BAD_S, rpm: Math.min(1, s.v / V_REDLINE[gear]), limiter: false };
+  const q = shiftQuality(s.rpm, s.limiter);
+  const lock = SHIFT_LOCK_S[q];
+  return { ...s, gear, lock, lockTotal: lock, rpmFrom: Math.min(1, s.rpm), lastShift: q, lastShiftT: s.t, rpm: Math.min(1, s.rpm), limiter: false };
 }
 
 export const inGreen = (rpm: number) => rpm >= GREEN_ZONE[0] && rpm <= GREEN_ZONE[1];

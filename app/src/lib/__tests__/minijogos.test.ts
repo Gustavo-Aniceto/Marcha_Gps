@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { HP_DEFAULT, HP_MAX, HP_MIN, clampHp, DRAG_MAX_MS, DRAG_MIN_MS, GREEN_ZONE, TRACK_M, formatEt, ghostDistance, inGreen, newRace, raceTimeMs, reactionVerdict, shiftUp, step } from '../dragRace.ts';
+import { SHIFT_LOCK_S, shiftQuality, HP_DEFAULT, HP_MAX, HP_MIN, clampHp, DRAG_MAX_MS, DRAG_MIN_MS, GREEN_ZONE, TRACK_M, formatEt, ghostDistance, inGreen, newRace, raceTimeMs, reactionVerdict, shiftUp, step } from '../dragRace.ts';
 import { DRIFT_MAX_POINTS, RUN_SECONDS, newDrift, step as dstep, totalScore, verdict, ARENA_R, CONE_R, type DriftInput } from '../driftPhysics.ts';
 
 test('arrancada: trocar na faixa verde é melhor que cedo demais ou colado no limite', () => {
@@ -97,4 +97,21 @@ test('potência no drift: carro forte chega mais longe que o fraco; tudo dentro 
   assert.ok(forte.hp > fraco.hp && maximo.hp === HP_MAX);
   assert.ok(totalScore(forte) > totalScore(fraco), `${totalScore(fraco)} x ${totalScore(forte)}`);
   assert.ok(totalScore(maximo) < DRIFT_MAX_POINTS);
+});
+
+test('arrancada: qualidade da troca e giro caindo com a embreagem pisada', () => {
+  assert.equal(shiftQuality(0.92), 'perfeita');
+  assert.equal(shiftQuality(0.85), 'boa');
+  assert.equal(shiftQuality(0.7), 'cedo');
+  assert.equal(shiftQuality(0.4), 'muito_cedo');
+  assert.equal(shiftQuality(0.99), 'tarde');
+  assert.equal(shiftQuality(0.9, true), 'tarde');
+  assert.ok(SHIFT_LOCK_S.perfeita < SHIFT_LOCK_S.cedo && SHIFT_LOCK_S.cedo < SHIFT_LOCK_S.muito_cedo);
+  let s = shiftUp({ ...newRace(), gear: 0, v: 24, rpm: 0.92 });
+  assert.equal(s.lastShift, 'perfeita');
+  const r0 = s.rpm;
+  for (let i = 0; i < 6; i++) s = step(s, 1 / 240);
+  assert.ok(s.rpm < r0, 'o giro cai durante a troca');
+  assert.ok(s.rpm >= 24 / 41 - 0.05, 'e para perto do giro da nova marcha');
+  assert.ok(raceTimeMs(0.9, 200, 400) < raceTimeMs(0.65, 200, 400), 'trocar cedo demais custa tempo');
 });

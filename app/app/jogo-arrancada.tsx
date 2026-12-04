@@ -9,7 +9,7 @@ import { Tacho } from '../src/components/Tacho';
 import { GameCarCard } from '../src/components/GameCarCard';
 import { useGameCar } from '../src/lib/useGameCar';
 import {
-  GEAR_COUNT, GREEN_ZONE, TRACK_M, ghostDistance, newRace, reactionVerdict, shiftUp, step, formatEt, inGreen, type RaceState,
+  GEAR_COUNT, GREEN_ZONE, SHIFT_LABEL, TRACK_M, ghostDistance, newRace, reactionVerdict, shiftUp, step, formatEt, inGreen, type RaceState,
 } from '../src/lib/dragRace.ts';
 import { fetchBoard, submitScore } from '../src/lib/minijogos';
 import { loadLastRun, saveLastRun } from '../src/lib/lastRun';
@@ -125,7 +125,9 @@ export default function Arrancada() {
   const btnColor = phase === 'armed' ? '#3DDC84' : phase === 'run' ? (inGreen(s.rpm) ? colors.neon : colors.panelAlt) : colors.neon;
   const verdict = result && reactionVerdict(result.reaction);
 
-  const showHint = phase === 'run' ? (s.limiter ? 'CORTE DE GIRO! TROQUE!' : inGreen(s.rpm) ? 'TROCA AGORA!' : '') : '';
+  const justShifted = s.lastShift && s.t - s.lastShiftT < 0.9 && phase === 'run';
+  const shiftBad = s.lastShift === 'cedo' || s.lastShift === 'muito_cedo' || s.lastShift === 'tarde';
+  const showHint = phase === 'run' ? (justShifted ? SHIFT_LABEL[s.lastShift!] : s.limiter ? 'CORTE DE GIRO! TROQUE!' : inGreen(s.rpm) ? 'TROCA AGORA!' : '') : '';
   const lampOn = (n: number) => phase === 'lights' && ambers >= n;
   const bulbs: { on: boolean; c: string }[] = [
     { on: lampOn(1), c: '#FFB020' }, { on: lampOn(2), c: '#FFB020' }, { on: lampOn(3), c: '#FFB020' },
@@ -183,7 +185,7 @@ export default function Arrancada() {
 
         {/* conta-giros */}
         <Tacho rpm={s.rpm} gear={s.gear + 1} kmh={Math.round(s.v * 3.6)} limiter={s.limiter} active={running} />
-        <Text style={{ minHeight: 20, textAlign: 'center', fontFamily: fonts.display, fontWeight: '900', fontSize: 16, letterSpacing: 1, color: s.limiter ? '#FF4D4D' : colors.neon }}>{showHint}</Text>
+        <Text style={{ minHeight: 20, textAlign: 'center', fontFamily: fonts.display, fontWeight: '900', fontSize: 16, letterSpacing: 1, color: s.limiter || (justShifted && shiftBad) ? '#FF4D4D' : colors.neon }}>{showHint}</Text>
         <Text style={{ textAlign: 'center', color: colors.textDim, fontFamily: fonts.mono, fontWeight: '700' }}>{running ? `${Math.round(s.d)} m de ${TRACK_M} m` : `${TRACK_M} m`}</Text>
 
         <Pressable onPressIn={press} accessibilityRole="button" accessibilityLabel={btn} disabled={blocked && (phase === 'ready' || phase === 'done' || phase === 'foul')}
