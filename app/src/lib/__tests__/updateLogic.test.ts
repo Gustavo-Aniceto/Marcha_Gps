@@ -21,7 +21,7 @@ test('versão nova só se for diferente e não for dev', () => {
 test('momento seguro: segundo plano sempre; aberto só parado e sem risco', () => {
   assert.equal(safeToReload({ ...base, hidden: true, navigating: true, typing: true }), true);
   assert.equal(safeToReload(base), true);
-  assert.equal(safeToReload({ ...base, idleMs: 5000 }), false);
+  assert.equal(safeToReload({ ...base, idleMs: 3000 }), false);
   assert.equal(safeToReload({ ...base, typing: true }), false);
   assert.equal(safeToReload({ ...base, game: true }), false);
   assert.equal(safeToReload({ ...base, navigating: true }), false);

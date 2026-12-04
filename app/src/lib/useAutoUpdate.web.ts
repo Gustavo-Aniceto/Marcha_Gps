@@ -4,7 +4,7 @@ import { APP_VERSION } from './reportErrors';
 import { canTry, isNewer, parseVersion, safeToReload } from './updateLogic.ts';
 
 const TRY_KEY = 'marcha.atualizacao';
-const CHECK_EVERY = 90_000;
+const CHECK_EVERY = 30_000;
 
 function read<T>(k: string): T | null { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) as T : null; } catch { return null; } }
 

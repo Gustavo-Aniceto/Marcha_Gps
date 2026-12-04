@@ -26,7 +26,7 @@ export interface Moment {
 export function safeToReload(m: Moment): boolean {
   if (m.hidden) return true;
   if (m.typing || m.game || m.navigating) return false;
-  return m.idleMs >= 20000;
+  return m.idleMs >= 6000;
 }
 
 /** Depois de recarregar pra atualizar, não tenta de novo a mesma versão por 10 min (evita laço se algo ficou em cache). */
