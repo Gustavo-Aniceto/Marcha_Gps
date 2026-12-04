@@ -151,6 +151,15 @@ export function carMatrix(it: Pick<GarageItem, 'x' | 'y' | 'rot'>, z = 0, g: Geo
   return [-k * hw, -k * hh, k * hw, -k * hh, e, f];
 }
 
+/** Carro 3D de verdade na oficina (só navegador): quantos metros cabem numa casa do tabuleiro. Hatch (3,9 m) ~1,7 casa. */
+export const METERS_PER_CELL = 2.3;
+/** Pixels do desenho (viewBox) por metro: cada casa tem `hw` de meia largura e a vista é isométrica (45°). */
+export const PX_PER_METER = (GEOM.hw / Math.SQRT1_2) / METERS_PER_CELL;
+/** Elevação da câmera que bate com `project` (cada casa tem hh = hw / 2): seno = 0,5 -> 30°. */
+export const ISO_ELEV_DEG = 30;
+/** Direção do carro na tela (graus, horário, 0 = pra cima) quando a frente aponta pro +x / +y do tabuleiro. */
+export const ISO_REL: Record<0 | 1, number> = { 0: 135, 1: 225 };
+
 /** Ordem de desenho: de trás pra frente (quem tem x+y menor primeiro). */
 export function drawOrder(items: GarageItem[]): GarageItem[] {
   const depth = (i: GarageItem) => Math.max(...cellsOf(i).map(([x, y]) => x + y)) * 10 + (i.kind === 'lift' ? 0 : i.kind === 'car' ? 2 : 1);

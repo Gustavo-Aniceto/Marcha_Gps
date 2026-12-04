@@ -10,8 +10,16 @@ import {
 } from '../lib/garageBoard.ts';
 import { colors } from '../theme/tokens.ts';
 import { advance, newWorker, type Worker } from '../lib/garageWorker.ts';
+import { specFromCar } from '../lib/car3dTypes.ts';
+import { useGarageCarImage } from '../lib/garageCar3d';
+import { GarageCarImage } from './GarageCarImage';
 
-export interface BoardCar { color: string; body_type?: string | null; tint?: string | null; spoiler?: boolean | null; neon?: string | null }
+export interface BoardCar {
+  color: string; body_type?: string | null; tint?: string | null; spoiler?: boolean | null; neon?: string | null;
+  // pra o carro 3D reconhecer marca/modelo/ano (opcionais)
+  make?: string | null; model?: string | null; year?: number | string | null; fipe_version?: string | null; version?: string | null;
+  rim?: number | null; ride_height_cm?: number | null; camber_deg?: number | string | null; wheel_position?: string | null;
+}
 
 const NEON: Record<string, string> = { verde: '#C6FF3D', azul: '#3FA0FF', roxo: '#B36BFF' };
 const f1 = (n: number) => Math.round(n * 10) / 10;
@@ -145,6 +153,7 @@ function CarOnBoard({ it, car, onLift }: { it: GarageItem; car: BoardCar; onLift
   const glow = car.neon ? NEON[car.neon] : null;
   const mid = project(it.x + 1, it.y + 1, 0);
   const gid = `cg${it.id}`;
+  const img = useGarageCarImage(specFromCar(car), it.rot);
   // faróis (frente) e lanternas (trás) acendem no chão: um feixe de luz suave
   const fx = it.rot === 0 ? 1 : 0, fy = it.rot === 0 ? 0 : 1;
   const beam = (d: number, w: number, color: string, op: number) => {
@@ -164,22 +173,23 @@ function CarOnBoard({ it, car, onLift }: { it: GarageItem; car: BoardCar; onLift
         </LinearGradient>
       </Defs>
       {/* sombra no chão (fica no chão mesmo com o carro no elevador) */}
-      <Ellipse cx={f1(mid.x)} cy={f1(mid.y + 2)} rx={74} ry={34} fill="#000" opacity={onLift ? 0.4 : 0.28} />
+      <Ellipse cx={f1(mid.x)} cy={f1(mid.y + 2)} rx={74} ry={34} fill="#000" opacity={(onLift ? 0.4 : 0.28) * (img ? 0.6 : 1)} />
       {glow && <Ellipse cx={f1(mid.x)} cy={f1(mid.y)} rx={90} ry={42} fill={`url(#ng-${glow.slice(1)})`} />}
       {beam(1.0, 0.16, '#FFF3C4', 0.16)}
       {beam(-1.0, 0.18, '#FF3B3B', 0.1)}
-      <G transform={`matrix(${m(0)})`}>
+      {img && <GarageCarImage href={img} cx={f1(mid.x)} cy={f1(mid.y - lift)} />}
+      {!img && <G transform={`matrix(${m(0)})`}>
         {parts.slice(1, 5).map((p, i) => p.t === 'rect' ? <Rect key={i} x={p.x} y={p.y} width={p.w} height={p.h} rx={p.rx} fill={p.fill} /> : null)}
-      </G>
+      </G>}
       {/* "paredes" do carro: a carroceria repetida, subindo, dá volume (mais escura embaixo, mais clara em cima) */}
-      {body && body.t === 'rect' && [1, 2, 3, 4, 5, 6, 7].map((z) => (
+      {!img && body && body.t === 'rect' && [1, 2, 3, 4, 5, 6, 7].map((z) => (
         <G key={z} transform={`matrix(${m(z)})`}>
           <Rect x={body.x} y={body.y} width={body.w} height={body.h} rx={body.rx} fill={shade(car.color, -0.6 + z * 0.05)} />
         </G>
       ))}
-      <G transform={`matrix(${m(8)})`}>
+      {!img && <G transform={`matrix(${m(8)})`}>
         {parts.slice(5).map((p, i) => <PartEl key={i} p={i === 0 && p.t === 'rect' ? { ...p, fill: `url(#${gid})` } : p} />)}
-      </G>
+      </G>}
     </G>
   );
 }
@@ -339,7 +349,7 @@ export function GarageBoard({
           <Polygon key={`s${x},${y}`} points={tilePoints(x, y)} fill="rgba(198,255,61,0.22)" stroke={colors.neon} strokeWidth={1.6} />
         ))}
         {layers.map((l) => {
-          if (l.mech) return <G key="mecanico"><Mechanic w={l.mech} /></G>;
+          if (l.mech) { const g = project(l.mech.x, l.mech.y, 0); return <G key="mecanico" transform={`translate(${f1(g.x)} ${f1(g.y)}) scale(0.78) translate(${-f1(g.x)} ${-f1(g.y)})`}><Mechanic w={l.mech} /></G>; }
           const it = l.it as GarageItem;
           if (l.front) return <G key={`${it.id}f`}><Lift it={it} front /></G>;
           const car = it.kind === 'car' && it.car_id ? cars[it.car_id] : null;
