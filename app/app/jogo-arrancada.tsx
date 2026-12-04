@@ -8,6 +8,7 @@ import { GameBoard } from '../src/components/GameBoard';
 import { Tacho } from '../src/components/Tacho';
 import { GameCarCard } from '../src/components/GameCarCard';
 import { useGameCar } from '../src/lib/useGameCar';
+import { useNoSelect } from '../src/lib/useNoSelect';
 import {
   GEAR_COUNT, GREEN_ZONE, SHIFT_LABEL, TRACK_M, ghostDistance, newRace, reactionVerdict, shiftUp, step, formatEt, inGreen, type RaceState,
 } from '../src/lib/dragRace.ts';
@@ -23,6 +24,7 @@ const noMenu = Platform.OS === 'web' ? { onContextMenu: (e: { preventDefault: ()
 const CAR = 56;
 
 export default function Arrancada() {
+  useNoSelect();
   const g = useGameCar();
   const look = g.car;
   const hpRef = useRef(400);

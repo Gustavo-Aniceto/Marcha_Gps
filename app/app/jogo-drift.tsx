@@ -8,6 +8,7 @@ import { PartEl } from '../src/components/CarMarker';
 import { GameBoard } from '../src/components/GameBoard';
 import { GameCarCard } from '../src/components/GameCarCard';
 import { useGameCar } from '../src/lib/useGameCar';
+import { useNoSelect } from '../src/lib/useNoSelect';
 import { carParts } from '../src/lib/carDrawing.ts';
 import { ARENA_R, CONE_R, RUN_SECONDS, formatPoints, newDrift, step, totalScore, verdict, type DriftInput, type DriftState } from '../src/lib/driftPhysics.ts';
 import { submitScore } from '../src/lib/minijogos';
@@ -35,6 +36,7 @@ function Hold({ label, onChange, flex = 1, big }: { label: string; onChange: (on
 }
 
 export default function Drift() {
+  useNoSelect();
   const g = useGameCar();
   const look = g.car;
   const hpRef = useRef(400);
