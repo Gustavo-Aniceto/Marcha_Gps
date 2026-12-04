@@ -27,7 +27,7 @@ export const PRIVACY: LegalSection[] = [
       'Garagem: como você montou a oficina em 3D (peças e onde estão), a ficha do carro (km, potência, câmbio, anotações), as modificações que você quer fazer ou já fez (com valores previstos e gastos), os gastos que você lança (combustível, manutenção, seguro etc.) e as medições de dinamômetro. Valores, km, potência e gastos ficam só com você; quem abre o seu perfil vê apenas a oficina montada e o NOME das modificações que já estão no carro (você pode esconder isso na ficha).',
       'Localização: só enquanto o app está aberto e você não está no modo fantasma (ou está num comboio). Guardamos a última posição e um histórico curto de 15 minutos (usado pro atraso opcional na Cena ao vivo). Ao parar de compartilhar, o histórico é apagado. A velocidade nunca vai pro servidor.',
       'O que você publica: posts, fotos, comentários, curtidas, votos em enquete (secretos), avisos do Radar (com o local), confirmações, presença em eventos e fotos de "fazer a mídia".',
-      'Equipes: de quais equipes você faz parte, pedidos pra entrar, verificações e convites.',
+      'Equipes: de quais equipes você faz parte, quando você entrou, verificações e convites.',
       'Mensagens pro Marcha GPS: o que você escreve em "Sugestões e dúvidas" (tipo, texto, data) e a resposta. Só você e o Adm Master leem. Saem junto quando você apaga a conta.',
       'Apoio ao desenvolvedor: o Pix é feito no aplicativo do seu banco, fora do Marcha GPS, e o app nunca vê dados de pagamento. Quando você avisa que apoiou, guardamos só a data e se você quer aparecer no mural. O selo vale enquanto a conta existir e sai junto quando você apaga a conta.',
       'Segurança e moderação: quem você bloqueou, denúncias que você fez e as que recebeu.',

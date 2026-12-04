@@ -1,4 +1,4 @@
-// Página do evento: capa, data, local, descrição, confirmar presença, pedir pra entrar na equipe e a galeria
+// Página do evento: capa, data, local, descrição, confirmar presença, entrar na equipe e a galeria
 // de mídias. Admin pode contestar mídia em até 24 h.
 import React, { useCallback, useState } from 'react';
 import { Image, Text, View } from 'react-native';

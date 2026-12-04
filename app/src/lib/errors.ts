@@ -43,7 +43,6 @@ const MESSAGES: Record<string, string> = {
   invalid_visibility: 'Escolha quem pode ver seu carro de novo.',
   upload_failed: 'Não deu pra enviar a foto. Confere a internet e tenta de novo.',
   photo_too_big: 'Foto muito grande (máximo 8 MB).',
-  already_requested: 'Seu pedido pra essa equipe já foi enviado. Espera o fundador.',
   recently_rejected: 'Seu pedido foi recusado há pouco. Dá pra pedir de novo depois de 7 dias.',
   already_reviewed: 'Esse pedido já foi respondido.',
   request_not_found: 'Pedido não encontrado.',

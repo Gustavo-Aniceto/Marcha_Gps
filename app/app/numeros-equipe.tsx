@@ -78,10 +78,9 @@ export default function NumerosEquipe() {
       {st && (
         <>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-            <Big label="Membros verificados" value={st.members.verified} hint={`${n(st.members.pending)} em verificação`} />
+            <Big label="Membros" value={st.members.verified + st.members.pending} />
             <Big label="Usaram na semana" value={st.members.active_7d} />
             <Big label="Entraram em 30 dias" value={st.members.joined_30d} />
-            <Big label="Pedidos esperando" value={st.requests_open} hint="pra entrar na equipe" />
           </View>
 
           <Label>Gente nova (14 dias)</Label>

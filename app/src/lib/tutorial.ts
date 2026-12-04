@@ -63,7 +63,7 @@ export const TUTORIAL: TutorialStep[] = [
   {
     id: 'equipes', tone: 'neon', where: 'Aba Equipes',
     title: 'Entre na sua equipe',
-    text: 'Ache a sua equipe na lista, abra a página dela e toque em “Pedir pra entrar”. Quem aprova é o fundador. Depois a galera confirma que te conhece e um admin faz o check-in com o seu QR num encontro.',
+    text: 'Ache a sua equipe na lista e toque em “Entrar”. É direto: não precisa de aprovação, de confirmação da galera nem de check-in. Quem vê seu carro no mapa continua sendo você que escolhe.',
     icon: 'M3 20a6 6 0 0 1 12 0 M9 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z M16 5a3 3 0 0 1 0 6 M18 20a6 6 0 0 0-3-5.2',
   },
   {

@@ -1,6 +1,6 @@
 // Página da equipe, no jeito das páginas do Facebook: capa, foto (logo), nome, bio, Instagram,
-// fundador, próximos eventos e membros. Fundador/admin/staff edita a página e aprova quem pede pra entrar.
-// Quem é de fora pede pra entrar daqui. Dados de crew_page() — o banco decide o que cada um vê.
+// fundador, próximos eventos e membros. Fundador/admin/staff edita a página.
+// Quem é de fora entra direto por aqui (sem pedido). Dados de crew_page() — o banco decide o que cada um vê.
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
@@ -32,7 +32,7 @@ const COVER_H = 190;
 const LOGO = 104;
 
 export default function EquipePagina() {
-  const { id, pedir } = useLocalSearchParams<{ id: string; pedir?: string }>();
+  const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const [c, setC] = useState<CrewPage | null>(null);
   const [state, setState] = useState<'loading' | 'ok' | 'missing'>('loading');
@@ -41,9 +41,6 @@ export default function EquipePagina() {
   // edição da página
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState({ bio: '', instagram: '', avatar: null as string | null, cover: null as string | null });
-  // pedido pra entrar
-  const [asking, setAsking] = useState(pedir === '1');
-  const [message, setMessage] = useState('');
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -98,7 +95,6 @@ export default function EquipePagina() {
   const logoKey = editing ? draft.avatar : c.avatar_key;
   const cover = photoUrl(coverKey);
   const logo = photoUrl(logoKey);
-  const pending = c.my_request === 'pending';
 
   // fundador, admin e staff editam a página e aprovam pedidos
   const canManage = !!(c.i_am_staff ?? c.i_am_admin);
@@ -213,78 +209,21 @@ export default function EquipePagina() {
         </>
       )}
 
-      {/* entrar na equipe */}
+      {/* entrar na equipe: é direto, sem pedido nem aprovação */}
       {!editing && !c.i_am_member && c.status === 'active' && (
         <Card accent={accent}>
-          {pending ? (
-            <>
-              <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-                <IconBadge name="clock" color={accent} />
-                <View style={{ flex: 1 }}>
-                  <Text style={{ color: colors.text, fontWeight: '800', fontSize: 17 }}>Pedido enviado</Text>
-                  <Body dim>A {c.name} vai olhar seu pedido. Quando aprovarem, você recebe uma notificação.</Body>
-                </View>
-              </View>
-              <Steps accent={accent} done={1} />
-              <Button title="Cancelar pedido" variant="secondary" loading={busy === 'cancel'}
-                      onPress={() => run('cancel', () => rpc('cancel_join_request', { p_crew: c.id }))} />
-            </>
-          ) : (
-            <>
-              <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-                <IconBadge name="users" color={accent} />
-                <View style={{ flex: 1 }}>
-                  <Text style={{ color: colors.text, fontWeight: '800', fontSize: 17 }}>Quer colar com a {c.name}?</Text>
-                  <Body dim>{c.my_request === 'rejected' ? 'Seu último pedido foi recusado. Dá pra pedir de novo depois de 7 dias.'
-                    : 'Entrando, você vê os eventos e comboios da equipe e aparece no mapa com a galera.'}</Body>
-                </View>
-              </View>
-              <Steps accent={accent} done={0} />
-              {asking ? (
-                <>
-                  <Field label="Recado pro fundador (opcional)" value={message} onChangeText={setMessage} multiline maxLength={300}
-                         placeholder="Ex.: sou o do Gol branco, colo com vocês no Anhembi" style={{ minHeight: 80, textAlignVertical: 'top' }} />
-                  <Body dim>{message.length}/300</Body>
-                  <Button title="Enviar pedido" color={c.color} loading={busy === 'ask'}
-                          onPress={() => run('ask', async () => { await rpc('request_join_crew', { p_crew: c.id, p_message: message }); setAsking(false); setMessage(''); })} />
-                  <Button title="Agora não" variant="secondary" onPress={() => setAsking(false)} />
-                </>
-              ) : (
-                <Button title="Pedir pra entrar" color={c.color} onPress={() => setAsking(true)} />
-              )}
-            </>
-          )}
+          <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+            <IconBadge name="users" color={accent} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: colors.text, fontWeight: '800', fontSize: 17 }}>Quer colar com a {c.name}?</Text>
+              <Body dim>Entra na hora, sem pedir pra ninguém. Você vê os eventos e comboios da equipe. Quem vê seu carro no mapa continua sendo escolha sua (Fantasma, uma equipe ou todas).</Body>
+            </View>
+          </View>
+          <Button title="Entrar na equipe" color={c.color} loading={busy === 'join'}
+                  onPress={() => run('join', async () => { await rpc('request_join_crew', { p_crew: c.id, p_message: null }); })} />
         </Card>
       )}
       {!editing && <ErrorText>{error}</ErrorText>}
-
-      {/* fundador/admin: pedidos esperando */}
-      {canManage && c.join_requests && c.join_requests.length > 0 && (
-        <>
-          <Label>Pedidos pra entrar ({c.join_requests.length})</Label>
-          {c.join_requests.map((r) => (
-            <Card key={r.id}>
-              <Pressable onPress={() => openProfile(r.username)} accessibilityRole="link"
-                         style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}>
-                <Avatar username={r.username} avatarKey={r.avatar_key} size={40} />
-                <Text style={{ color: colors.text, fontSize: 16, fontWeight: '700', flex: 1 }}>@{r.username}</Text>
-                <Mono color={colors.textDim}>{new Date(r.created_at).toLocaleDateString('pt-BR')}</Mono>
-              </Pressable>
-              {r.message ? <Body>“{r.message}”</Body> : null}
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <View style={{ flex: 1 }}>
-                  <Button title="Aprovar" color={c.color} loading={busy === `ok-${r.id}`}
-                          onPress={() => run(`ok-${r.id}`, () => rpc('decide_join_request', { p_request: r.id, p_decision: 'approved' }))} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Button title="Recusar" variant="secondary" color={colors.danger} loading={busy === `no-${r.id}`}
-                          onPress={() => run(`no-${r.id}`, () => rpc('decide_join_request', { p_request: r.id, p_decision: 'rejected' }))} />
-                </View>
-              </View>
-            </Card>
-          ))}
-        </>
-      )}
 
       {c.founder && (
         <>
@@ -327,24 +266,6 @@ function Chip({ icon, text, color = colors.textDim }: { icon: IconName; text: st
     <View style={st.chip}>
       <Icon name={icon} size={14} color={color} />
       <Text style={{ color, fontSize: 13, fontWeight: '600' }}>{text}</Text>
-    </View>
-  );
-}
-
-// Como funciona a entrada: pedido → equipe aprova → verificação com a galera
-function Steps({ accent, done }: { accent: string; done: number }) {
-  const items = ['Você pede', 'A equipe aprova', 'Verificação no rolê'];
-  return (
-    <View style={{ flexDirection: 'row', gap: 6 }}>
-      {items.map((t, i) => {
-        const on = i < done; const now = i === done;
-        return (
-          <View key={t} style={{ flex: 1, gap: 6 }}>
-            <View style={{ height: 4, borderRadius: 2, backgroundColor: on ? accent : now ? colors.lineStrong : colors.line }} />
-            <Text style={{ color: on || now ? colors.text : colors.textMuted, fontSize: 12, fontWeight: now ? '700' : '500' }}>{i + 1}. {t}</Text>
-          </View>
-        );
-      })}
     </View>
   );
 }

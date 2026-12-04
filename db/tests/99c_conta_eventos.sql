@@ -46,15 +46,12 @@ select t.ok((select count(*) from public.notifications) = (select count(*) from 
 select t.throws($$ insert into public.notifications (user_id, kind, topic, title) values (auth.user_id(), 'x', 'social', 'x') $$, 'permission denied');
 select t.throws($$ select public.notify(auth.user_id(), 'x', 'social', 'x') $$, 'permission denied');
 
--- pedido pra entrar -> fundador; decisão -> quem pediu
+-- entrou na equipe -> o fundador é avisado (não tem mais pedido pra decidir)
 select t.login(:'novo');
 select public.request_join_crew(:'cn', 'oi') as jr \gset
 select t.login(:'dono');
-select t.ok((select count(*) from public.my_notifications() where kind = 'pedido_entrar') = 1, 'fundador avisado do pedido');
-select public.decide_join_request(:'jr', 'approved');
+select t.ok((select count(*) from public.my_notifications() where kind = 'pedido_entrar' and title like '%entrou%') = 1, 'fundador avisado de quem entrou');
 select t.login(:'novo');
-select t.ok((select count(*) from public.my_notifications() where kind = 'entrada_decidida' and title like 'Você entrou%') = 1,
-            'novo avisado da aprovação');
 -- marcar como lida
 select public.mark_notifications_read();
 select t.ok(public.unread_notifications() = 0, 'tudo lido');

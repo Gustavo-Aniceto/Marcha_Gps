@@ -1,6 +1,6 @@
 // Equipes, organizada em abas: Minha equipe | Descobrir | Eventos (| Adm, só pro Adm Master).
 // Minha equipe: cartão da equipe, atalhos (página, evento, comboio, check-in, convidar, ranks) e seções que abrem e
-// fecham: pedidos pra entrar, comboios, membros, convites e tema. O que pede ação agora começa aberto.
+// fecham: comboios, membros, convites e tema. O que pede ação agora começa aberto.
 import React, { useCallback, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -177,9 +177,9 @@ export default function Equipes() {
             <Avatar username={current.crews.name} avatarKey={current.crews.avatar_key} size={60} ring={accent} />
             <View style={{ flex: 1, gap: 3 }}>
               <Text style={{ color: colors.text, fontSize: 21, fontWeight: '800' }} numberOfLines={1}>{current.crews.name}</Text>
-              <Mono color={accent}>{ROLE[current.role] ?? current.role.toUpperCase()} · {current.status === 'verified' ? 'VERIFICADO' : 'EM VERIFICAÇÃO'}</Mono>
+              <Mono color={accent}>{ROLE[current.role] ?? current.role.toUpperCase()}</Mono>
               <Text style={{ color: colors.textMuted, fontSize: 13 }}>
-                {members.filter((m) => m.status === 'verified').length} membros{pendingMembers.length ? ` · ${pendingMembers.length} em verificação` : ''}
+                {members.length} {members.length === 1 ? 'membro' : 'membros'}
               </Text>
             </View>
             <Text style={{ color: accent, fontSize: 22 }}>›</Text>
@@ -187,17 +187,8 @@ export default function Equipes() {
         ) : (
           <Card>
             <Body>Você ainda não está em nenhuma equipe.</Body>
-            <Body dim>Ache a sua em Descobrir e peça pra entrar. Quem aprova é o fundador da equipe.</Body>
+            <Body dim>Ache a sua em Descobrir e toque em Entrar. É direto, sem esperar aprovação.</Body>
             <Button title="Ver as equipes da cena" onPress={() => setTab('descobrir')} />
-          </Card>
-        )}
-
-        {current?.status === 'pending' && (
-          <Card accent={colors.warn}>
-            <Label>Falta pouco pra ser verificado</Label>
-            <Body dim>Membros da equipe confirmam que te conhecem e um admin escaneia seu QR num encontro. Até lá você não vê a localização da equipe.</Body>
-            <Button title="Mostrar meu QR de check-in" color={current.crews.color} shape={current.crews.button_shape}
-                    onPress={() => router.push({ pathname: '/meu-qr', params: { crew: current.crews.id, nome: current.crews.name } })} />
           </Card>
         )}
 
@@ -220,36 +211,6 @@ export default function Equipes() {
         {invite && <InviteCard code={invite} kind="app" accent={accent} />}
 
         {/* ---------- o que pede ação começa aberto ---------- */}
-        {crewRequests.length > 0 && (
-          <Section title="Pedidos pra entrar" icon="user" badge={crewRequests.length} defaultOpen accent={accent}>
-            <Body dim>Você responde por quem aprovar. Depois a pessoa ainda passa pela verificação (confirmações + check-in).</Body>
-            {crewRequests.map((r) => (
-              <View key={r.id} style={{ gap: 8, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.line }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                  <Avatar username={r.username} avatarKey={r.avatar_key} size={44} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ color: colors.holo, fontSize: 16, fontWeight: '700' }} accessibilityRole="link"
-                          onPress={() => router.push({ pathname: '/perfil/[username]', params: { username: r.username } })}>@{r.username}</Text>
-                    <Text style={{ color: colors.textMuted, fontSize: 13 }} numberOfLines={1}>
-                      {r.car ? r.car : 'Sem carro na garagem'}{r.crews_in > 0 ? ` · verificado em ${r.crews_in} ${r.crews_in === 1 ? 'equipe' : 'equipes'}` : ''}
-                    </Text>
-                  </View>
-                </View>
-                {r.message ? <Body>“{r.message}”</Body> : null}
-                <View style={{ flexDirection: 'row', gap: 8 }}>
-                  <View style={{ flex: 1 }}>
-                    <Button title="Aprovar" color={current?.crews.color} onPress={() => call('decide_join_request', { p_request: r.id, p_decision: 'approved' })} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Button title="Recusar" variant="secondary" color={colors.danger}
-                            onPress={() => call('decide_join_request', { p_request: r.id, p_decision: 'rejected' })} />
-                  </View>
-                </View>
-              </View>
-            ))}
-          </Section>
-        )}
-
         {current && crewConvoys.length > 0 && (
           <Section title="Comboios rodando" icon="flag" count={crewConvoys.length} defaultOpen accent={accent}>
             {crewConvoys.map((c) => (
@@ -272,7 +233,6 @@ export default function Equipes() {
         {/* ---------- o resto fica fechado ---------- */}
         {current && members.length > 0 && (
           <Section title="Membros" icon="users" count={members.length} accent={accent}
-                   badge={isVerified ? pendingMembers.filter((m) => m.user_id !== profile?.id && !vouches.some((v) => v.member_id === m.user_id && v.voucher_id === profile?.id)).length : 0}
                    right={<AvatarStack members={members} />}>
             {members.map((m) => (
               <View key={m.user_id} style={{ gap: 8, paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.line }}>
@@ -291,43 +251,6 @@ export default function Equipes() {
                          value={m.role}
                          onChange={(r) => call('set_member_role', { p_crew: selected, p_member: m.user_id, p_role: r })} />
                 )}
-                {m.status === 'pending' && (() => {
-                  const pr = verificationProgress(m.user_id, profile?.id, members, vouches, checkins);
-                  const msg = vouchMsg?.id === m.user_id ? vouchMsg : null;
-                  return (
-                    <View style={{ gap: 8 }}>
-                      <Text style={{ color: colors.textDim, fontSize: 13, lineHeight: 18 }}>
-                        {`Confirmações ${pr.have} de ${pr.needed}${pr.have >= pr.needed ? ' ✓' : ''} · Check-in ${pr.checkedIn ? 'feito ✓' : 'pendente'}`}
-                        {'\n'}{pr.missing}
-                      </Text>
-                      {m.user_id !== profile?.id && isVerified && (pr.iVouched ? (
-                        <Text style={{ color: accent, fontSize: 14, fontWeight: '700' }}>Você já confirmou que conhece ✓</Text>
-                      ) : (
-                        <Button title="Confirmo que conheço" variant="secondary" color={current.crews.color}
-                                onPress={async () => {
-                                  setVouchMsg(null);
-                                  const { data, error: e } = await db.rpc('vouch_member', { p_crew: selected, p_member: m.user_id });
-                                  if (e) { setVouchMsg({ id: m.user_id, text: friendlyError(e), bad: true }); return; }
-                                  setVouchMsg({ id: m.user_id, text: data === 'verified'
-                                    ? `Pronto! @${m.profiles.username} agora é verificado.`
-                                    : 'Confirmação registrada. Agora falta o que está escrito acima.' });
-                                  await load();
-                                }} />
-                      ))}
-                      {m.user_id !== profile?.id && isStaff && !pr.checkedIn && (
-                        <Button title="Fazer check-in (escanear QR)" variant="secondary" color={current.crews.color}
-                                onPress={() => router.push({ pathname: '/escanear', params: { crew: current.crews.id } })} />
-                      )}
-                      {m.user_id === profile?.id && !pr.checkedIn && (
-                        <Button title="Mostrar meu QR pro check-in" variant="secondary" color={current.crews.color}
-                                onPress={() => router.push({ pathname: '/meu-qr', params: { crew: current.crews.id, nome: current.crews.name } })} />
-                      )}
-                      {msg && (
-                        <Text style={{ color: msg.bad ? colors.danger : accent, fontSize: 14 }} accessibilityLiveRegion="polite">{msg.text}</Text>
-                      )}
-                    </View>
-                  );
-                })()}
               </View>
             ))}
           </Section>

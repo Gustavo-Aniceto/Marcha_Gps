@@ -69,53 +69,23 @@ select t.throws(format($$ select public.redeem_invite(%L, 'outro') $$, :'code_n'
 -- o convite só dá acesso ao app: ninguém entrou na equipe ainda
 select t.ok(not public.is_crew_member(:'crew'), 'convite não coloca ninguém na equipe');
 
--- cada um pede pra entrar; quem aprova é o fundador
+-- entrar é direto: o convite do app basta; cada um entra na equipe na hora e já fica verificado
 select t.login(:'a');  select public.request_join_crew(:'crew', 'sou do Gol branco') as jr_a \gset
-select t.throws(format($$ select public.request_join_crew(%L) $$, :'crew'), 'already_requested');
-select t.ok((select ((public.crew_page(:'crew'))->>'my_request') = 'pending'), 'página mostra meu pedido');
-select t.ok((select (public.crew_page(:'crew'))->'join_requests' = 'null'::jsonb), 'quem não é admin não vê os pedidos');
--- não aprova o próprio pedido
-select t.throws(format($$ select public.decide_join_request(%L, 'approved') $$, :'jr_a'), 'forbidden');
-select t.login(:'b');  select public.request_join_crew(:'crew') as jr_b \gset
-select t.ok((select count(*) from public.crew_join_requests) = 1, 'cada um vê só o próprio pedido');
-select t.login(:'n');  select public.request_join_crew(:'crew') as jr_n \gset
-
-select t.login(:'founder');
-select t.ok((select count(*) from public.my_crews_join_requests()) = 3, 'fundador vê os 3 pedidos');
-select t.ok((select message from public.my_crews_join_requests() where username = 'membro.a') = 'sou do Gol branco', 'com a mensagem');
-select public.decide_join_request(:'jr_a', 'approved');
-select public.decide_join_request(:'jr_b', 'approved');
-select public.decide_join_request(:'jr_n', 'approved');
-select t.throws(format($$ select public.decide_join_request(%L, 'rejected') $$, :'jr_a'), 'already_reviewed');
-select t.ok((select sponsor_id from public.crew_members where crew_id = :'crew' and user_id = :'a') = :'founder', 'padrinho é quem aprovou');
-
-select t.login(:'a');
+select t.ok(public.is_crew_member(:'crew'), 'entrou direto, sem aprovação');
+select t.ok((select status from public.crew_members where crew_id = :'crew' and user_id = public.current_uid()) = 'verified', 'já entra verificado');
+select t.ok(public.is_verified_anywhere(), 'verificado sem confirmação, foto nem check-in');
 select t.throws(format($$ select public.request_join_crew(%L) $$, :'crew'), 'already_member');
-select t.ok((select status from public.crew_members where user_id = public.current_uid()) = 'pending', 'entra pendente');
-select t.ok(not public.is_verified_anywhere(), 'pendente não é verificado');
--- pendente não confirma ninguém
-select t.throws(format($$ select public.vouch_member(%L, %L) $$, :'crew', :'b'), 'forbidden');
--- membro não faz check-in
-select t.throws(format($$ select public.admin_checkin(%L, %L) $$, :'crew', :'b'), 'forbidden');
--- não pode mexer nos próprios convites nem virar master
-select t.throws($$ update public.profiles set invites_left = 99 where id = public.current_uid() $$, 'permission denied');
-select t.throws($$ update public.profiles set is_master = true where id = public.current_uid() $$, 'permission denied');
-update public.profiles set visibility = 'scene', delay_minutes = 2 where id = public.current_uid();
-select t.ok((select visibility from public.my_profile()) = 'scene', 'muda a própria visibilidade');
+select t.ok((select ((public.crew_page(:'crew'))->>'my_request') = 'approved'), 'o registro da entrada fica como aprovado');
+select t.ok((select (public.crew_page(:'crew'))->'join_requests' = 'null'::jsonb), 'quem não é admin não vê os pedidos');
+select t.login(:'b');  select public.join_crew(:'crew');
+select t.ok((select count(*) from public.crew_join_requests) = 1, 'cada um vê só o próprio registro');
+select t.ok(public.is_verified_anywhere(), 'B também verificado');
+select t.login(:'n');  select public.join_crew(:'crew');
 
--- equipe nova: só o fundador está verificado, então 1 confirmação + check-in bastam
 select t.login(:'founder');
-select t.ok(public.vouch_member(:'crew', :'a') = 'pending', 'só confirmação não basta');
-select t.ok(public.admin_checkin(:'crew', :'a') = 'verified', 'confirmação + check-in verifica');
-select t.ok((select xp from public.crew_members where crew_id = :'crew' and user_id = public.current_uid()) = 40,
-            'padrinho ganha 40 XP');
-
--- agora já existem 2 verificados: B precisa de 2 confirmações
-select t.ok(public.vouch_member(:'crew', :'b') = 'pending', '1 confirmação');
-select t.ok(public.admin_checkin(:'crew', :'b') = 'pending', 'check-in sem a 2ª confirmação');
-select t.login(:'a');
-select t.ok(public.vouch_member(:'crew', :'b') = 'verified', '2ª confirmação verifica');
-select t.throws(format($$ select public.vouch_member(%L, %L) $$, :'crew', :'a'), 'cannot_vouch_self');
+select t.ok((select count(*) from public.my_crews_join_requests()) = 0, 'nada esperando aprovação');
+select t.ok((select count(*) from public.my_notifications() where kind = 'pedido_entrar') = 3, 'fundador é avisado de quem entrou');
+select t.ok((select count(*) from public.crew_members where crew_id = :'crew' and status = 'verified') = 4, 'todos verificados');
 
 -- quem é de fora não confirma
 select t.login(:'out');

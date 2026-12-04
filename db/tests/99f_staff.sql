@@ -65,24 +65,15 @@ select t.login(:'adm');
 delete from public.events where id = :'ev_dono';
 select t.ok((select count(*) = 0 from public.events where id = :'ev_dono'), 'admin apaga evento');
 
--- pedidos pra entrar: staff vê, é avisado e decide
+-- entrada direta: staff é avisado de quem entrou; não há mais pedido pra decidir
 select t.login(:'novo');
 select public.request_join_crew(:'cs', 'oi') as jr \gset
 select t.login(:'stf');
-select t.ok((select count(*) = 1 from public.my_crews_join_requests()), 'staff vê o pedido');
-select t.ok((select count(*) = 1 from public.crew_join_requests where id = :'jr'), 'staff lê o pedido na tabela');
-select t.ok((select jsonb_array_length((public.crew_page(:'cs'))->'join_requests') = 1), 'página mostra o pedido pra staff');
+select t.ok((select count(*) = 0 from public.my_crews_join_requests()), 'sem pedidos esperando');
+select t.ok((select count(*) = 1 from public.crew_join_requests where id = :'jr' and status = 'approved'), 'staff lê o registro da entrada');
 reset role;
 select t.ok((select count(*) = 1 from public.notifications where user_id = :'stf' and kind = 'pedido_entrar'), 'staff foi avisado');
-set local role authenticated;
-select t.login(:'stf');
-select public.decide_join_request(:'jr', 'approved');
-select t.ok((select status = 'pending' and sponsor_id = :'stf' from public.crew_members where crew_id = :'cs' and user_id = :'novo'), 'staff aprovou');
-
--- check-in de presença
-select public.admin_checkin(:'cs', :'novo');
-reset role;
-select t.ok((select count(*) = 1 from public.member_checkins where crew_id = :'cs' and member_id = :'novo' and admin_id = :'stf'), 'staff fez check-in');
+select t.ok((select status = 'verified' from public.crew_members where crew_id = :'cs' and user_id = :'novo'), 'novo já entra verificado');
 set local role authenticated;
 
 -- membro comum continua sem poder

@@ -1,10 +1,11 @@
 // Descobrir equipes: cards com capa grande, foto da equipe por cima, nome, cidade, membros, fundador, bio e
-// próximo evento (o que o fundador colocou na página). "Pedir pra entrar" abre a página da equipe já no
-// pedido, pra pessoa poder mandar um recado pro fundador. Quem aprova é o fundador (ou admin/staff).
+// próximo evento (o que o fundador colocou na página). "Entrar" é direto: sem pedido nem aprovação.
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Body, Button } from './ui';
+import { db } from '../lib/db';
+import { friendlyError } from '../lib/errors.ts';
 import { Icon, IconName } from './Icon';
 import { CrewCover, CrewLogo } from './CrewArt';
 import { photoUrl } from '../lib/photos';
@@ -30,9 +31,18 @@ function Chip({ icon, text, color = colors.textDim }: { icon: IconName; text: st
   );
 }
 
-// onChanged fica pra quem usa recarregar a lista (o pedido em si acontece na página da equipe)
-export function CrewDirectory({ crews }: { crews: DirCrew[]; onChanged?: () => void }) {
+// onChanged: quem usa recarrega a lista depois que a pessoa entra
+export function CrewDirectory({ crews, onChanged }: { crews: DirCrew[]; onChanged?: () => void }) {
   const router = useRouter();
+  const [joining, setJoining] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  async function join(id: string) {
+    setJoining(id); setErr(null);
+    const { error } = await db.rpc('request_join_crew', { p_crew: id, p_message: null });
+    setJoining(null);
+    if (error) { setErr(friendlyError(error)); return; }
+    onChanged?.();
+  }
   const [q, setQ] = useState('');
   const f = q.trim().toLowerCase();
   const shown = crews.filter((c) => !f || c.name.toLowerCase().includes(f) || c.city.toLowerCase().includes(f));
@@ -44,10 +54,11 @@ export function CrewDirectory({ crews }: { crews: DirCrew[]; onChanged?: () => v
         <TextInput value={q} onChangeText={setQ} placeholder="Buscar equipe ou cidade…" placeholderTextColor={colors.textMuted}
                    accessibilityLabel="Buscar equipe" style={{ flex: 1, color: colors.text, fontSize: 16, minHeight: 46 }} />
       </View>
+      {err ? <Text style={{ color: colors.danger }}>{err}</Text> : null}
       {shown.length === 0 && <Body dim>{crews.length ? 'Nenhuma equipe com esse nome.' : 'Nenhuma equipe liberada ainda.'}</Body>}
       {shown.map((c) => {
         const accent = readableAccent(c.color);
-        const open = (ask = false) => router.push({ pathname: '/equipe/[id]', params: ask ? { id: c.id, pedir: '1' } : { id: c.id } });
+        const open = () => router.push({ pathname: '/equipe/[id]', params: { id: c.id } });
         return (
           <View key={c.id} style={[s.card, { borderColor: c.i_am_member ? accent : colors.line }]}>
             <Pressable onPress={() => open()} accessibilityRole="link" accessibilityLabel={`Abrir página da equipe ${c.name}`}>
@@ -74,18 +85,13 @@ export function CrewDirectory({ crews }: { crews: DirCrew[]; onChanged?: () => v
                   <Icon name="check" size={16} color={accent} />
                   <Text style={[s.tag, { color: accent }]}>VOCÊ FAZ PARTE</Text>
                 </View>
-              ) : c.my_request === 'pending' ? (
-                <View style={s.status}>
-                  <Icon name="clock" size={16} color={colors.textDim} />
-                  <Text style={[s.tag, { color: colors.textDim }]}>PEDIDO ENVIADO · ESPERANDO O FUNDADOR</Text>
-                </View>
               ) : (
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   <View style={{ flex: 1 }}>
                     <Button title="Ver página" variant="secondary" onPress={() => open()} />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Button title="Pedir pra entrar" color={c.color} onPress={() => open(true)} />
+                    <Button title="Entrar" color={c.color} loading={joining === c.id} onPress={() => join(c.id)} />
                   </View>
                 </View>
               )}

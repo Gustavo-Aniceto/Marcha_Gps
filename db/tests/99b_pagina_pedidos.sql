@@ -10,6 +10,8 @@ select t.user(:'dono', 'dono.p', :'cp', 'verified', 'founder');
 select t.user(:'adm', 'adm.p', :'cp', 'verified', 'admin');
 select t.user(:'memb', 'memb.p', :'cp', 'verified');
 select t.user(:'novo', 'novo.p');
+\set fora  'user_2foraP000000000000000p'
+select t.user(:'fora', 'fora.p');
 
 set local role authenticated;
 
@@ -41,42 +43,36 @@ select t.throws(format($$ update public.crews set bio = 'hack' where id = %L $$,
 -- ---------- lista de equipes e pedido ----------
 select t.login(:'novo');
 select t.ok((select not i_am_member and my_request is null from public.crew_directory() where id = :'cp'), 'aparece na lista, sem pedido');
+select t.throws(format($$ select public.request_join_crew(%L, %L) $$, :'cp', repeat('x', 301)), 'message_too_long');
+-- entrar é direto: já é membro verificado, sem esperar ninguém
 select public.request_join_crew(:'cp', 'oi') as jr \gset
-select t.ok((select my_request = 'pending' from public.crew_directory() where id = :'cp'), 'lista mostra pedido enviado');
-select t.throws(format($$ select public.request_join_crew(%L, %L) $$, :'cp', repeat('x', 301)), 'already_requested');
--- cancela e pede de novo
-select public.cancel_join_request(:'cp');
-select t.ok((select my_request = 'cancelled' from public.crew_directory() where id = :'cp'), 'cancelou');
-select public.request_join_crew(:'cp') as jr2 \gset
+select t.ok((select i_am_member and my_request = 'approved' from public.crew_directory() where id = :'cp'), 'entrou direto');
+select t.ok((select status = 'verified' and sponsor_id is null from public.crew_members where crew_id = :'cp' and user_id = :'novo'), 'verificado na hora');
+select t.throws(format($$ select public.join_crew(%L) $$, :'cp'), 'already_member');
 -- não dá pra gravar direto na tabela
-select t.throws(format($$ insert into public.crew_join_requests (crew_id, user_id) values (%L, %L) $$, :'cp', :'novo'), 'permission denied');
+select t.throws(format($$ insert into public.crew_join_requests (crew_id, user_id) values (%L, %L) $$, :'cp', :'fora'), 'permission denied');
+select t.throws(format($$ insert into public.crew_members (crew_id, user_id, status) values (%L, %L, 'verified') $$, :'cp', :'fora'), 'permission denied');
 
--- admin (não só o fundador) decide; membro comum não vê nem decide
+-- membro comum não vê os registros; admin vê quem entrou nas notificações
 select t.login(:'memb');
-select t.ok((select count(*) from public.crew_join_requests) = 0, 'membro comum não vê pedidos');
-select t.throws(format($$ select public.decide_join_request(%L, 'approved') $$, :'jr2'), 'forbidden');
+select t.ok((select count(*) from public.crew_join_requests) = 0, 'membro comum não vê registros dos outros');
 select t.login(:'adm');
-select t.ok((select jsonb_array_length((public.crew_page(:'cp'))->'join_requests') = 1), 'admin vê o pedido na página');
-select public.decide_join_request(:'jr2', 'rejected');
-
--- recusado: espera 7 dias
-select t.login(:'novo');
-select t.throws(format($$ select public.request_join_crew(%L) $$, :'cp'), 'recently_rejected');
-select t.ok(not public.is_crew_member(:'cp'), 'recusado não entra');
+select t.ok((select count(*) from public.my_notifications() where kind = 'pedido_entrar') = 1, 'admin é avisado de quem entrou');
+select t.throws(format($$ select public.decide_join_request(%L, 'rejected') $$, :'jr'), 'already_reviewed');
 
 -- equipe suspensa não recebe pedido
 reset role;
 update public.crews set status = 'suspended' where id = :'cp';
 set local role authenticated;
-select t.login(:'novo');
+select t.login(:'fora');
 select t.throws(format($$ select public.request_join_crew(%L) $$, :'cp'), 'crew_not_active');
 
 -- convite comum: precisa estar verificado em alguma equipe
 reset role;
 update public.crews set status = 'active' where id = :'cp';
-update public.profiles set invites_left = 2 where id in (:'memb', :'novo');
+update public.profiles set invites_left = 2 where id in (:'memb', :'fora');
 set local role authenticated;
-select t.login(:'novo');
+select t.login(:'fora');
 select t.throws($$ select public.create_invite('app') $$, 'forbidden');
 select t.login(:'memb');
 select public.create_invite('app') as code_app \gset

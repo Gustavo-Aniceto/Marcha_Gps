@@ -1,5 +1,5 @@
 // Painel de eventos: lista com capa, data, título, equipe, cidade, local e descrição.
-// Botões: confirmar presença (set_rsvp) e, se a pessoa não é da equipe, pedir pra entrar (request_join_crew).
+// Botões: confirmar presença (set_rsvp) e, se a pessoa não é da equipe, entrar direto (request_join_crew).
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -23,7 +23,7 @@ export interface BoardEvent {
 const MONTH = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
 const WEEK = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
 
-/** Ações do evento (presença e pedir pra entrar), usadas na lista e na página do evento. */
+/** Ações do evento (presença e entrar na equipe), usadas na lista e na página do evento. */
 export function useEventActions(onDone: () => void) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -37,7 +37,7 @@ export function useEventActions(onDone: () => void) {
   return {
     busy, error,
     rsvp: (ev: BoardEvent) => run(`rsvp-${ev.id}`, 'set_rsvp', { p_event: ev.id, p_going: !ev.i_am_going }),
-    join: (ev: BoardEvent) => run(`join-${ev.id}`, 'request_join_crew', { p_crew: ev.crew_id, p_message: `Vi o evento "${ev.title}" no app.` }),
+    join: (ev: BoardEvent) => run(`join-${ev.id}`, 'request_join_crew', { p_crew: ev.crew_id, p_message: null }),
   };
 }
 
@@ -86,10 +86,8 @@ export function EventCard({ ev, actions, onOpen }: { ev: BoardEvent; actions: Re
                   variant={ev.i_am_going ? 'secondary' : 'primary'} loading={actions.busy === `rsvp-${ev.id}`}
                   onPress={() => actions.rsvp(ev)} />
           {!ev.i_am_member && (
-            ev.my_join_request === 'pending'
-              ? <Text style={[s.meta, { textAlign: 'center' }]}>Pedido pra entrar na {ev.crew_name} enviado. O fundador responde.</Text>
-              : <Button title={`Pedir pra entrar na ${ev.crew_name}`} variant="secondary" color={ev.crew_color}
-                        loading={actions.busy === `join-${ev.id}`} onPress={() => actions.join(ev)} />
+            <Button title={`Entrar na ${ev.crew_name}`} variant="secondary" color={ev.crew_color}
+                    loading={actions.busy === `join-${ev.id}`} onPress={() => actions.join(ev)} />
           )}
         </View>
       )}
