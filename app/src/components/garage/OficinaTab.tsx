@@ -9,7 +9,7 @@ import { db } from '../../lib/db';
 import { friendlyError } from '../../lib/errors.ts';
 import { colors, fonts } from '../../theme/tokens.ts';
 import {
-  FLOORS, KINDS, MAX_ITEMS, PLACE_TEXT, firstFree, itemAt, kindLabel, newItemId, placeError, rotated, toPayload,
+  FLOORS, KINDS, MAX_ITEMS, PLACE_TEXT, firstFree, itemAt, kindLabel, movedBy, newItemId, placeError, rotated, toPayload,
   type Floor, type GarageItem,
 } from '../../lib/garageBoard.ts';
 
@@ -93,6 +93,19 @@ export function OficinaTab({ cars, onOpenCar }: { cars: GarageCar[]; onOpenCar: 
     tapCell(x, y);
   }
 
+  function step(dx: number, dy: number) {
+    if (!selected) return;
+    const r = movedBy(items, selected, dx, dy);
+    if ('error' in r) { setError(PLACE_TEXT[r.error]); return; }
+    setItems((l) => l.map((i) => (i.id === selected.id ? r.item : i))); setError(null); setMsg(null);
+  }
+  function moveMyCar() {
+    const car = visible.find((i) => i.kind === 'car');
+    if (!car) return;
+    setEdit(true); setSelectedId(car.id); setError(null);
+    setMsg('Use as setas ou toque numa casa vazia pra levar o carro. Depois é só salvar.');
+  }
+
   function rotate() {
     if (!selected) return;
     const r = rotated(items, selected);
@@ -141,6 +154,9 @@ export function OficinaTab({ cars, onOpenCar }: { cars: GarageCar[]; onOpenCar: 
 
       {!edit && !empty && (
         <View style={{ flexDirection: 'row', gap: 10 }}>
+          {visible.some((i) => i.kind === 'car') && (
+            <View style={{ flex: 1 }}><Button title="Mexer no carro" onPress={moveMyCar} /></View>
+          )}
           <View style={{ flex: 1 }}><Button title="Editar garagem" variant="secondary" onPress={() => { setEdit(true); setMsg(null); }} /></View>
         </View>
       )}
@@ -155,7 +171,20 @@ export function OficinaTab({ cars, onOpenCar }: { cars: GarageCar[]; onOpenCar: 
               <Text style={{ color: colors.neon, fontWeight: '700' }}>
                 {selected.kind === 'car' && selected.car_id ? `${carMap[selected.car_id]?.make ?? ''} ${carMap[selected.car_id]?.model ?? ''}`.trim() : kindLabel(selected.kind)} escolhido
               </Text>
-              <Body dim>Toque numa casa vazia do tabuleiro pra mover.</Body>
+              <Body dim>Use as setas pra andar uma casa, ou toque numa casa vazia pra levar direto.</Body>
+              <View style={{ alignSelf: 'center', gap: 8 }}>
+                {([[['↖', 'esquerda-cima', -1, 0], ['↗', 'direita-cima', 0, -1]], [['↙', 'esquerda-baixo', 0, 1], ['↘', 'direita-baixo', 1, 0]]] as const).map((row, ri) => (
+                  <View key={ri} style={{ flexDirection: 'row', gap: 8, justifyContent: 'center' }}>
+                    {row.map(([ch, name, dx, dy]) => (
+                      <Pressable key={name} onPress={() => step(dx, dy)} accessibilityRole="button" accessibilityLabel={`Andar para ${name}`}
+                                 style={({ pressed }) => ({ width: 64, height: 48, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(201,238,98,0.55)',
+                                                            backgroundColor: 'rgba(201,238,98,0.12)', alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+                        <Text style={{ color: colors.neon, fontSize: 24, fontWeight: '700' }}>{ch}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                ))}
+              </View>
               <View style={{ flexDirection: 'row', gap: 10 }}>
                 {(selected.kind === 'car' || selected.kind === 'lift') && (
                   <View style={{ flex: 1 }}><Button title="Girar" variant="secondary" onPress={rotate} /></View>

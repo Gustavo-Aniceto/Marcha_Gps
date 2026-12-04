@@ -94,6 +94,13 @@ export function rotated(items: GarageItem[], it: GarageItem): GarageItem | null 
   return null;
 }
 
+/** Anda a peça `dx`/`dy` casas (setas da oficina). Devolve a peça no lugar novo ou o motivo de não dar. */
+export function movedBy(items: GarageItem[], it: GarageItem, dx: number, dy: number): { item: GarageItem } | { error: Exclude<PlaceError, null> } {
+  const next = { ...it, x: it.x + dx, y: it.y + dy };
+  const err = placeError(items, next);
+  return err ? { error: err } : { item: next };
+}
+
 /** Onde colocar um carro (ou peça) pela primeira vez: primeira posição livre, do meio pra fora. */
 export function firstFree(items: GarageItem[], kind: ItemKind): { x: number; y: number; rot: 0 | 1 } | null {
   const order: [number, number][] = [];

@@ -212,3 +212,4 @@ GPS com cara de videogame pra quem curte carro. Slogan: **"Carros modificados e 
 - **Dependências** (`npm audit`, sem lockfile no repo): 0 críticas; app 6 altas + 6 moderadas e wrangler 3 altas, todas de ferramentas de build/deploy (CLI do Expo, postcss, tar, minimatch). Corrigir pede Expo 54 → 58: deixado pra depois do lançamento.
 - Botões: auditoria achou 1 só-ícone sem rótulo (avatar do comentário); corrigido.
 - Vídeo do acesso antecipado: versão WebM gerada (4,9 MB); MP4 fica pra WhatsApp/Instagram.
+- **Oficina: mover o carro.** Botão "Mexer no carro" abre a edição já com o carro escolhido; setas diagonais (`movedBy` em `garageBoard.ts`) andam uma casa, ou toca numa casa vazia. Mesmas regras de encaixe do banco.

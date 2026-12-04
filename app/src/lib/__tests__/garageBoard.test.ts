@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cellsOf, placeError, rotated, firstFree, carMatrix, project, drawOrder, itemAt, toPayload, MAX_ITEMS, type GarageItem } from '../garageBoard.ts';
+import { cellsOf, placeError, rotated, firstFree, carMatrix, project, drawOrder, itemAt, toPayload, movedBy, MAX_ITEMS, type GarageItem } from '../garageBoard.ts';
 
 const it = (kind: GarageItem['kind'], x: number, y: number, rot: 0 | 1 = 0, id = `${kind}${x}${y}`): GarageItem => ({ id, kind, x, y, rot, car_id: kind === 'car' ? 'c1' : null });
 
@@ -85,4 +85,16 @@ test('itemAt devolve o carro quando está em cima do elevador', () => {
 
 test('payload leva só o que o banco quer', () => {
   assert.deepEqual(toPayload([it('car', 1, 2, 1), it('plant', 5, 5)]), [{ kind: 'car', x: 1, y: 2, rot: 1, car_id: 'c1' }, { kind: 'plant', x: 5, y: 5, rot: 0 }]);
+});
+
+test('setas: anda uma casa, para na borda e nas peças', () => {
+  const car = it('car', 4, 4, 0);
+  const r = movedBy([car], car, 0, -1);
+  assert.ok('item' in r && r.item.y === 3);
+  assert.deepEqual(movedBy([car], it('car', 8, 0, 0), 1, 0), { error: 'fora' });
+  const box = it('toolbox', 6, 4);
+  assert.deepEqual(movedBy([car, box], car, 1, 0), { error: 'ocupado' });
+  const lift = it('lift', 4, 4, 0);
+  const low = it('car', 4, 5, 0);
+  assert.ok('item' in movedBy([low, lift], low, 0, -1)); // carro pode subir no elevador
 });
