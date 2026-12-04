@@ -24,6 +24,7 @@ import { verificationProgress, type Vouch } from '../../src/lib/verification.ts'
 interface Crew { id: string; name: string; color: string; button_shape: ButtonShape; city_id: string; avatar_key: string | null; cover_key?: string | null }
 interface MyMembership { role: 'founder' | 'admin' | 'staff' | 'member'; status: 'pending' | 'verified'; crews: Crew }
 interface Member { user_id: string; role: string; status: string; xp: number; profiles: { username: string; avatar_key: string | null } }
+interface MasterInvite { code: string; label: string | null; max_uses: number; uses: number; expires_at: string; created_at: string; users: { username: string; at: string }[] }
 interface OpenInvite { code: string; expires_at: string }
 interface JoinRequest {
   id: string; crew_id: string; crew_name: string; username: string; avatar_key: string | null;
@@ -57,6 +58,7 @@ export default function Equipes() {
   const [formSent, setFormSent] = useState(false);
   const [master, setMaster] = useState<string | null>(null);
   const [openInvites, setOpenInvites] = useState<OpenInvite[]>([]);
+  const [masterInvites, setMasterInvites] = useState<MasterInvite[]>([]);
   const [founderInvite, setFounderInvite] = useState<string | null>(null);
   const [founderCodes, setFounderCodes] = useState<FounderCode[]>([]);
   const [joinRequests, setJoinRequests] = useState<JoinRequest[]>([]);
@@ -107,6 +109,8 @@ export default function Equipes() {
     if (profile.is_master) {
       const { data: fc } = await db.rpc('master_founder_codes');
       setFounderCodes((fc ?? []) as FounderCode[]);
+      const { data: mi } = await db.rpc('master_invites');
+      setMasterInvites((mi ?? []) as MasterInvite[]);
     }
   }, [profile, selected]);
 
@@ -354,7 +358,8 @@ export default function Equipes() {
       </>}
 
       {view === 'adm' && profile?.is_master && (
-        <AdmPanel founderCodes={founderCodes} requests={pendingCrewRequests} founderInvite={founderInvite} openInvites={openInvites}
+        <AdmPanel founderCodes={founderCodes} requests={pendingCrewRequests} founderInvite={founderInvite} openInvites={openInvites} masterInvites={masterInvites}
+                  onShared={async (max, days, label) => { const code = await call('create_shared_invite', { p_max: max, p_days: days, p_label: label || null }); return (code as string) ?? null; }}
                   onFounderInvite={async () => { const code = await call('create_invite', { p_kind: 'founder' }); if (code) setFounderInvite(code as string); }}
                   onBatch={async (count, days) => { await call('create_invites_batch', { p_count: count, p_days: days }); }}
                   onReview={(id, decision) => call('review_crew_request', { p_request: id, p_decision: decision, p_note: null })}
@@ -365,12 +370,20 @@ export default function Equipes() {
 }
 
 /** Painel do Adm Master: convites da campanha (em lote), códigos de fundador e equipes pedidas. */
-function AdmPanel({ founderCodes, requests, founderInvite, openInvites, onFounderInvite, onBatch, onReview, router }: {
+function AdmPanel({ founderCodes, requests, founderInvite, openInvites, masterInvites, onShared, onFounderInvite, onBatch, onReview, router }: {
   founderCodes: FounderCode[]; requests: Request[]; founderInvite: string | null; openInvites: OpenInvite[];
+  masterInvites: MasterInvite[]; onShared: (max: number, days: number, label: string) => Promise<string | null>;
   onFounderInvite: () => void; onBatch: (count: number, days: number) => Promise<void>;
   onReview: (id: string, decision: 'approved' | 'more_info' | 'rejected') => void; router: ReturnType<typeof useRouter>;
 }) {
   const [count, setCount] = useState(20);
+  const [sharedMax, setSharedMax] = useState(100);
+  const [sharedLabel, setSharedLabel] = useState('');
+  const [sharedBusy, setSharedBusy] = useState(false);
+  const [sharedCode, setSharedCode] = useState<string | null>(null);
+  const shared = masterInvites.filter((i) => i.max_uses > 1);
+  const singles = masterInvites.filter((i) => i.max_uses === 1);
+  const singlesUsed = singles.filter((i) => i.uses > 0).length;
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const free = founderCodes.filter((f) => !f.used_at).length;
@@ -397,20 +410,63 @@ function AdmPanel({ founderCodes, requests, founderInvite, openInvites, onFounde
         ))}
       </Section>
 
-      <Section title="Convites da campanha" icon="ticket" count={openInvites.length} right={<Mono color={colors.neon}>ILIMITADO</Mono>}>
+      <Section title="Código único da campanha" icon="ticket" count={shared.length} defaultOpen
+               right={<Mono color={colors.neon}>{`${shared.reduce((n, i) => n + i.uses, 0)} ENTRARAM`}</Mono>}>
+        <Body dim>Um código só, que muita gente usa (ex.: o link do Instagram). Fecha sozinho quando chega no limite. Abaixo você vê quem já usou.</Body>
+        <Pills options={[50, 100, 300, 1000].map((n) => ({ value: n, label: `${n} pessoas` }))} value={sharedMax} onChange={setSharedMax} />
+        <Field label="Nome do código (opcional)" value={sharedLabel} onChangeText={setSharedLabel} placeholder="Ex.: Instagram, Royal Club" maxLength={60} />
+        <Button title="Criar código único" loading={sharedBusy}
+                onPress={async () => { setSharedBusy(true); const c = await onShared(sharedMax, 30, sharedLabel.trim()); setSharedBusy(false); if (c) { setSharedCode(c); setSharedLabel(''); } }} />
+        {sharedCode && <InviteCard code={sharedCode} kind="app" />}
+        {shared.map((i) => {
+          const full = i.uses >= i.max_uses;
+          const expired = new Date(i.expires_at).getTime() < Date.now();
+          return (
+            <View key={i.code} style={{ gap: 6, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.line }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <Text selectable style={{ color: colors.text, fontSize: 17, fontWeight: '700', letterSpacing: 1 }}>{i.code}</Text>
+                <Mono color={full || expired ? colors.textDim : colors.neon}>{full ? 'CHEIO' : expired ? 'VENCIDO' : 'ABERTO'}</Mono>
+              </View>
+              {i.label ? <Text style={{ color: colors.textDim, fontSize: 14 }}>{i.label}</Text> : null}
+              <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.line, overflow: 'hidden' }}>
+                <View style={{ width: `${Math.min(100, (i.uses / i.max_uses) * 100)}%`, height: 6, backgroundColor: colors.neon }} />
+              </View>
+              <Text style={{ color: colors.textMuted, fontSize: 13 }}>
+                {i.uses} de {i.max_uses} usaram · vale até {new Date(i.expires_at).toLocaleDateString('pt-BR')}
+              </Text>
+              {i.users.length > 0 && (
+                <Text style={{ color: colors.textDim, fontSize: 13, lineHeight: 19 }}>
+                  ✓ {i.users.slice(-30).map((u) => `@${u.username}`).join('  ')}{i.users.length > 30 ? `  (+${i.users.length - 30} antes)` : ''}
+                </Text>
+              )}
+              <Button title="Copiar código + link" variant="secondary"
+                      onPress={() => { copyText(`${i.code}  ${inviteLink(i.code)}`); }} />
+            </View>
+          );
+        })}
+      </Section>
+
+      <Section title="Convites individuais" icon="ticket" count={singles.length} right={<Mono color={colors.neon}>{`${singlesUsed} USADOS`}</Mono>}>
         <Body dim>Pra campanha (ex.: quem seguir no Instagram ganha acesso antecipado): gere vários de uma vez. Cada um vale pra uma pessoa, por 30 dias.</Body>
         <Pills options={[10, 20, 50, 100].map((n) => ({ value: n, label: `${n}` }))} value={count} onChange={setCount} />
         <Button title={`Gerar ${count} convites`} loading={busy}
                 onPress={async () => { setBusy(true); setMsg(null); await onBatch(count, 30); setBusy(false); setMsg(`${count} convites novos prontos.`); }} />
         {openInvites.length > 0 && <Button title={`Copiar todos (${openInvites.length})`} variant="secondary" onPress={copyAll} />}
         {msg && <Text style={{ color: colors.textDim, fontSize: 13 }}>{msg}</Text>}
-        {openInvites.slice(0, 30).map((i) => (
-          <View key={i.code} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 34 }}>
-            <Text selectable style={{ color: colors.text, fontSize: 16, fontWeight: '700', letterSpacing: 1 }}>{i.code}</Text>
-            <Text style={{ color: colors.textMuted, fontSize: 12 }}>até {new Date(i.expires_at).toLocaleDateString('pt-BR')}</Text>
-          </View>
-        ))}
-        {openInvites.length > 30 && <Body dim>+ {openInvites.length - 30} (o "Copiar todos" leva todos).</Body>}
+        {singles.slice(0, 40).map((i) => {
+          const used = i.uses > 0;
+          return (
+            <View key={i.code} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 34, gap: 8,
+                                        opacity: used ? 0.75 : 1 }}>
+              <Text selectable style={{ color: used ? colors.textDim : colors.text, fontSize: 16, fontWeight: '700', letterSpacing: 1,
+                                        textDecorationLine: used ? 'line-through' : 'none' }}>{i.code}</Text>
+              {used
+                ? <Mono color={colors.neon}>{`✓ USADO · @${i.users[0]?.username ?? '—'}`}</Mono>
+                : <Text style={{ color: colors.textMuted, fontSize: 12 }}>livre até {new Date(i.expires_at).toLocaleDateString('pt-BR')}</Text>}
+            </View>
+          );
+        })}
+        {singles.length > 40 && <Body dim>+ {singles.length - 40} (o "Copiar todos" leva os livres).</Body>}
       </Section>
 
       <Section title="Códigos de fundador" icon="flag" count={founderCodes.length} right={<Mono color={colors.textDim}>{`${free} LIVRES`}</Mono>}>
