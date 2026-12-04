@@ -5,6 +5,7 @@ import { Platform, Pressable, Text, View } from 'react-native';
 import { Body, Button, Card, ErrorText, Screen, Title } from '../src/components/ui';
 import { CarMarker } from '../src/components/CarMarker';
 import { GameBoard } from '../src/components/GameBoard';
+import { Tacho } from '../src/components/Tacho';
 import { GameCarCard } from '../src/components/GameCarCard';
 import { useGameCar } from '../src/lib/useGameCar';
 import {
@@ -121,62 +122,85 @@ export default function Arrancada() {
   const btnColor = phase === 'armed' ? '#3DDC84' : phase === 'run' ? (inGreen(s.rpm) ? colors.neon : colors.panelAlt) : colors.neon;
   const verdict = result && reactionVerdict(result.reaction);
 
+  const showHint = phase === 'run' ? (s.limiter ? 'CORTE DE GIRO! TROQUE!' : inGreen(s.rpm) ? 'TROCA AGORA!' : '') : '';
+  const lampOn = (n: number) => phase === 'lights' && ambers >= n;
+  const bulbs: { on: boolean; c: string }[] = [
+    { on: lampOn(1), c: '#FFB020' }, { on: lampOn(2), c: '#FFB020' }, { on: lampOn(3), c: '#FFB020' },
+    { on: phase === 'armed' || phase === 'run', c: '#3DDC84' },
+  ];
+  const trackPad = CAR / 2;
+  const markY = (m: number) => (1 - m / TRACK_M) * (h - CAR) + trackPad;
+
   return (
     <Screen scroll>
       <Title back="/jogos" sub="Largue no verde e troque de marcha na faixa verde">Arrancada</Title>
       <GameCarCard g={g} />
-      <Card style={{ gap: 10 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 10 }} accessibilityLabel="Sinal de largada">
-          {[1, 2, 3].map((n) => <View key={n} style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: ambers >= n && phase === 'lights' ? '#FFB020' : '#2A2D35' }} />)}
-          <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: phase === 'armed' || phase === 'run' ? '#3DDC84' : phase === 'foul' ? '#FF4D4D' : '#2A2D35' }} />
-        </View>
-        <View style={{ flexDirection: 'row', height: 300, borderRadius: 16, overflow: 'hidden', backgroundColor: '#15171C', borderWidth: 1, borderColor: colors.line }}
-              onLayout={(e) => setH(e.nativeEvent.layout.height)}>
-          <View style={{ flex: 1, borderRightWidth: 1, borderColor: colors.line }}>
-            <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 6, backgroundColor: '#fff', opacity: 0.8 }} />
-            <View style={{ position: 'absolute', left: 0, right: 0, top: myTop, alignItems: 'center' }}>
-              <CarMarker color={look?.color ?? '#B9C0CB'} body={look?.body_type} tint={look?.tint} spoiler={look?.spoiler} size={CAR} heading={0} />
+      <Card style={{ gap: 12 }}>
+        {/* árvore de largada */}
+        <View style={{ alignSelf: 'center', flexDirection: 'row', gap: 12, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 18, backgroundColor: '#0C0D10', borderWidth: 1, borderColor: '#2B303A' }} accessibilityLabel="Sinal de largada">
+          {bulbs.map((b, i) => (
+            <View key={i} style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: b.on ? `${b.c}33` : 'transparent' }}>
+              <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: b.on ? b.c : phase === 'foul' && i === 3 ? '#FF4D4D' : '#23262E', borderWidth: 1, borderColor: b.on ? '#FFFFFF55' : '#343843' }} />
             </View>
-            <Text style={{ position: 'absolute', bottom: 4, left: 8, color: colors.textMuted, fontSize: 11 }}>Você</Text>
-          </View>
-          <View style={{ flex: 1 }}>
-            <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 6, backgroundColor: '#fff', opacity: 0.8 }} />
-            {rival && (
-              <View style={{ position: 'absolute', left: 0, right: 0, top: rvTop, alignItems: 'center', opacity: 0.75 }}>
-                <CarMarker color="#7A8494" size={CAR} heading={0} />
+          ))}
+        </View>
+
+        {/* pista */}
+        <View style={{ flexDirection: 'row', height: 320, borderRadius: 18, overflow: 'hidden', backgroundColor: '#17191F', borderWidth: 1, borderColor: '#2B303A' }}
+              onLayout={(e) => setH(e.nativeEvent.layout.height)}>
+          {/* marcas de distância */}
+          {[100, 200, 300].map((m) => (
+            <View key={m} pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: markY(m), height: 1, backgroundColor: '#FFFFFF', opacity: 0.07 }}>
+              <Text style={{ position: 'absolute', left: 6, top: -14, color: '#8D95A6', fontSize: 10, fontWeight: '700' }}>{m} m</Text>
+            </View>
+          ))}
+          {[0, 1].map((lane) => (
+            <View key={lane} style={{ flex: 1, borderRightWidth: lane === 0 ? 2 : 0, borderStyle: 'dashed', borderColor: '#FFFFFF33' }}>
+              {/* linha de chegada quadriculada */}
+              <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 12, flexDirection: 'row', flexWrap: 'wrap', overflow: 'hidden' }} pointerEvents="none">
+                {Array.from({ length: 24 }, (_, i) => <View key={i} style={{ width: '12.5%', height: 6, backgroundColor: (i + Math.floor(i / 8)) % 2 === 0 ? '#F2F2F2' : '#14161A' }} />)}
               </View>
-            )}
-            <Text style={{ position: 'absolute', bottom: 4, left: 8, color: colors.textMuted, fontSize: 11 }} numberOfLines={1}>
-              {rival ? `${label(rival)} · ${formatEt(rival.best)}` : 'Sem rival ainda'}
-            </Text>
+              {/* largada */}
+              <View style={{ position: 'absolute', bottom: 8, left: 14, right: 14, height: 2, backgroundColor: '#FFFFFF', opacity: 0.35 }} pointerEvents="none" />
+              <View style={{ position: 'absolute', left: 0, right: 0, top: lane === 0 ? myTop : rvTop, alignItems: 'center', opacity: lane === 0 ? 1 : (rival ? 0.7 : 0) }}>
+                {lane === 0
+                  ? <CarMarker color={look?.color ?? '#B9C0CB'} body={look?.body_type} tint={look?.tint} spoiler={look?.spoiler} size={CAR} heading={0} />
+                  : <CarMarker color="#7A8494" size={CAR} heading={0} />}
+              </View>
+              <Text style={{ position: 'absolute', bottom: 12, left: 8, right: 4, color: '#8D95A6', fontSize: 11, fontWeight: '700' }} numberOfLines={1}>
+                {lane === 0 ? 'Você' : rival ? `${label(rival)} · ${formatEt(rival.best)}` : 'Sem rival ainda'}
+              </Text>
+            </View>
+          ))}
+          {/* progresso */}
+          <View style={{ position: 'absolute', right: 8, top: 18, bottom: 10, width: 4, borderRadius: 2, backgroundColor: '#FFFFFF14' }} pointerEvents="none">
+            <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: `${Math.round((running ? s.d / TRACK_M : 0) * 100)}%`, borderRadius: 2, backgroundColor: colors.neon }} />
           </View>
         </View>
 
         {/* conta-giros */}
-        <View onLayout={(e) => setTachW(e.nativeEvent.layout.width)} style={{ height: 26, borderRadius: 13, backgroundColor: '#15171C', overflow: 'hidden', borderWidth: 1, borderColor: colors.line }}>
-          <View style={{ position: 'absolute', left: GREEN_ZONE[0] * tachW, width: (GREEN_ZONE[1] - GREEN_ZONE[0]) * tachW, top: 0, bottom: 0, backgroundColor: 'rgba(61,220,132,0.35)' }} />
-          <View style={{ position: 'absolute', left: 0, width: Math.max(4, s.rpm * tachW), top: 0, bottom: 0, backgroundColor: s.limiter ? '#FF4D4D' : inGreen(s.rpm) ? colors.neon : '#5B6270', opacity: running ? 0.9 : 0.3 }} />
-        </View>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text style={{ color: colors.text, fontFamily: fonts.mono, fontWeight: '800' }}>{running ? `${s.gear + 1}ª / ${GEAR_COUNT}` : '—'}</Text>
-          <Text style={{ color: colors.text, fontFamily: fonts.mono, fontWeight: '800' }}>{running ? `${Math.round(s.v * 3.6)} km/h` : '—'}</Text>
-          <Text style={{ color: colors.text, fontFamily: fonts.mono, fontWeight: '800' }}>{running ? `${Math.round(s.d)} m` : `${TRACK_M} m`}</Text>
-        </View>
+        <Tacho rpm={s.rpm} gear={s.gear + 1} kmh={Math.round(s.v * 3.6)} limiter={s.limiter} active={running} />
+        <Text style={{ minHeight: 20, textAlign: 'center', fontFamily: fonts.display, fontWeight: '900', fontSize: 16, letterSpacing: 1, color: s.limiter ? '#FF4D4D' : colors.neon }}>{showHint}</Text>
+        <Text style={{ textAlign: 'center', color: colors.textDim, fontFamily: fonts.mono, fontWeight: '700' }}>{running ? `${Math.round(s.d)} m de ${TRACK_M} m` : `${TRACK_M} m`}</Text>
 
         <Pressable onPressIn={press} accessibilityRole="button" accessibilityLabel={btn} disabled={blocked && (phase === 'ready' || phase === 'done' || phase === 'foul')}
-                   style={{ minHeight: 76, opacity: blocked && (phase === 'ready' || phase === 'done' || phase === 'foul') ? 0.4 : 1, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: btnColor }}>
-          <Text style={{ color: btnColor === colors.panelAlt ? colors.text : '#0B0D10', fontFamily: fonts.display, fontSize: 24, fontWeight: '900' }}>{btn}</Text>
+                   style={({ pressed }) => ({ minHeight: 80, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: btnColor,
+                                              opacity: blocked && (phase === 'ready' || phase === 'done' || phase === 'foul') ? 0.4 : pressed ? 0.85 : 1,
+                                              borderWidth: 2, borderColor: phase === 'armed' ? '#C8FFE0' : 'transparent' })}>
+          <Text style={{ color: btnColor === colors.panelAlt ? colors.text : '#0B0D10', fontFamily: fonts.display, fontSize: 26, fontWeight: '900', letterSpacing: 0.5 }}>{btn}</Text>
         </Pressable>
-        <Text style={{ color: colors.textMuted, fontSize: 12, textAlign: 'center' }}>
-          {Platform.OS === 'web' ? 'Dá pra usar a barra de espaço também.' : ' '} Toque na hora do verde e a cada troca, com o giro na faixa verde.
+        <Text style={{ color: colors.textMuted, fontSize: 12, textAlign: 'center', lineHeight: 17 }}>
+          Toque quando acender o verde e depois a cada troca, com o ponteiro na faixa verde. {Platform.OS === 'web' ? 'No computador, a barra de espaço também vale.' : ''}
         </Text>
       </Card>
 
       {phase === 'foul' && <Card accent="#FF4D4D"><Body>Queimou a largada! Espere o sinal verde acender antes de tocar.</Body></Card>}
       {phase === 'done' && result && (
         <Card accent={result.isBest ? colors.neon : undefined} style={{ gap: 6 }}>
-          <Text style={{ color: colors.textMuted, fontSize: 12, fontWeight: '700' }}>{verdict?.label}{result.reaction != null ? ` · reação ${result.reaction} ms` : ''}</Text>
-          <Text style={{ color: colors.text, fontFamily: fonts.display, fontSize: 34, fontWeight: '900' }}>{formatEt(result.total)}</Text>
+          <Text style={{ color: verdict?.tone === 'bom' ? colors.neon : verdict?.tone === 'ruim' ? '#FF8A8A' : colors.textMuted, fontSize: 12, fontWeight: '800' }}>
+            {verdict?.label}{result.reaction != null ? ` · reação ${result.reaction} ms` : ''}
+          </Text>
+          <Text style={{ color: colors.text, fontFamily: fonts.display, fontSize: 40, fontWeight: '900', letterSpacing: -1 }}>{formatEt(result.total)}</Text>
           {result.error ? <ErrorText>{result.error}</ErrorText> : (
             <Text style={{ color: result.isBest ? colors.neon : colors.textDim, fontWeight: '700' }}>
               {result.isBest ? 'Novo recorde seu!' : `Seu melhor: ${result.best ? formatEt(result.best) : '—'}`}

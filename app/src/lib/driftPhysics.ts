@@ -27,11 +27,12 @@ export interface DriftState {
   bestChain: number;  // maior sequência guardada
   done: boolean;
   hp: number;         // potência usada no jogo (cv)
+  slide: number;      // 0..1: o quanto o carro está "solto" (pneu escorregando); sobe com freio de mão ou esterço forte em velocidade
 }
 
 export const newDrift = (hp: number = HP_REF): DriftState => ({
   t: 0, x: 0, y: ARENA_R - 9, h: 0, vx: 6, vy: 0, score: 0, pending: 0, driftT: 0, idle: 0, mult: 1, slip: 0,
-  drifting: false, hits: 0, hitFlash: 0, bestChain: 0, done: false, hp: clampHp(hp),
+  drifting: false, hits: 0, hitFlash: 0, bestChain: 0, done: false, hp: clampHp(hp), slide: 0,
 });
 
 export const totalScore = (s: DriftState) => Math.round(s.score + s.pending);
@@ -54,14 +55,25 @@ export function step(s0: DriftState, input: DriftInput, dt: number): DriftState 
   const pw = Math.min(2.2, Math.max(0.3, s.hp / HP_REF));
   const vMax = 14 + 8 * Math.min(1.5, pw);
   if (vf < vMax) vf += (input.handbrake ? 7 : 13) * Math.pow(pw, 0.6) * dt;
-  vf *= Math.exp(-(input.handbrake ? 0.35 : 0.12) * dt);
+  vf *= Math.exp(-(0.12 + 0.12 * s.slide) * dt);
 
-  // esterço: gira mais com velocidade
-  const yaw = input.steer * 2.3 * Math.min(1, speed / 8);
+  // "solto": freio de mão solta o carro de uma vez; esterço forte em velocidade solta aos poucos; sem nada, ele volta a agarrar
+  const hard = input.steer !== 0 && speed > 12;
+  let slide = s.slide;
+  if (input.handbrake) slide = Math.min(1, slide + 5 * dt);
+  else if (hard) slide = Math.min(0.85, slide + 1.5 * dt);
+  else slide = Math.max(0, slide - (input.steer === 0 ? 1.6 : 0.5) * dt);
+  s.slide = slide;
+
+  // esterço: gira mais com velocidade e ainda mais com o carro solto (traseira escorrega); passou de ~50° o carro se
+  // estabiliza sozinho pra não virar rodopio na primeira escorregada
+  const slip0 = vf > 0.5 ? Math.atan2(Math.abs(vl), vf) : 0;
+  const calm = 1 - Math.min(1, Math.max(0, (slip0 - 0.5) / 0.4)) * (Math.sign(vl) === input.steer * -1 || input.steer === 0 ? 0.2 : 1.0);
+  const yaw = input.steer * (2.2 + 0.9 * slide) * Math.max(0.45, Math.min(1, speed / 8)) * calm;
   s.h += yaw * dt;
 
-  // aderência lateral: com freio de mão ou esterço forte em alta, o carro escorrega
-  const grip = input.handbrake ? 1.1 : speed > 15 && input.steer !== 0 ? 3.4 : 7;
+  // aderência lateral: agarrado = 7 (o carro segue a frente); solto = 1,1 (o carro desliza de lado por quase 1 s)
+  const grip = 7 - 5.9 * slide;
   // recompõe componentes na nova direção (a velocidade no mundo não muda quando só gira)
   const nfx = Math.cos(s.h), nfy = Math.sin(s.h), nlx = -nfy, nly = nfx;
   const wvx = vf * fx + vl * lx, wvy = vf * fy + vl * ly;
@@ -88,7 +100,8 @@ export function step(s0: DriftState, input: DriftInput, dt: number): DriftState 
     crashed = true;
   }
   if (crashed) {
-    s.hits += 1; s.hitFlash = 0.5;
+    if (s.hitFlash <= 0) s.hits += 1; // encostado na parede conta uma batida só
+    s.hitFlash = 0.5;
     s.pending = 0; s.driftT = 0; s.mult = 1; s.idle = 0; s.drifting = false;
     s.vx *= 0.55; s.vy *= 0.55;
   }

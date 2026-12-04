@@ -2,7 +2,7 @@
 // Pontua pelo ângulo e pela sequência sem bater. Nada vem do GPS.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
-import Svg, { Circle, G, Polyline } from 'react-native-svg';
+import Svg, { Circle, Defs, G, Polyline, RadialGradient, Stop } from 'react-native-svg';
 import { Body, Card, ErrorText, Screen, Title } from '../src/components/ui';
 import { PartEl } from '../src/components/CarMarker';
 import { GameBoard } from '../src/components/GameBoard';
@@ -72,7 +72,12 @@ export default function Drift() {
       let s = st.current;
       for (let k = 0; k < 2 && !s.done; k++) s = step(s, inp, dt / 2);
       st.current = s;
-      if (s.drifting && n++ % 2 === 0) { trail.current.push([s.x, s.y]); if (trail.current.length > 160) trail.current.shift(); }
+      if (s.drifting && n++ % 2 === 0) {
+        // marcas das duas rodas de trás
+        const fx = Math.cos(s.h), fy = Math.sin(s.h), bx = s.x - fx * 1.6, by = s.y - fy * 1.6;
+        trail.current.push([bx - fy * 0.85, by + fx * 0.85, bx + fy * 0.85, by - fx * 0.85]);
+        if (trail.current.length > 140) trail.current.shift();
+      } else if (!s.drifting && trail.current.length && n++ % 3 === 0) trail.current.shift(); // marca some aos poucos
       frame((x) => x + 1);
       if (s.done) { finish(); return; }
       raf.current = requestAnimationFrame(tick);
@@ -116,7 +121,19 @@ export default function Drift() {
             <Circle r={ARENA_R * 0.66} fill="none" stroke="#FFFFFF" strokeOpacity={0.06} strokeWidth={0.4} strokeDasharray="2 3" />
             <Circle r={CONE_R} fill="#FF7A1A" stroke="#FFD2A8" strokeWidth={0.8} />
             <Circle r={CONE_R * 0.5} fill="#FFB36B" />
-            {trail.current.length > 1 && <Polyline points={trail.current.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')} fill="none" stroke="#FFFFFF" strokeOpacity={0.2} strokeWidth={1.1} strokeLinejoin="round" />}
+            <Defs>
+              <RadialGradient id="smoke" cx="0.5" cy="0.5" r="0.5">
+                <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.5} />
+                <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
+              </RadialGradient>
+            </Defs>
+            {trail.current.length > 1 && [0, 1].map((k) => (
+              <Polyline key={k} points={trail.current.map((p) => `${p[k * 2].toFixed(1)},${p[k * 2 + 1].toFixed(1)}`).join(' ')}
+                        fill="none" stroke="#0A0B0E" strokeOpacity={0.75} strokeWidth={0.9} strokeLinejoin="round" />
+            ))}
+            {s.drifting && trail.current.slice(-8).map((p, i, a) => (
+              <Circle key={i} cx={(p[0] + p[2]) / 2} cy={(p[1] + p[3]) / 2} r={1.6 + (a.length - i) * 0.55} fill="url(#smoke)" opacity={0.25 + 0.75 * (i / a.length)} />
+            ))}
             <G transform={`translate(${s.x.toFixed(2)} ${s.y.toFixed(2)}) rotate(${deg.toFixed(1)}) scale(${CAR_SCALE})`}>
               {parts.map((p, i) => <PartEl key={i} p={p} />)}
             </G>
@@ -130,6 +147,17 @@ export default function Drift() {
             </View>
           )}
         </View>
+        {running && (
+          <View style={{ gap: 6 }}>
+            <View style={{ height: 8, borderRadius: 4, backgroundColor: '#15171C', overflow: 'hidden' }}>
+              <View style={{ height: 8, width: `${Math.round(Math.min(1, s.drifting ? (s.driftT % 1.5) / 1.5 : 0) * 100)}%`, backgroundColor: colors.neon }} />
+            </View>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <Text style={{ color: s.drifting ? colors.neon : colors.textMuted, fontFamily: fonts.mono, fontWeight: '800' }}>{s.drifting ? `DRIFT ${Math.round(s.slip * 57.3)}°` : 'Solte o carro de lado'}</Text>
+              <Text style={{ color: colors.textDim, fontFamily: fonts.mono, fontWeight: '800' }}>{s.pending > 0 ? `+${formatPoints(Math.round(s.pending))}` : ''}</Text>
+            </View>
+          </View>
+        )}
         {running && s.hitFlash > 0 && <Text style={{ color: '#FF4D4D', fontWeight: '800', textAlign: 'center' }}>Bateu! A sequência zerou.</Text>}
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Hold label="◀" onChange={(v) => { input.current.left = v; }} />
