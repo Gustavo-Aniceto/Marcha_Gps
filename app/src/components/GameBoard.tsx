@@ -1,26 +1,50 @@
 // Ranking de um minijogo (da equipe ou geral). `onRows` entrega as linhas pra tela usar (ex.: rival da arrancada).
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { Card, Pills } from './ui';
-import { fetchBoard, GAME_INFO, type BoardRow, type GameId, type Scope } from '../lib/minijogos';
+import { useRouter } from 'expo-router';
+import { fetchBoard, fetchCrewBoard, GAME_INFO, type BoardRow, type CrewRow, type GameId, type Scope } from '../lib/minijogos';
 import { colors, fonts } from '../theme/tokens.ts';
 
 export function GameBoard({ game, refreshKey = 0, onRows }: { game: GameId; refreshKey?: number; onRows?: (rows: BoardRow[], scope: Scope) => void }) {
-  const [scope, setScope] = useState<Scope>('equipe');
+  const router = useRouter();
+  const [view, setView] = useState<Scope | 'equipes'>('equipe');
+  const scope: Scope = view === 'equipes' ? 'geral' : view;
+  const [crews, setCrews] = useState<CrewRow[] | null>(null);
   const [rows, setRows] = useState<BoardRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(async () => {
+    if (view === 'equipes') {
+      const c = await fetchCrewBoard(game);
+      setCrews(c.rows); setError(c.error ?? null);
+      return;
+    }
     const r = await fetchBoard(game, scope);
     setRows(r.rows); setError(r.error ?? null); onRows?.(r.rows, scope);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [game, scope]);
-  useEffect(() => { setRows(null); load(); }, [load, refreshKey]);
+  }, [game, view]);
+  useEffect(() => { setRows(null); setCrews(null); load(); }, [load, refreshKey]);
   const info = GAME_INFO[game];
   return (
     <Card style={{ gap: 10 }}>
       <Text style={{ color: colors.text, fontFamily: fonts.display, fontSize: 17, fontWeight: '800' }}>Ranking · {info.title}</Text>
-      <Pills<Scope> options={[{ value: 'equipe', label: 'Minha equipe' }, { value: 'geral', label: 'Geral' }]} value={scope} onChange={setScope} />
-      {rows === null ? <ActivityIndicator color={colors.neon} /> : error ? (
+      <Pills<Scope | 'equipes'> options={[{ value: 'equipe', label: 'Minha equipe' }, { value: 'geral', label: 'Geral' }, { value: 'equipes', label: 'Equipes' }]} value={view} onChange={setView} />
+      {view === 'equipes' ? (
+        (view === 'equipes' && crews === null && !error) ? <ActivityIndicator color={colors.neon} /> : error ? <Text style={{ color: colors.textMuted }}>{error}</Text> :
+        (crews ?? []).length === 0 ? <Text style={{ color: colors.textMuted, lineHeight: 20 }}>Nenhuma equipe pontuou ainda. Chame o pessoal da sua equipe!</Text> :
+        (crews ?? []).map((c) => (
+          <Pressable key={c.crew_id} onPress={() => router.push(`/equipe/${c.crew_id}` as never)} accessibilityRole="button" accessibilityLabel={`Equipe ${c.name}`}
+                     style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40 }}>
+            <Text style={{ width: 26, color: c.rank_pos <= 3 ? colors.neon : colors.textMuted, fontFamily: fonts.mono, fontWeight: '800' }}>{c.rank_pos}</Text>
+            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c.color || colors.textMuted }} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: c.is_mine ? colors.neon : colors.text, fontWeight: c.is_mine ? '800' : '600' }} numberOfLines={1}>{c.name}{c.is_mine ? ' (sua)' : ''}</Text>
+              <Text style={{ color: colors.textMuted, fontSize: 11 }}>{c.players} {c.players === 1 ? 'piloto' : 'pilotos'}</Text>
+            </View>
+            <Text style={{ color: colors.textDim, fontFamily: fonts.mono, fontWeight: '700' }}>{info.unit(c.best)}</Text>
+          </Pressable>
+        ))
+      ) : rows === null ? <ActivityIndicator color={colors.neon} /> : error ? (
         <Text style={{ color: colors.textMuted }}>{error}</Text>
       ) : rows.length === 0 ? (
         <Text style={{ color: colors.textMuted, lineHeight: 20 }}>

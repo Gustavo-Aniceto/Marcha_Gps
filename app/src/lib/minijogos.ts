@@ -5,6 +5,7 @@ import { friendlyError } from './errors.ts';
 export type GameId = 'arrancada' | 'drift';
 export type Scope = 'equipe' | 'geral';
 export interface BoardRow { rank_pos: number; user_id: string; username: string; display_name: string | null; best: number; is_me: boolean }
+export interface CrewRow { rank_pos: number; crew_id: string; name: string; color: string | null; best: number; players: number; is_mine: boolean }
 export interface Submitted { best: number | null; is_best: boolean; plays: number | null }
 
 export async function submitScore(game: GameId, score: number): Promise<{ ok: true; r: Submitted } | { ok: false; error: string }> {
@@ -17,6 +18,20 @@ export async function fetchBoard(game: GameId, scope: Scope): Promise<{ rows: Bo
   const { data, error } = await db.rpc('game_leaderboard', { p_game: game, p_scope: scope });
   if (error) return { rows: [], error: friendlyError(error) };
   return { rows: ((data ?? []) as BoardRow[]).map((r) => ({ ...r, rank_pos: Number(r.rank_pos) })) };
+}
+
+export async function fetchCrewBoard(game: GameId): Promise<{ rows: CrewRow[]; error?: string }> {
+  const { data, error } = await db.rpc('game_crew_leaderboard', { p_game: game });
+  if (error) return { rows: [], error: friendlyError(error) };
+  return { rows: ((data ?? []) as CrewRow[]).map((r) => ({ ...r, rank_pos: Number(r.rank_pos), players: Number(r.players) })) };
+}
+
+/** Meu melhor em cada jogo (tabela game_best, leitura só do dono). */
+export async function fetchMyBest(): Promise<Partial<Record<GameId, number>>> {
+  const { data } = await db.from('game_best').select('game,best');
+  const out: Partial<Record<GameId, number>> = {};
+  for (const r of (data ?? []) as { game: GameId; best: number }[]) out[r.game] = r.best;
+  return out;
 }
 
 export const GAME_INFO: Record<GameId, { title: string; sub: string; unit: (n: number) => string; route: string }> = {

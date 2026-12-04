@@ -11,7 +11,8 @@ import { useGameCar } from '../src/lib/useGameCar';
 import {
   GEAR_COUNT, GREEN_ZONE, TRACK_M, ghostDistance, newRace, reactionVerdict, shiftUp, step, formatEt, inGreen, type RaceState,
 } from '../src/lib/dragRace.ts';
-import { fetchBoard, submitScore, type BoardRow } from '../src/lib/minijogos';
+import { fetchBoard, submitScore } from '../src/lib/minijogos';
+import { loadLastRun, saveLastRun } from '../src/lib/lastRun';
 import { colors, fonts } from '../src/theme/tokens.ts';
 
 type Phase = 'ready' | 'lights' | 'armed' | 'run' | 'done' | 'foul';
@@ -25,7 +26,8 @@ export default function Arrancada() {
   const [phase, setPhase] = useState<Phase>('ready');
   const [ambers, setAmbers] = useState(0);
   const [, frame] = useState(0);
-  const [rival, setRival] = useState<BoardRow | null>(null);
+  // fantasma = a sua puxada anterior (ou, na primeira vez, o seu melhor tempo do ranking)
+  const [rival, setRival] = useState<{ best: number; label: string } | null>(null);
   const [h, setH] = useState(300);
   const [tachW, setTachW] = useState(260);
   const [result, setResult] = useState<{ total: number; reaction: number | null; best: number | null; isBest: boolean; error?: string } | null>(null);
@@ -37,16 +39,15 @@ export default function Arrancada() {
   const reaction = useRef<number | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const raf = useRef(0);
-  const rivalRef = useRef<BoardRow | null>(null);
-  const setP = (p: Phase) => { phaseRef.current = p; setPhase(p); };
+    const setP = (p: Phase) => { phaseRef.current = p; setPhase(p); };
   const clearTimers = () => { timers.current.forEach(clearTimeout); timers.current = []; };
 
   useEffect(() => {
     (async () => {
-      const eq = await fetchBoard('arrancada', 'equipe');
-      let pick = eq.rows.find((r) => !r.is_me);
-      if (!pick) pick = (await fetchBoard('arrancada', 'geral')).rows.find((r) => !r.is_me);
-      rivalRef.current = pick ?? null; setRival(pick ?? null);
+      const last = await loadLastRun('arrancada');
+      if (last) { setRival({ best: last, label: 'Sua puxada anterior' }); return; }
+      const mine = (await fetchBoard('arrancada', 'geral')).rows.find((r) => r.is_me);
+      if (mine) setRival({ best: mine.best, label: 'Seu melhor tempo' });
     })();
     return () => { clearTimers(); cancelAnimationFrame(raf.current); };
   }, []);
@@ -56,6 +57,7 @@ export default function Arrancada() {
     const total = Math.round(sim.current.t * 1000 + (reaction.current ?? 0));
     setP('done');
     const r = await submitScore('arrancada', total);
+    saveLastRun('arrancada', total); lastTotal.current = total;
     setResult(r.ok ? { total, reaction: reaction.current, best: r.r.best, isBest: r.r.is_best } : { total, reaction: reaction.current, best: null, isBest: false, error: r.error });
     setBoardKey((k) => k + 1);
   }, []);
@@ -82,7 +84,9 @@ export default function Arrancada() {
     loop();
   }, [loop]);
 
+  const lastTotal = useRef<number | null>(null);
   const start = () => {
+    if (lastTotal.current) setRival({ best: lastTotal.current, label: 'Sua puxada anterior' });
     clearTimers(); cancelAnimationFrame(raf.current);
     sim.current = newRace(); reaction.current = null; setResult(null); setAmbers(0); setP('lights');
     const wait = 500 + Math.random() * 1500;
@@ -117,7 +121,6 @@ export default function Arrancada() {
   const myTop = (1 - (running ? s.d : 0) / TRACK_M) * (h - CAR);
   const sinceGreen = phase === 'run' ? performance.now() - greenAt.current : phase === 'done' && rival ? rival.best : 0;
   const rvTop = (1 - (rival && (phase === 'run' || phase === 'done') ? ghostDistance(rival.best, sinceGreen) : 0) / TRACK_M) * (h - CAR);
-  const label = (r: BoardRow) => r.display_name || `@${r.username}`;
   const btn = phase === 'ready' ? 'Preparar' : phase === 'lights' ? 'Espere o verde…' : phase === 'armed' ? 'LARGAR!' : phase === 'run' ? 'MARCHA!' : 'Correr de novo';
   const btnColor = phase === 'armed' ? '#3DDC84' : phase === 'run' ? (inGreen(s.rpm) ? colors.neon : colors.panelAlt) : colors.neon;
   const verdict = result && reactionVerdict(result.reaction);
@@ -165,10 +168,10 @@ export default function Arrancada() {
               <View style={{ position: 'absolute', left: 0, right: 0, top: lane === 0 ? myTop : rvTop, alignItems: 'center', opacity: lane === 0 ? 1 : (rival ? 0.7 : 0) }}>
                 {lane === 0
                   ? <CarMarker color={look?.color ?? '#B9C0CB'} body={look?.body_type} tint={look?.tint} spoiler={look?.spoiler} size={CAR} heading={0} />
-                  : <CarMarker color="#7A8494" size={CAR} heading={0} />}
+                  : <CarMarker color={look?.color ?? '#7A8494'} body={look?.body_type} tint={look?.tint} spoiler={look?.spoiler} size={CAR} heading={0} />}
               </View>
               <Text style={{ position: 'absolute', bottom: 12, left: 8, right: 4, color: '#8D95A6', fontSize: 11, fontWeight: '700' }} numberOfLines={1}>
-                {lane === 0 ? 'Você' : rival ? `${label(rival)} · ${formatEt(rival.best)}` : 'Sem rival ainda'}
+                {lane === 0 ? 'Você' : rival ? `${rival.label} · ${formatEt(rival.best)}` : 'Corra uma vez e ela vira seu rival'}
               </Text>
             </View>
           ))}
@@ -204,7 +207,7 @@ export default function Arrancada() {
           {result.error ? <ErrorText>{result.error}</ErrorText> : (
             <Text style={{ color: result.isBest ? colors.neon : colors.textDim, fontWeight: '700' }}>
               {result.isBest ? 'Novo recorde seu!' : `Seu melhor: ${result.best ? formatEt(result.best) : '—'}`}
-              {rival && result.total < rival.best ? ` · Você ganhou de ${label(rival)}!` : rival ? ` · ${label(rival)} foi mais rápido` : ''}
+              {rival && result.total < rival.best ? ` · Você ganhou da ${rival.label.toLowerCase()}!` : rival ? ` · A ${rival.label.toLowerCase()} foi mais rápida` : ''}
             </Text>
           )}
         </Card>

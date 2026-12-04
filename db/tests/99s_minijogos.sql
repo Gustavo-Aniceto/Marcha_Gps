@@ -57,6 +57,13 @@ select t.ok((select count(*) = 0 from public.game_leaderboard('arrancada', 'equi
 -- sem equipe: só eu no ranking da equipe
 select t.login('u_j_sem');
 select t.ok((select count(*) = 1 from public.game_leaderboard('arrancada', 'equipe')), 'sem equipe vê só a si mesmo');
+-- ranking das equipes: melhor marca de cada equipe (sem o bloqueado), menor tempo primeiro
+select t.login('u_j_ana');
+select t.ok((select array_agg(name order by rank_pos) = array['Outra equipe jogos', 'Equipe jogos'] from public.game_crew_leaderboard('arrancada')), 'equipes: ordem pelo melhor tempo');
+select t.ok((select best = 10800 from public.game_crew_leaderboard('arrancada') where name = 'Equipe jogos'), 'melhor da equipe ignora bloqueado');
+select t.ok((select is_mine from public.game_crew_leaderboard('arrancada') where name = 'Equipe jogos'), 'marca a minha equipe');
+select t.ok((select count(*) = 1 from public.game_crew_leaderboard('drift')), 'drift: só equipes com pontuação');
+select t.throws($$ select * from public.game_crew_leaderboard('x') $$, 'jogo_invalido');
 -- exportação inclui os jogos
 select t.login('u_j_ana');
 select t.ok(jsonb_array_length(public.my_data_export() -> 'minijogos') = 2, 'exportação traz os melhores dos jogos');
