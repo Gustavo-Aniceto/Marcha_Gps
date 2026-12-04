@@ -1,6 +1,8 @@
 <!doctype html><meta charset="utf-8"><title>teste 3d</title>
 <body style="margin:0;background:#0E1014;color:#fff;font:12px sans-serif">
 <svg id="s" viewBox="0 0 600 396" width="900" height="594"></svg>
+<div id="st" style="position:fixed;left:8px;top:8px">carregando…</div>
+<script>window.addEventListener("error",e=>{document.getElementById("st").textContent="ERRO "+e.message});window.addEventListener("unhandledrejection",e=>{document.getElementById("st").textContent="REJ "+e.reason});</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -25,6 +27,6 @@ new GLTFLoader().load('/models/car/sedan-sports.glb',(g)=>{
  for(const [rel,cx,cy] of [[135,5,5],[225,8,2]]){root.rotation.y=(90-rel)*Math.PI/180;r.render(sc,cam);
   const url=r.domElement.toDataURL();const m=P(cx,cy);
   svg.insertAdjacentHTML('beforeend',`<image href="${url}" x="${m.x-W/2}" y="${m.y-W/2-DY}" width="${W}" height="${W}"/>`);}
- document.title='pronto';
+ document.title='pronto';document.getElementById('st').textContent='pronto';
 },undefined,(er)=>{document.title='erro '+er;});
 </script>
