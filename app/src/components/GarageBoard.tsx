@@ -276,6 +276,9 @@ export function GarageBoard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showWorker, itemsKey]);
   const fl = FLOORS.find((x) => x.id === floor) ?? FLOORS[0];
+  const H = 46, T = 9;
+  const sel = selectedId ? items.find((i) => i.id === selectedId) : null;
+  const P = project;
   const ordered = useMemo(() => drawOrder(items), [items]);
   const lifts = useMemo(() => items.filter((i) => i.kind === 'lift'), [items]);
   const onLift = (car: GarageItem) => lifts.some((l) => cellsOf(l).some(([lx, ly]) => cellsOf(car).some(([cx, cy]) => cx === lx && cy === ly)));
