@@ -43,11 +43,14 @@ export function Tile({ icon, label, onPress, accent = colors.neon, badge }:
   { icon: IconName; label: string; onPress: () => void; accent?: string; badge?: number }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label}
-               style={({ pressed }) => ({ flexBasis: '30%', flexGrow: 1, minHeight: 86, borderRadius: 18, borderWidth: 1, borderColor: colors.line,
+               style={({ pressed }) => ({ flexBasis: '30%', flexGrow: 1, minHeight: 104, borderRadius: 18, borderWidth: 1, borderColor: colors.line,
                                           backgroundColor: pressed ? colors.panelAlt : colors.panel, alignItems: 'center', justifyContent: 'center',
                                           gap: 8, paddingHorizontal: 6 })}>
       <View>
-        <Icon name={icon} size={24} color={accent} />
+        <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.panelAlt, borderWidth: 1, borderColor: accent + '55',
+                       alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name={icon} size={22} color={accent} />
+        </View>
         {!!badge && (
           <View style={{ position: 'absolute', top: -6, right: -12, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: colors.danger,
                          alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>

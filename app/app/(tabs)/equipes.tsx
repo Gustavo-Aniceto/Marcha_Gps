@@ -13,13 +13,15 @@ import { copyText, inviteLink } from '../../src/lib/share';
 import { colors, corner, type ButtonShape } from '../../src/theme/tokens.ts';
 import { InviteCard } from '../../src/components/InviteCard';
 import { Avatar } from '../../src/components/Avatar';
+import { CrewCover, CrewLogo } from '../../src/components/CrewArt';
+import { photoUrl } from '../../src/lib/photos';
 import { CrewDirectory, type DirCrew } from '../../src/components/CrewDirectory';
 import { EventsBoard } from '../../src/components/EventsBoard';
 import { IconBadge } from '../../src/components/Icon';
 import { Section, Tile } from '../../src/components/Section';
 import { verificationProgress, type Vouch } from '../../src/lib/verification.ts';
 
-interface Crew { id: string; name: string; color: string; button_shape: ButtonShape; city_id: string; avatar_key: string | null }
+interface Crew { id: string; name: string; color: string; button_shape: ButtonShape; city_id: string; avatar_key: string | null; cover_key?: string | null }
 interface MyMembership { role: 'founder' | 'admin' | 'staff' | 'member'; status: 'pending' | 'verified'; crews: Crew }
 interface Member { user_id: string; role: string; status: string; xp: number; profiles: { username: string; avatar_key: string | null } }
 interface OpenInvite { code: string; expires_at: string }
@@ -67,7 +69,7 @@ export default function Equipes() {
   const load = useCallback(async () => {
     if (!profile) return;
     const { data } = await db.from('crew_members')
-      .select('role, status, crews(id, name, color, button_shape, city_id, avatar_key)').eq('user_id', profile.id);
+      .select('role, status, crews(id, name, color, button_shape, city_id, avatar_key, cover_key)').eq('user_id', profile.id);
     const list = (data ?? []) as unknown as MyMembership[];
     setMine(list);
     const crewId = selected ?? list[0]?.crews.id ?? null;
@@ -148,7 +150,7 @@ export default function Equipes() {
   }
 
   const tabs: { v: Tab; l: string; badge?: number }[] = [
-    { v: 'minha', l: 'Minha equipe', badge: joinRequests.length },
+    { v: 'minha', l: 'Minha equipe' },
     { v: 'descobrir', l: 'Descobrir' },
     { v: 'eventos', l: 'Eventos' },
     ...(profile?.is_master ? [{ v: 'adm' as Tab, l: 'Adm', badge: pendingCrewRequests.length }] : []),
@@ -172,17 +174,31 @@ export default function Equipes() {
         {current ? (
           <Pressable onPress={() => router.push({ pathname: '/equipe/[id]', params: { id: current.crews.id } })} accessibilityRole="link"
                      accessibilityLabel={`Abrir a página da ${current.crews.name}`}
-                     style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: corner.card,
-                                                borderWidth: 1, borderColor: accent, backgroundColor: pressed ? colors.panelAlt : colors.panel })}>
-            <Avatar username={current.crews.name} avatarKey={current.crews.avatar_key} size={60} ring={accent} />
-            <View style={{ flex: 1, gap: 3 }}>
-              <Text style={{ color: colors.text, fontSize: 21, fontWeight: '800' }} numberOfLines={1}>{current.crews.name}</Text>
-              <Mono color={accent}>{ROLE[current.role] ?? current.role.toUpperCase()}</Mono>
-              <Text style={{ color: colors.textMuted, fontSize: 13 }}>
-                {members.length} {members.length === 1 ? 'membro' : 'membros'}
-              </Text>
+                     style={({ pressed }) => ({ borderRadius: corner.card, borderWidth: 1, borderColor: accent, overflow: 'hidden',
+                                                backgroundColor: pressed ? colors.panelAlt : colors.panel })}>
+            <CrewCover name={current.crews.name} color={current.crews.color} accent={accent} uri={photoUrl(current.crews.cover_key ?? null)} height={120} fontSize={40} />
+            <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12, paddingHorizontal: 14, marginTop: -34 }}>
+              <CrewLogo name={current.crews.name} accent={accent} uri={photoUrl(current.crews.avatar_key)} size={68} />
+              <View style={{ flex: 1, paddingBottom: 4 }}>
+                <Text style={{ color: colors.text, fontSize: 21, fontWeight: '800' }} numberOfLines={1}>{current.crews.name}</Text>
+              </View>
+              <Text style={{ color: accent, fontSize: 24, paddingBottom: 4 }}>›</Text>
             </View>
-            <Text style={{ color: accent, fontSize: 22 }}>›</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, padding: 14, paddingTop: 10 }}>
+              <View style={{ borderRadius: 999, borderWidth: 1, borderColor: accent, paddingHorizontal: 10, paddingVertical: 5 }}>
+                <Mono color={accent}>{ROLE[current.role] ?? current.role.toUpperCase()}</Mono>
+              </View>
+              <View style={{ borderRadius: 999, backgroundColor: colors.panelAlt, paddingHorizontal: 10, paddingVertical: 5 }}>
+                <Text style={{ color: colors.textDim, fontSize: 13, fontWeight: '600' }}>
+                  {members.length} {members.length === 1 ? 'membro' : 'membros'}
+                </Text>
+              </View>
+              {crewConvoys.length > 0 && (
+                <View style={{ borderRadius: 999, backgroundColor: colors.panelAlt, paddingHorizontal: 10, paddingVertical: 5 }}>
+                  <Text style={{ color: accent, fontSize: 13, fontWeight: '700' }}>{crewConvoys.length} {crewConvoys.length === 1 ? 'comboio rodando' : 'comboios rodando'}</Text>
+                </View>
+              )}
+            </View>
           </Pressable>
         ) : (
           <Card>
@@ -190,6 +206,26 @@ export default function Equipes() {
             <Body dim>Ache a sua em Descobrir e toque em Entrar. É direto, sem esperar aprovação.</Body>
             <Button title="Ver as equipes da cena" onPress={() => setTab('descobrir')} />
           </Card>
+        )}
+
+        {/* ---------- quem vê meu carro no mapa ---------- */}
+        {profile && current && (
+          <Pressable onPress={() => router.push('/visibilidade' as never)} accessibilityRole="button"
+                     accessibilityLabel="Mudar quem vê meu carro no mapa"
+                     style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: corner.card,
+                                                borderWidth: 1, borderColor: profile.visibility === 'ghost' ? colors.warn : colors.line,
+                                                backgroundColor: pressed ? colors.panelAlt : colors.panel })}>
+            <IconBadge name="pin" color={profile.visibility === 'ghost' ? colors.warn : accent} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={{ color: colors.text, fontWeight: '700', fontSize: 15 }}>
+                {profile.visibility === 'ghost' ? 'Você está no modo Fantasma' : profile.visibility === 'crew' ? 'Sua equipe vê seu carro no mapa' : 'Seu carro aparece na Cena ao vivo'}
+              </Text>
+              <Text style={{ color: colors.textMuted, fontSize: 13 }}>
+                {profile.visibility === 'ghost' ? 'Ninguém te vê no mapa. Toque pra aparecer pra galera.' : 'Toque pra mudar quem te vê.'}
+              </Text>
+            </View>
+            <Text style={{ color: colors.textMuted, fontSize: 22 }}>›</Text>
+          </Pressable>
         )}
 
         {/* ---------- atalhos ---------- */}
