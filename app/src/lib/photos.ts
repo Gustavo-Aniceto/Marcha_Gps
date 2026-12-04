@@ -2,6 +2,7 @@
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { authToken } from './db';
 import { MAX_UPLOAD_BYTES, SHRINK_STEPS, resizeTarget } from './photoSize';
+import { reportError } from './reportErrors';
 
 const base = process.env.EXPO_PUBLIC_FOTOS_URL;
 
@@ -34,15 +35,28 @@ export async function uploadPhoto(uri: string, kind: PhotoKind): Promise<string>
   if (!base) throw new Error('upload_failed');
   const token = await authToken();
   if (!token) throw new Error('not_authenticated');
-  const file = await shrink(uri);
-  const type = 'image/jpeg';
-  const res = await fetch(`${base}/upload?tipo=${kind}`, {
+  let file: Blob;
+  try { file = await shrink(uri); }
+  catch (e) {
+    // alguns navegadores (ex.: o do Instagram) travam no redimensionamento: manda a foto como veio, se for formato aceito e pequena
+    reportError(e instanceof Error ? e : new Error(`shrink: ${String(e)}`));
+    const raw = await (await fetch(uri)).blob();
+    if (!/^image\/(jpeg|png|webp)$/.test(raw.type) || raw.size > 2.5 * 1024 * 1024) throw new Error('upload_failed');
+    file = raw;
+  }
+  const type = file.type && /^image\/(jpeg|png|webp)$/.test(file.type) ? file.type : 'image/jpeg';
+  const send = () => fetch(`${base}/upload?tipo=${kind}`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': type },
     body: file,
   });
+  let res: Response;
+  try { res = await send(); } catch { res = await send().catch(() => { throw new Error('upload_failed'); }); } // 1 nova tentativa (rede ruim)
   if (res.status === 413) throw new Error('photo_too_big');
-  if (!res.ok) throw new Error('upload_failed');
+  if (!res.ok) {
+    reportError(new Error(`upload ${kind}: ${res.status} ${await res.text().catch(() => '')}`.slice(0, 300)));
+    throw new Error('upload_failed');
+  }
   const { key } = (await res.json()) as { key: string };
   return key;
 }

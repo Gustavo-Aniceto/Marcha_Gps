@@ -22,6 +22,7 @@ import { colors, fonts } from '../../src/theme/tokens.ts';
 import { BODIES, CAR_COLORS, type BodyType } from '../../src/lib/carBodies.ts';
 import { guessSummary, guessToCar } from '../../src/lib/carGuess.ts';
 import { analyzeCar, carErrorText, RoutingError } from '../../src/lib/routing';
+import { reportError } from '../../src/lib/reportErrors';
 import { photoDataUri, photoUrl, uploadPhoto } from '../../src/lib/photos';
 import { OficinaTab, type GarageCar } from '../../src/components/garage/OficinaTab';
 import { FichaTab } from '../../src/components/garage/FichaTab';
@@ -100,6 +101,7 @@ export default function Garagem() {
       // reconheceu a marca: abre a ficha FIPE já no modelo certo pra pessoa só confirmar
       if (filled.make) openFipe({ make: filled.make, model: filled.model, year: car.year ? Number(car.year) : null });
     } catch (e) {
+      reportError(e instanceof Error ? e : new Error(`analisar: ${String(e)}`));
       setAiError(carErrorText(e instanceof RoutingError ? e.message : e instanceof Error ? e.message : ''));
     } finally {
       setAnalyzing(false);
@@ -172,9 +174,15 @@ export default function Garagem() {
     setBusy(true); setError(null);
     // fotos novas do carro sobem junto (ficam guardadas no carro)
     let photo_paths = car.photo_paths ?? [];
+    // se a foto não subir, o carro salva mesmo assim (sem perder o que a pessoa preencheu) e avisa
+    let photoFail: string | null = null;
     if (photos.length) {
-      try { photo_paths = await Promise.all(photos.map((u) => uploadPhoto(u, 'carro'))); }
-      catch (x) { setBusy(false); setError(friendlyError(x)); return; }
+      const up: string[] = [];
+      for (const u of photos) {
+        try { up.push(await uploadPhoto(u, 'carro')); }
+        catch (x) { photoFail = friendlyError(x); }
+      }
+      if (up.length) photo_paths = up;
     }
     const row = {
       photo_paths,
@@ -193,12 +201,13 @@ export default function Garagem() {
     if (e) console.warn('garagem: salvar carro', e);
     if (e || !data) { setError(e ? friendlyError(e) : 'Não consegui salvar. Tenta de novo.'); return; }
     const savedId = (data as { id: string }).id;
-    setPhotos([]);
+    if (!photoFail) setPhotos([]);
     await loadCars(savedId);
     const onMap = car.id ? car.is_active : cars.length === 0;
     setMsg(onMap
       ? 'Salvo! É esse carrinho que aparece no GPS e na Cena ao vivo, com o seu @.'
       : 'Salvo na garagem. Toque em "Usar este no mapa" quando for sair com ele.');
+    if (photoFail) { setMsg(null); setError(`O carro foi salvo, mas a foto não subiu. ${photoFail} Escolha a foto de novo e salve outra vez.`); }
   }
 
   const boardCars: GarageCar[] = cars.filter((c) => c.id).map((c) => ({

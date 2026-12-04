@@ -415,6 +415,10 @@ export default function Mapa() {
             <View style={[s.dot, { backgroundColor: share ? '#3DDC84' : ui.sub }]} />
             <Text style={[s.cenaText, { color: ui.text }]}>Cena ao vivo · {others.length + (position ? 1 : 0)}</Text>
           </Pressable>
+          <Pressable style={[s.musicBtn, { top: insets.top + (convoy ? 108 : 62), backgroundColor: ui.button, borderColor: ui.border }]}
+                     onPress={() => { setMenu(false); setMusicOpen(true); }} accessibilityRole="button" accessibilityLabel="Música: Spotify">
+            <Icon name="music" size={17} color={ui.icon} stroke={2} />
+          </Pressable>
           {convoy && (
             <Pressable style={[s.cenaPill, { top: insets.top + 62, backgroundColor: convoyAlertText ? 'rgba(28,18,6,0.95)' : ui.button,
                                              borderColor: convoyAlertText ? colors.warn : ui.border, maxWidth: 260 }]}
@@ -431,9 +435,6 @@ export default function Mapa() {
               <Text style={[s.menuHead, { color: ui.sub }]}>
                 {share ? (profile?.visibility === 'scene' ? 'Você aparece na Cena ao vivo' : 'Você aparece só pra sua equipe') : 'Modo fantasma: ninguém te vê'}
               </Text>
-              <Pressable style={s.menuItem} onPress={() => { setMenu(false); setMusicOpen(true); }} accessibilityRole="button">
-                <Text style={[s.menuText, { color: ui.text }]}>Música (Spotify)</Text>
-              </Pressable>
               {[
                 { l: 'Favoritos, casa e trabalho', to: '/favoritos' },
                 { l: 'Quem vê meu carro', to: '/visibilidade' },
@@ -734,6 +735,7 @@ const s = StyleSheet.create({
   round: { alignItems: 'center', justifyContent: 'center', borderWidth: 1,
            shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 4 },
   menuBtn: { position: 'absolute', top: 48, left: 14, width: 46, height: 46, borderRadius: 23 },
+  musicBtn: { position: 'absolute', right: 14, width: 34, height: 34, borderRadius: 17, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   cenaPill: { position: 'absolute', top: 52, right: 14, height: 38, borderRadius: 19, borderWidth: 1, paddingHorizontal: 14,
               flexDirection: 'row', alignItems: 'center', gap: 8,
               shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 4 },

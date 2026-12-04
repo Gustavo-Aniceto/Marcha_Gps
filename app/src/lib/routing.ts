@@ -59,12 +59,18 @@ export async function checkInvite(code: string): Promise<InviteCheck> {
 }
 
 /** IA olha as fotos (data URI JPEG) e diz tipo, cor, marca e modelo do carro. */
-export function analyzeCar(photos: string[]) {
-  return call<CarGuess>('/carro/analisar', {
+export async function analyzeCar(photos: string[]) {
+  const go = () => call<CarGuess>('/carro/analisar', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ fotos: photos }),
   });
+  try { return await go(); }
+  catch (e) {
+    // a IA às vezes engasga na primeira: tenta mais uma vez antes de desistir
+    if (e instanceof RoutingError && e.message === 'ia_indisponivel') { await new Promise((r) => setTimeout(r, 1500)); return go(); }
+    throw e;
+  }
 }
 
 /** Mensagem pros erros do "montar pelas fotos". */
