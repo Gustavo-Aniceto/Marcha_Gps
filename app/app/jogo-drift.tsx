@@ -129,8 +129,7 @@ export default function Drift() {
   return (
     <Screen scroll>
       <Title back="/jogos" sub="Jogue o carro de lado e emende as derrapadas sem bater">Drift</Title>
-      <GameCarCard g={g} />
-      <Card style={{ gap: 12 }}><LayoutPicker game="drift" value={layout.id} onChange={setLayoutId} /><TrackPicker value={track.id} onChange={setTrack} /></Card>
+      {(!g.car || g.needsHp) && <GameCarCard g={g} />}
       <Card style={{ gap: 10 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
           <Text style={{ color: colors.text, fontFamily: fonts.display, fontSize: 30, fontWeight: '900' }}>{formatPoints(running || phase === 'done' ? totalScore(s) : 0)}</Text>
@@ -165,9 +164,19 @@ export default function Drift() {
             </G>
           </Svg>
           {phase !== 'run' && !(!g.car || g.needsHp) && (
-            <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(8,9,12,0.55)' }}>
+            <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: 'rgba(8,9,12,0.66)', padding: 16 }}>
+              {phase === 'done' && result ? (
+                <>
+                  <Text style={{ color: result.isBest ? colors.neon : colors.textMuted, fontSize: 12, fontWeight: '800', letterSpacing: 1 }}>{result.isBest ? 'NOVO RECORDE!' : verdict(result.points).toUpperCase()}</Text>
+                  <Text style={{ color: '#fff', fontFamily: fonts.display, fontSize: 44, fontWeight: '900', letterSpacing: -1 }}>{formatPoints(result.points)}</Text>
+                  <Text style={{ color: colors.textDim, fontSize: 13 }}>{result.error ? result.error : `Maior sequência ${formatPoints(result.chain)} · ${result.hits} ${result.hits === 1 ? 'batida' : 'batidas'}`}</Text>
+                  {!result.isBest && !result.error && result.best ? <Text style={{ color: colors.textMuted, fontSize: 12 }}>Seu melhor: {formatPoints(result.best)} pts</Text> : null}
+                </>
+              ) : (
+                <Text style={{ color: colors.textDim, fontSize: 13, textAlign: 'center' }}>{layout.name} · {layout.sub}</Text>
+              )}
               <Pressable onPress={start} accessibilityRole="button" accessibilityLabel={phase === 'done' ? 'Jogar de novo' : 'Começar'}
-                         style={{ paddingHorizontal: 28, minHeight: 56, borderRadius: 28, backgroundColor: colors.neon, alignItems: 'center', justifyContent: 'center' }}>
+                         style={{ marginTop: 6, paddingHorizontal: 28, minHeight: 56, borderRadius: 28, backgroundColor: colors.neon, alignItems: 'center', justifyContent: 'center' }}>
                 <Text style={{ color: '#0B0D10', fontFamily: fonts.display, fontSize: 20, fontWeight: '900' }}>{phase === 'done' ? 'Jogar de novo' : 'Começar'}</Text>
               </Pressable>
             </View>
@@ -195,18 +204,13 @@ export default function Drift() {
           {Platform.OS === 'web' ? ' No computador: setas ou A/D e barra de espaço.' : ''}
         </Text>
       </Card>
-      {phase === 'done' && result && (
-        <Card accent={result.isBest ? colors.neon : undefined} style={{ gap: 6 }}>
-          <Text style={{ color: colors.textMuted, fontSize: 12, fontWeight: '700' }}>{verdict(result.points)}</Text>
-          <Text style={{ color: colors.text, fontFamily: fonts.display, fontSize: 34, fontWeight: '900' }}>{formatPoints(result.points)} pts</Text>
-          {result.error ? <ErrorText>{result.error}</ErrorText> : (
-            <Text style={{ color: result.isBest ? colors.neon : colors.textDim, fontWeight: '700' }}>
-              {result.isBest ? 'Novo recorde seu!' : `Seu melhor: ${result.best ? formatPoints(result.best) : '—'} pts`}
-            </Text>
-          )}
-          <Body dim>{`Maior sequência: ${formatPoints(result.chain)} pts · ${result.hits} ${result.hits === 1 ? 'batida' : 'batidas'}`}</Body>
+      {!running && (
+        <Card style={{ gap: 12 }}>
+          <LayoutPicker game="drift" value={layout.id} onChange={setLayoutId} />
+          <TrackPicker value={track.id} onChange={setTrack} />
         </Card>
       )}
+      {!running && !(!g.car || g.needsHp) && <GameCarCard g={g} />}
       <GameBoard game={key} title={`Drift · ${layout.name}`} refreshKey={boardKey} />
     </Screen>
   );

@@ -228,7 +228,9 @@ export default function Arrancada() {
         </Text>
       </Card>
 
-      <Card style={{ gap: 12 }}><LayoutPicker game="arrancada" value={layout.id} onChange={setLayoutId} /><TrackPicker value={track.id} onChange={setTrack} /></Card>
+      {(phase === 'ready' || phase === 'done' || phase === 'foul') && (
+        <Card style={{ gap: 12 }}><LayoutPicker game="arrancada" value={layout.id} onChange={setLayoutId} /><TrackPicker value={track.id} onChange={setTrack} /></Card>
+      )}
       {!blocked && <GameCarCard g={g} />}
       {phase === 'foul' && <Card accent="#FF4D4D"><Body>Queimou a largada! Espere o sinal verde acender antes de tocar.</Body></Card>}
       {phase === 'done' && result && (
