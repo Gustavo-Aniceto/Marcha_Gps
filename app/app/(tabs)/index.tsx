@@ -416,6 +416,7 @@ export default function Mapa() {
                 {share ? (profile?.visibility === 'scene' ? 'Você aparece na Cena ao vivo' : 'Você aparece só pra sua equipe') : 'Modo fantasma: ninguém te vê'}
               </Text>
               {[
+                { l: 'Favoritos e checkpoints', to: '/favoritos' },
                 { l: 'Quem vê meu carro', to: '/visibilidade' },
                 { l: 'Visual e câmera do mapa', to: '/camera-mapa' },
                 { l: 'Cena ao vivo', to: '/cena' },

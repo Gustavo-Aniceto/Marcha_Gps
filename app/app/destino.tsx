@@ -12,6 +12,8 @@ import { routeErrorText } from '../src/lib/nav.ts';
 import { addStop, MAX_STOPS, moveStop, removeStop } from '../src/lib/trip.ts';
 import { colors, corner, fonts, touch } from '../src/theme/tokens.ts';
 import { goBack } from '../src/lib/goBack';
+import { useSavedPlaces } from '../src/lib/useSavedPlaces';
+import { distanceText, filterSaved, findNearby, kindLabel, metersBetween, SAVED_KINDS, toPlace, type SavedKind, type SavedPlace } from '../src/lib/savedPlaces.ts';
 
 export default function Destino() {
   const router = useRouter();
@@ -23,6 +25,10 @@ export default function Destino() {
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState<Place[]>([]); // roteiro montado antes de sair
   const seq = useRef(0);
+  const saved = useSavedPlaces();
+  const [kindFilter, setKindFilter] = useState<SavedKind | 'todos'>('todos');
+  const [picking, setPicking] = useState<string | null>(null); // resultado esperando escolher o tipo pra salvar
+  const [saveMsg, setSaveMsg] = useState<string | null>(null);
 
   // busca enquanto digita (espera parar de digitar um pouco)
   useEffect(() => {
@@ -58,7 +64,17 @@ export default function Destino() {
   const move = (i: number, dir: -1 | 1) => (navigating ? nav.moveStop(i, dir) : setDraft((d) => moveStop(d, i, dir) as Place[]));
   const startDraft = () => { nav.startTrip(draft, lastKnownPosition()); goBack(router); };
 
-  const showRecents = q.trim().length < 3 && nav.recents.length > 0;
+  const idle = q.trim().length < 3;
+  const here = lastKnownPosition();
+  const favs = filterSaved(saved.items, kindFilter);
+  const goSaved = (sp: SavedPlace) => { const p = toPlace(sp); if (building) { if (!list.some((x) => x.id === p.id) && !full) add(p); } else goNow(p); };
+  async function saveAs(p: Place, kind: SavedKind) {
+    setPicking(null);
+    const err = await saved.save({ name: p.name, detail: p.detail, lat: p.lat, lon: p.lon }, kind);
+    setSaveMsg(err ?? `Salvo em ${kindLabel(kind)}.`);
+  }
+
+  const showRecents = idle && nav.recents.length > 0;
   const rows = showRecents ? nav.recents : results;
 
   return (
@@ -106,28 +122,85 @@ export default function Destino() {
         </View>
       )}
 
-      {showRecents && <Text style={s.section}>RECENTES</Text>}
       {loading && <ActivityIndicator color={colors.neon} style={{ marginTop: 16 }} />}
       {!!error && !loading && <Text style={s.error}>{error}</Text>}
 
       <FlatList
         data={rows}
+        ListHeaderComponent={idle ? (
+          <View>
+            <View style={s.favHead}>
+              <Text style={[s.section, { marginTop: 0, paddingHorizontal: 0, flex: 1 }]}>FAVORITOS E CHECKPOINTS</Text>
+              <Pressable onPress={() => router.push('/favoritos' as never)} accessibilityRole="link" hitSlop={8}>
+                <Text style={s.manage}>Gerenciar ›</Text>
+              </Pressable>
+            </View>
+            {saved.items.length > 0 && (
+              <View style={s.chips}>
+                {([{ value: 'todos', short: 'Todos' }, ...SAVED_KINDS] as { value: SavedKind | 'todos'; short: string }[]).map((k) => (
+                  <Pressable key={k.value} onPress={() => setKindFilter(k.value)} accessibilityRole="button" accessibilityState={{ selected: kindFilter === k.value }}
+                             style={[s.chip, kindFilter === k.value && s.chipOn]}>
+                    <Text style={[s.chipText, kindFilter === k.value && { color: colors.ink }]}>{k.short}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            )}
+            {saved.loaded && saved.items.length === 0 && (
+              <Text style={s.hint}>Toque na estrela ☆ de qualquer resultado pra guardar o lugar como rolê, destino favorito ou favorito. Depois é só tocar nele aqui pra sair direto com a rota.</Text>
+            )}
+            {favs.map((sp) => {
+              const inTrip = list.some((x) => x.id === `saved:${sp.id}`);
+              return (
+                <Pressable key={sp.id} onPress={() => goSaved(sp)} style={({ pressed }) => [s.row, pressed && { opacity: 0.7 }]}
+                           accessibilityRole="button" accessibilityLabel={`${building ? 'Pôr parada' : 'Ir para'} ${sp.name}, ${kindLabel(sp.kind)}`}>
+                  <View style={[s.kindDot, { backgroundColor: sp.kind === 'role' ? colors.neon : sp.kind === 'destino' ? colors.route : colors.lineStrong }]} />
+                  <View style={{ flex: 1, paddingVertical: 10 }}>
+                    <Text style={s.name} numberOfLines={1}>{sp.name}</Text>
+                    <Text style={s.detail} numberOfLines={1}>
+                      {kindLabel(sp.kind)}{here ? ` · ${distanceText(metersBetween(here, sp))}` : ''}
+                    </Text>
+                  </View>
+                  <Text style={s.plusText}>{inTrip ? '✓' : building ? '+ Parada' : 'Ir ›'}</Text>
+                </Pressable>
+              );
+            })}
+            {!!saveMsg && <Text style={s.hint}>{saveMsg}</Text>}
+            {showRecents && <Text style={s.section}>RECENTES</Text>}
+          </View>
+        ) : null}
         keyExtractor={(p) => p.id}
         keyboardShouldPersistTaps="handled"
         renderItem={({ item }) => {
           const inTrip = list.some((x) => x.id === item.id);
+          const savedHere = findNearby(saved.items, item);
           return (
-            <View style={s.row}>
-              <Pressable onPress={() => (building ? (!inTrip && !full && add(item)) : goNow(item))} style={({ pressed }) => [{ flex: 1, paddingVertical: 12 }, pressed && { opacity: 0.7 }]}
-                         accessibilityRole="button" accessibilityLabel={building ? `Pôr parada: ${item.name}` : `Ir para ${item.name}`}>
-                <Text style={s.name} numberOfLines={1}>{item.name}</Text>
-                {!!item.detail && <Text style={s.detail} numberOfLines={1}>{item.detail}</Text>}
-              </Pressable>
-              <Pressable onPress={() => add(item)} disabled={inTrip || full} hitSlop={6}
-                         style={[s.plus, (inTrip || full) && { opacity: 0.4 }]} accessibilityRole="button"
-                         accessibilityLabel={inTrip ? `${item.name} já está no roteiro` : `Pôr ${item.name} como parada`}>
-                <Text style={s.plusText}>{inTrip ? '✓' : '+ Parada'}</Text>
-              </Pressable>
+            <View>
+              <View style={s.row}>
+                <Pressable onPress={() => (building ? (!inTrip && !full && add(item)) : goNow(item))} style={({ pressed }) => [{ flex: 1, paddingVertical: 12 }, pressed && { opacity: 0.7 }]}
+                           accessibilityRole="button" accessibilityLabel={building ? `Pôr parada: ${item.name}` : `Ir para ${item.name}`}>
+                  <Text style={s.name} numberOfLines={1}>{item.name}</Text>
+                  {!!item.detail && <Text style={s.detail} numberOfLines={1}>{item.detail}</Text>}
+                </Pressable>
+                <Pressable onPress={() => (savedHere ? setSaveMsg(`Já está salvo como ${kindLabel(savedHere.kind)}.`) : setPicking(picking === item.id ? null : item.id))}
+                           hitSlop={6} style={s.star} accessibilityRole="button"
+                           accessibilityLabel={savedHere ? `${item.name} já está nos favoritos` : `Salvar ${item.name} nos favoritos`}>
+                  <Text style={{ color: savedHere ? colors.neon : colors.textDim, fontSize: 20 }}>{savedHere ? '★' : '☆'}</Text>
+                </Pressable>
+                <Pressable onPress={() => add(item)} disabled={inTrip || full} hitSlop={6}
+                           style={[s.plus, (inTrip || full) && { opacity: 0.4 }]} accessibilityRole="button"
+                           accessibilityLabel={inTrip ? `${item.name} já está no roteiro` : `Pôr ${item.name} como parada`}>
+                  <Text style={s.plusText}>{inTrip ? '✓' : '+ Parada'}</Text>
+                </Pressable>
+              </View>
+              {picking === item.id && (
+                <View style={s.pick}>
+                  {SAVED_KINDS.map((k) => (
+                    <Pressable key={k.value} onPress={() => saveAs(item, k.value)} style={s.pickBtn} accessibilityRole="button" accessibilityLabel={`Salvar como ${k.label}`}>
+                      <Text style={s.pickText}>{k.short}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              )}
             </View>
           );
         }}
@@ -172,6 +245,17 @@ const s = StyleSheet.create({
   plus: { minHeight: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: colors.lineStrong,
           alignItems: 'center', justifyContent: 'center', backgroundColor: colors.panelAlt },
   plusText: { color: colors.neon, fontSize: 13, fontWeight: '800' },
+  favHead: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, marginTop: 8, marginBottom: 4 },
+  manage: { color: colors.holo, fontSize: 13, fontWeight: '700' },
+  chips: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, marginBottom: 6, flexWrap: 'wrap' },
+  chip: { minHeight: 34, paddingHorizontal: 14, borderRadius: 17, borderWidth: 1, borderColor: colors.lineStrong, backgroundColor: colors.panel, justifyContent: 'center' },
+  chipOn: { backgroundColor: colors.neon, borderColor: colors.neon },
+  chipText: { color: colors.textDim, fontSize: 13, fontWeight: '700' },
+  kindDot: { width: 10, height: 10, borderRadius: 5 },
+  star: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  pick: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingBottom: 10 },
+  pickBtn: { flex: 1, minHeight: 40, borderRadius: 20, backgroundColor: colors.panelAlt, borderWidth: 1, borderColor: colors.neon, alignItems: 'center', justifyContent: 'center' },
+  pickText: { color: colors.neon, fontSize: 13, fontWeight: '800' },
   error: { color: colors.textDim, paddingHorizontal: 16, marginTop: 16 },
   credit: { color: colors.textMuted, fontSize: 11, textAlign: 'center', padding: 12 },
 });

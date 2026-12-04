@@ -44,6 +44,7 @@ const MESSAGES: Record<string, string> = {
   upload_failed: 'Não deu pra enviar a foto. Confere a internet e tenta de novo.',
   photo_too_big: 'Foto muito grande (máximo 8 MB).',
   recently_rejected: 'Seu pedido foi recusado há pouco. Dá pra pedir de novo depois de 7 dias.',
+  limite_de_itens: 'Você chegou no limite de 100 lugares salvos. Apague algum pra salvar outro.',
   already_reviewed: 'Esse pedido já foi respondido.',
   request_not_found: 'Pedido não encontrado.',
   bio_too_long: 'A bio ficou longa demais (perfil: até 300 letras; equipe: até 600).',
