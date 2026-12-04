@@ -1,5 +1,5 @@
 {
-  "buildCommand": "EXPO_PUBLIC_APP_VERSION=${VERCEL_GIT_COMMIT_SHA:-dev} npx expo export -p web",
+  "buildCommand": "V=${VERCEL_GIT_COMMIT_SHA:-dev}; EXPO_PUBLIC_APP_VERSION=$V npx expo export -p web && printf '{\"v\":\"%s\"}' \"$V\" > dist/version.json",
   "outputDirectory": "dist",
   "rewrites": [
     {
@@ -82,6 +82,15 @@
         {
           "key": "Service-Worker-Allowed",
           "value": "/"
+        }
+      ]
+    },
+    {
+      "source": "/version.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, max-age=0"
         }
       ]
     }

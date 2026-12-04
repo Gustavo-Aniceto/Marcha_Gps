@@ -378,6 +378,8 @@ function AdmPanel({ founderCodes, requests, founderInvite, openInvites, masterIn
 }) {
   const [count, setCount] = useState(20);
   const [sharedMax, setSharedMax] = useState(100);
+  const [sharedText, setSharedText] = useState('100');
+  const [countText, setCountText] = useState('20');
   const [sharedLabel, setSharedLabel] = useState('');
   const [sharedBusy, setSharedBusy] = useState(false);
   const [sharedCode, setSharedCode] = useState<string | null>(null);
@@ -413,9 +415,12 @@ function AdmPanel({ founderCodes, requests, founderInvite, openInvites, masterIn
       <Section title="Código único da campanha" icon="ticket" count={shared.length} defaultOpen
                right={<Mono color={colors.neon}>{`${shared.reduce((n, i) => n + i.uses, 0)} ENTRARAM`}</Mono>}>
         <Body dim>Um código só, que muita gente usa (ex.: o link do Instagram). Fecha sozinho quando chega no limite. Abaixo você vê quem já usou.</Body>
-        <Pills options={[50, 100, 300, 1000].map((n) => ({ value: n, label: `${n} pessoas` }))} value={sharedMax} onChange={setSharedMax} />
+        <Pills options={[50, 100, 300, 1000].map((n) => ({ value: n, label: `${n}` }))} value={sharedMax}
+               onChange={(n) => { setSharedMax(n); setSharedText(String(n)); }} />
+        <Field label="Quantas pessoas podem usar (2 a 1000)" value={sharedText} keyboardType="number-pad"
+               onChangeText={(v) => { const d = v.replace(/\D/g, '').slice(0, 4); setSharedText(d); setSharedMax(Math.min(1000, Math.max(2, Number(d) || 2))); }} />
         <Field label="Nome do código (opcional)" value={sharedLabel} onChangeText={setSharedLabel} placeholder="Ex.: Instagram, Royal Club" maxLength={60} />
-        <Button title="Criar código único" loading={sharedBusy}
+        <Button title={`Criar código único pra ${sharedMax} pessoas`} loading={sharedBusy}
                 onPress={async () => { setSharedBusy(true); const c = await onShared(sharedMax, 30, sharedLabel.trim()); setSharedBusy(false); if (c) { setSharedCode(c); setSharedLabel(''); } }} />
         {sharedCode && <InviteCard code={sharedCode} kind="app" />}
         {shared.map((i) => {
@@ -448,7 +453,10 @@ function AdmPanel({ founderCodes, requests, founderInvite, openInvites, masterIn
 
       <Section title="Convites individuais" icon="ticket" count={singles.length} right={<Mono color={colors.neon}>{`${singlesUsed} USADOS`}</Mono>}>
         <Body dim>Pra campanha (ex.: quem seguir no Instagram ganha acesso antecipado): gere vários de uma vez. Cada um vale pra uma pessoa, por 30 dias.</Body>
-        <Pills options={[10, 20, 50, 100].map((n) => ({ value: n, label: `${n}` }))} value={count} onChange={setCount} />
+        <Pills options={[10, 20, 50, 100].map((n) => ({ value: n, label: `${n}` }))} value={count}
+               onChange={(n) => { setCount(n); setCountText(String(n)); }} />
+        <Field label="Quantos convites (1 a 100)" value={countText} keyboardType="number-pad"
+               onChangeText={(v) => { const d = v.replace(/\D/g, '').slice(0, 3); setCountText(d); setCount(Math.min(100, Math.max(1, Number(d) || 1))); }} />
         <Button title={`Gerar ${count} convites`} loading={busy}
                 onPress={async () => { setBusy(true); setMsg(null); await onBatch(count, 30); setBusy(false); setMsg(`${count} convites novos prontos.`); }} />
         {openInvites.length > 0 && <Button title={`Copiar todos (${openInvites.length})`} variant="secondary" onPress={copyAll} />}

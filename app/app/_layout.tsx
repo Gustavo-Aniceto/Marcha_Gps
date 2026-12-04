@@ -15,6 +15,7 @@ import { MapSettingsProvider } from '../src/lib/mapSettings';
 import { colors } from '../src/theme/tokens.ts';
 import { installErrorReporting, reportError, setErrorScreen } from '../src/lib/reportErrors';
 import { registerServiceWorker } from '../src/lib/pwa';
+import { useAutoUpdate } from '../src/lib/useAutoUpdate';
 
 installErrorReporting();
 
@@ -32,6 +33,8 @@ function Gate() {
   useEffect(() => { setErrorScreen(pathname); }, [pathname]);
   // service worker (notificação com o app fechado, mapa e app sem internet); notificação tocada abre a tela
   useEffect(() => { registerServiceWorker((link) => router.push(link as never)); }, [router]);
+  // saiu versão nova: recarrega sozinho num momento seguro e volta onde a pessoa estava
+  useAutoUpdate(inside);
   // "visto por último" (painel de números do Adm Master)
   useEffect(() => { if (inside) db.rpc('mark_seen').then(() => {}); }, [inside]);
 
