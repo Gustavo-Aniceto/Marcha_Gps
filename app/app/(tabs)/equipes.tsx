@@ -12,6 +12,7 @@ import { readableAccent } from '../../src/lib/contrast.ts';
 import { copyText, inviteLink } from '../../src/lib/share';
 import { colors, corner, type ButtonShape } from '../../src/theme/tokens.ts';
 import { InviteCard } from '../../src/components/InviteCard';
+import { InviteCodeRow } from '../../src/components/InviteCodeRow';
 import { Avatar } from '../../src/components/Avatar';
 import { CrewCover, CrewLogo } from '../../src/components/CrewArt';
 import { photoUrl } from '../../src/lib/photos';
@@ -64,6 +65,7 @@ export default function Equipes() {
   const [joinRequests, setJoinRequests] = useState<JoinRequest[]>([]);
   const [directory, setDirectory] = useState<DirCrew[]>([]);
   const [canRegister, setCanRegister] = useState(false);
+  const [unlimited, setUnlimited] = useState(false);
   const [tab, setTab] = useState<Tab | null>(null);
   const [convoys, setConvoys] = useState<{ id: string; crew_id: string; title: string; dest_name: string | null; members: number;
                                            joined: boolean; created_by: string }[]>([]);
@@ -92,9 +94,13 @@ export default function Equipes() {
       .select('id, requester_id, name, city_id, city:cities(name), instagram, member_count, status').order('created_at', { ascending: false });
     setRequests((r ?? []) as unknown as Request[]);
     // meus convites pro app ainda não usados (o master vê os da campanha: até 100)
+    // fundador e master geram sem limite (unlimited_invites)
+    const { data: unl } = await db.rpc('unlimited_invites');
+    const noLimit = profile.is_master || unl === true;
+    setUnlimited(noLimit);
     const { data: inv } = await db.from('invites').select('code, expires_at')
       .eq('created_by', profile.id).eq('kind', 'app').is('used_at', null).gt('expires_at', new Date().toISOString())
-      .order('created_at', { ascending: false }).limit(profile.is_master ? 100 : 10);
+      .order('created_at', { ascending: false }).limit(noLimit ? 100 : 10);
     setOpenInvites((inv ?? []) as OpenInvite[]);
     const [jr, dir, cr, cv] = await Promise.all([
       db.rpc('my_crews_join_requests'), db.rpc('crew_directory'), db.rpc('can_register_crew'), db.rpc('my_convoys'),
@@ -298,11 +304,13 @@ export default function Equipes() {
 
         {(verifiedAnywhere || profile?.is_master) && (
           <Section title="Convites pro app" icon="ticket" accent={accent}
-                   right={profile?.is_master ? <Mono color={colors.neon}>ILIMITADO</Mono> : <Mono color={colors.textDim}>{`${profile?.invites_left ?? 0} RESTANDO`}</Mono>}>
+                   right={unlimited ? <Mono color={colors.neon}>ILIMITADO</Mono> : <Mono color={colors.textDim}>{`${profile?.invites_left ?? 0} RESTANDO`}</Mono>}>
             <Body dim>O convite só dá acesso ao app (vale 7 dias, uma pessoa). Lá dentro a pessoa pede pra entrar na equipe e o fundador aprova. Você responde por quem convidar.</Body>
             <Button title="Gerar convite" color={current?.crews.color} onPress={newInvite} />
-            {openInvites.filter((i) => i.code !== invite).slice(0, 5).map((i) => (
-              <InviteCard key={i.code} code={i.code} kind="app" expiresAt={i.expires_at} accent={accent} />
+            {unlimited && !profile?.is_master && <Body dim>Como fundador, você gera quantos convites quiser.</Body>}
+            {openInvites.filter((i) => i.code !== invite).slice(0, unlimited ? 30 : 5).map((i) => (
+              <InviteCodeRow key={i.code} code={i.code} accent={accent}
+                             right={<Text style={{ color: colors.textMuted, fontSize: 12 }}>até {new Date(i.expires_at).toLocaleDateString('pt-BR')}</Text>} />
             ))}
           </Section>
         )}
@@ -428,10 +436,8 @@ function AdmPanel({ founderCodes, requests, founderInvite, openInvites, masterIn
           const expired = new Date(i.expires_at).getTime() < Date.now();
           return (
             <View key={i.code} style={{ gap: 6, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.line }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                <Text selectable style={{ color: colors.text, fontSize: 17, fontWeight: '700', letterSpacing: 1 }}>{i.code}</Text>
-                <Mono color={full || expired ? colors.textDim : colors.neon}>{full ? 'CHEIO' : expired ? 'VENCIDO' : 'ABERTO'}</Mono>
-              </View>
+              <InviteCodeRow code={i.code} used={full || expired}
+                             right={<Mono color={full || expired ? colors.textDim : colors.neon}>{full ? 'CHEIO' : expired ? 'VENCIDO' : 'ABERTO'}</Mono>} />
               {i.label ? <Text style={{ color: colors.textDim, fontSize: 14 }}>{i.label}</Text> : null}
               <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.line, overflow: 'hidden' }}>
                 <View style={{ width: `${Math.min(100, (i.uses / i.max_uses) * 100)}%`, height: 6, backgroundColor: colors.neon }} />
@@ -464,21 +470,17 @@ function AdmPanel({ founderCodes, requests, founderInvite, openInvites, masterIn
         {singles.slice(0, 40).map((i) => {
           const used = i.uses > 0;
           return (
-            <View key={i.code} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 34, gap: 8,
-                                        opacity: used ? 0.75 : 1 }}>
-              <Text selectable style={{ color: used ? colors.textDim : colors.text, fontSize: 16, fontWeight: '700', letterSpacing: 1,
-                                        textDecorationLine: used ? 'line-through' : 'none' }}>{i.code}</Text>
-              {used
-                ? <Mono color={colors.neon}>{`✓ USADO · @${i.users[0]?.username ?? '—'}`}</Mono>
-                : <Text style={{ color: colors.textMuted, fontSize: 12 }}>livre até {new Date(i.expires_at).toLocaleDateString('pt-BR')}</Text>}
-            </View>
+            <InviteCodeRow key={i.code} code={i.code} used={used}
+                           right={used
+                             ? <Mono color={colors.neon}>{`✓ USADO · @${i.users[0]?.username ?? '—'}`}</Mono>
+                             : <Text style={{ color: colors.textMuted, fontSize: 12 }}>livre até {new Date(i.expires_at).toLocaleDateString('pt-BR')}</Text>} />
           );
         })}
         {singles.length > 40 && <Body dim>+ {singles.length - 40} (o "Copiar todos" leva os livres).</Body>}
       </Section>
 
       <Section title="Códigos de fundador" icon="flag" count={founderCodes.length} right={<Mono color={colors.textDim}>{`${free} LIVRES`}</Mono>}>
-        <Body dim>Pra quem vai registrar uma equipe nova. Não vence. O fundador começa com 30 convites pro app.</Body>
+        <Body dim>Pra quem vai registrar uma equipe nova. Não vence. O fundador gera convites pro app sem limite. Toque no QR na frente do código pra mostrar.</Body>
         <Button title="Gerar convite de fundador" onPress={onFounderInvite} />
         {founderInvite && <InviteCard code={founderInvite} kind="founder" />}
         {founderCodes.map((f) => {
@@ -489,10 +491,8 @@ function AdmPanel({ founderCodes, requests, founderInvite, openInvites, masterIn
             : 'AINDA SEM PEDIDO DE EQUIPE';
           return (
             <View key={f.code} style={{ gap: 4, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.line }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                <Text style={{ color: colors.text, fontSize: 17, fontWeight: '700', letterSpacing: 1 }} selectable>{f.code}</Text>
-                <Mono color={isFree ? colors.neon : colors.textDim}>{isFree ? 'LIVRE' : `@${f.used_by ?? '—'}`}</Mono>
-              </View>
+              <InviteCodeRow code={f.code} kind="founder" used={!isFree}
+                             right={<Mono color={isFree ? colors.neon : colors.textDim}>{isFree ? 'LIVRE' : `@${f.used_by ?? '—'}`}</Mono>} />
               <Mono color={f.crew_name ? colors.neon : colors.textDim}>{status}</Mono>
               {f.crew_id && (
                 <Text style={{ color: colors.holo, fontWeight: '700', paddingVertical: 8 }} accessibilityRole="link"

@@ -58,7 +58,8 @@ select t.ok((select invites_left from public.my_profile()) = 30, 'fundador come�
 select public.create_invite('app') as code_a \gset
 select public.create_invite('app') as code_b \gset
 select public.create_invite('app') as code_n \gset
-select t.ok((select invites_left from public.my_profile()) = 27, 'convites descontados');
+select t.ok((select invites_left from public.my_profile()) = 30, 'fundador não gasta convite (ilimitado)');
+select t.ok(public.unlimited_invites(), 'fundador tem convites ilimitados');
 select t.throws(format($$ select public.redeem_invite(%L, 'eu.mesmo') $$, :'code_a'), 'own_invite');
 
 select t.login(:'a');  select public.redeem_invite(:'code_a', 'membro.a');
@@ -96,10 +97,10 @@ select t.login(:'n');
 select t.ok((select count(*) from public.crew_members where crew_id = :'crew') = 4, 'pendente vê a lista da equipe');
 select t.ok((select count(*) from public.invites) = 0, 'não vê convites dos outros');
 
--- convites acabam
+-- fundador: sem limite de quantidade, só a trava de 200 por dia
 select t.login(:'founder');
-select public.create_invite('app') from generate_series(1, 27);
-select t.throws(format($$ select public.create_invite('app') $$), 'no_invites_left');
+select public.create_invite('app') from generate_series(1, 197);
+select t.throws(format($$ select public.create_invite('app') $$), 'invite_rate');
 
 -- tema: só admin
 select public.set_crew_theme(:'crew', '#3fa0ff', 'redondo');

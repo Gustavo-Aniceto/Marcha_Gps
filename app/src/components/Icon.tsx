@@ -8,7 +8,7 @@ import { colors } from '../theme/tokens.ts';
 export type IconName =
   | 'edit' | 'bell' | 'lock' | 'trophy' | 'map' | 'help' | 'camera' | 'chart' | 'logout' | 'user'
   | 'calendar' | 'pin' | 'clock' | 'flag' | 'users' | 'car' | 'filter' | 'search' | 'plus' | 'check' | 'chevron'
-  | 'chat' | 'ticket' | 'heart' | 'heartFill' | 'share' | 'more' | 'shield' | 'block' | 'doc' | 'pulse' | 'alert' | 'mail' | 'home' | 'work' | 'music';
+  | 'chat' | 'ticket' | 'heart' | 'heartFill' | 'share' | 'more' | 'shield' | 'block' | 'doc' | 'pulse' | 'alert' | 'mail' | 'home' | 'work' | 'music' | 'qr';
 
 const P: Record<IconName, React.ReactNode> = {
   edit: <Path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" />,
@@ -46,6 +46,7 @@ const P: Record<IconName, React.ReactNode> = {
   home: <><Path d="M4 11.5 12 4.5l8 7" /><Path d="M6 10.5V20h12v-9.5" /><Path d="M10 20v-5h4v5" /></>,
   work: <><Rect x={3.5} y={7.5} width={17} height={12} rx={2.5} /><Path d="M9 7.5V6a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 6v1.5M3.5 13h17" /></>,
   music: <><Path d="M9 18V6l10-2v12" /><Circle cx={7} cy={18} r={2.2} /><Circle cx={17} cy={16} r={2.2} /></>,
+  qr: <><Rect x={4} y={4} width={6} height={6} rx={1} /><Rect x={14} y={4} width={6} height={6} rx={1} /><Rect x={4} y={14} width={6} height={6} rx={1} /><Path d="M14 14h2.5v2.5M20 14v.1M14 20h.1M17 20h3v-3M17 17h.1" /></>,
   mail: <><Rect x={3.5} y={5.5} width={17} height={13} rx={2.5} /><Path d="M4.5 7l7.5 6 7.5-6" /></>,
 };
 

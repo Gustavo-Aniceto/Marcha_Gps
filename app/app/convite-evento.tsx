@@ -66,7 +66,9 @@ export default function ConviteEvento() {
   }, [code, eventId, next]);
 
   const start = (ev: string | null) => { setEventId(ev); setJoined([]); next(ev); };
-  const left = profile?.is_master ? null : profile?.invites_left ?? 0;
+  const [unlimited, setUnlimited] = useState(false);
+  useEffect(() => { db.rpc('unlimited_invites').then(({ data }) => setUnlimited(data === true)); }, []);
+  const left = profile?.is_master || unlimited ? null : profile?.invites_left ?? 0;
   const ev = events?.find((e) => e.id === eventId);
 
   if (eventId === undefined) {

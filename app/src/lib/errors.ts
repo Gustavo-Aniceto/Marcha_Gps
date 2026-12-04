@@ -14,6 +14,7 @@ const MESSAGES: Record<string, string> = {
   already_member: 'Você já está nessa equipe.',
   username_required: 'Escolha um nome de usuário.',
   no_invites_left: 'Seus convites acabaram.',
+  invite_rate: 'Muitos convites hoje (limite de 200 por dia). Tente amanhã.',
   invalid_count: 'Escolha de 1 a 100 convites.',
   invalid_days: 'Validade de 1 a 90 dias.',
   sos_sem_equipe: 'Você ainda não está numa equipe: não tem quem avisar. Ligue 193 (bombeiros) ou 190 se for emergência.',

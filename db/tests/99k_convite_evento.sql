@@ -31,7 +31,7 @@ select t.login('u_ev_novo');
 select public.redeem_invite(:'code', 'novo.evento');
 reset role;
 select t.ok((select count(*) = 1 from public.event_rsvps where event_id = :'ev' and user_id = 'u_ev_novo'), 'entrou com presença confirmada');
-select t.ok((select invites_left = 29 from public.profiles where id = 'u_ev_fund_v'), 'gastou 1 convite do fundador');
+select t.ok((select invites_left = 30 from public.profiles where id = 'u_ev_fund_v'), 'fundador não gasta convite (ilimitado)');
 set local role authenticated;
 select t.login('u_ev_fund_v');
 select t.ok((select used and username = 'novo.evento' from public.my_invite_status(:'code')), 'quem gerou vê quem entrou');
