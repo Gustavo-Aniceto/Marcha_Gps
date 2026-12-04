@@ -1,7 +1,7 @@
 // Arrancada virtual: sinal de largada, reação, troca de marcha na faixa verde do conta-giros, 402 m.
 // Todo mundo usa o mesmo carro de teste; o resultado vale pelo ranking da equipe. Nada vem do GPS.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { Body, Button, Card, ErrorText, Screen, Title } from '../src/components/ui';
 import { CarMarker } from '../src/components/CarMarker';
 import { GameBoard } from '../src/components/GameBoard';
@@ -28,8 +28,11 @@ export default function Arrancada() {
   const [, frame] = useState(0);
   // fantasma = a sua puxada anterior (ou, na primeira vez, o seu melhor tempo do ranking)
   const [rival, setRival] = useState<{ best: number; label: string } | null>(null);
-  const [h, setH] = useState(300);
-  const [tachW, setTachW] = useState(260);
+  const win = useWindowDimensions();
+  // tudo (luzes, pista, conta-giros e botão) precisa caber numa tela de celular sem rolar: a pista se ajusta à altura que sobra
+  const tachSize = Math.max(150, Math.min(230, win.width - 150, win.height * 0.26));
+  const overhead = 66 + 56 + tachSize * 0.86 + 22 + 18 + 76 + 32 + 12 * 6 + 40;
+  const h = Math.round(Math.max(150, Math.min(340, win.height - overhead)));
   const [result, setResult] = useState<{ total: number; reaction: number | null; best: number | null; isBest: boolean; error?: string } | null>(null);
   const [boardKey, setBoardKey] = useState(0);
 
@@ -127,7 +130,7 @@ export default function Arrancada() {
 
   const justShifted = s.lastShift && s.t - s.lastShiftT < 0.9 && phase === 'run';
   const shiftBad = s.lastShift === 'cedo' || s.lastShift === 'muito_cedo' || s.lastShift === 'tarde';
-  const showHint = phase === 'run' ? (justShifted ? SHIFT_LABEL[s.lastShift!] : s.limiter ? 'CORTE DE GIRO! TROQUE!' : inGreen(s.rpm) ? 'TROCA AGORA!' : '') : '';
+  const showHint = phase === 'done' && result ? `${formatEt(result.total)}${result.isBest ? ' · RECORDE!' : ''}` : phase === 'foul' ? 'QUEIMOU A LARGADA' : phase === 'run' ? (justShifted ? SHIFT_LABEL[s.lastShift!] : s.limiter ? 'CORTE DE GIRO! TROQUE!' : inGreen(s.rpm) ? 'TROCA AGORA!' : '') : '';
   const lampOn = (n: number) => phase === 'lights' && ambers >= n;
   const bulbs: { on: boolean; c: string }[] = [
     { on: lampOn(1), c: '#FFB020' }, { on: lampOn(2), c: '#FFB020' }, { on: lampOn(3), c: '#FFB020' },
@@ -139,8 +142,8 @@ export default function Arrancada() {
   return (
     <Screen scroll>
       <Title back="/jogos" sub="Largue no verde e troque de marcha na faixa verde">Arrancada</Title>
-      <GameCarCard g={g} />
-      <Card style={{ gap: 12 }}>
+      {blocked && <GameCarCard g={g} />}
+      <Card style={{ gap: 10 }}>
         {/* árvore de largada */}
         <View style={{ alignSelf: 'center', flexDirection: 'row', gap: 12, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 18, backgroundColor: '#0C0D10', borderWidth: 1, borderColor: '#2B303A' }} accessibilityLabel="Sinal de largada">
           {bulbs.map((b, i) => (
@@ -151,8 +154,7 @@ export default function Arrancada() {
         </View>
 
         {/* pista */}
-        <View style={{ flexDirection: 'row', height: 320, borderRadius: 18, overflow: 'hidden', backgroundColor: '#17191F', borderWidth: 1, borderColor: '#2B303A' }}
-              onLayout={(e) => setH(e.nativeEvent.layout.height)}>
+        <View style={{ flexDirection: 'row', height: h, borderRadius: 18, overflow: 'hidden', backgroundColor: '#17191F', borderWidth: 1, borderColor: '#2B303A' }}>
           {/* marcas de distância */}
           {[100, 200, 300].map((m) => (
             <View key={m} pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: markY(m), height: 1, backgroundColor: '#FFFFFF', opacity: 0.07 }}>
@@ -184,7 +186,7 @@ export default function Arrancada() {
         </View>
 
         {/* conta-giros */}
-        <Tacho rpm={s.rpm} gear={s.gear + 1} kmh={Math.round(s.v * 3.6)} limiter={s.limiter} active={running} />
+        <Tacho size={tachSize} rpm={s.rpm} gear={s.gear + 1} kmh={Math.round(s.v * 3.6)} limiter={s.limiter} active={running} />
         <Text style={{ minHeight: 20, textAlign: 'center', fontFamily: fonts.display, fontWeight: '900', fontSize: 16, letterSpacing: 1, color: s.limiter || (justShifted && shiftBad) ? '#FF4D4D' : colors.neon }}>{showHint}</Text>
         <Text style={{ textAlign: 'center', color: colors.textDim, fontFamily: fonts.mono, fontWeight: '700' }}>{running ? `${Math.round(s.d)} m de ${TRACK_M} m` : `${TRACK_M} m`}</Text>
 
@@ -199,6 +201,7 @@ export default function Arrancada() {
         </Text>
       </Card>
 
+      {!blocked && <GameCarCard g={g} />}
       {phase === 'foul' && <Card accent="#FF4D4D"><Body>Queimou a largada! Espere o sinal verde acender antes de tocar.</Body></Card>}
       {phase === 'done' && result && (
         <Card accent={result.isBest ? colors.neon : undefined} style={{ gap: 6 }}>
