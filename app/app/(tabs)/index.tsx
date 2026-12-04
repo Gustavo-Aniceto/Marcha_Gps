@@ -41,6 +41,7 @@ import { useLocationSharing } from '../../src/lib/useLocationSharing';
 import { markAreas } from '../../src/lib/markAreas';
 import { cameraFor, gpsQuality, navZoom, resolveTheme } from '../../src/lib/mapCamera.ts';
 import { useGlides } from '../../src/lib/useGlides';
+import { oneway } from '../../src/lib/onewayData.ts';
 import { clearanceFor } from '../../src/lib/fitment.ts';
 import { kindInfo, type ReportKind } from '../../src/lib/reports.ts';
 import { haversineM } from '../../src/lib/geo.ts';
@@ -173,7 +174,9 @@ export default function Mapa() {
   const glide = useMemo(() => new Glide(), []);
   useEffect(() => {
     if (!position) return;
-    glide.push(displayPoint(position, navigating ? nav.route : null, nav.update?.state.hint ?? 0), performance.now());
+    const dp = displayPoint(position, navigating ? nav.route : null, nav.update?.state.hint ?? 0);
+    // fora da navegação: em rua de mão única o carrinho vira pro sentido da rua (parado/devagar o GPS não diz a direção)
+    glide.push(navigating ? dp : { ...dp, heading: oneway.fix({ lat: dp.lat, lon: dp.lon, heading: dp.heading, speed: position.speed }) }, performance.now());
   }, [position]);
 
   // obstáculos e radares em cima da rota inteira

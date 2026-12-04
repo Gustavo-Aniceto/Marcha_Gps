@@ -9,6 +9,7 @@ import { CarMarker } from '../src/components/CarMarker';
 import { ProfileSheet } from '../src/components/ProfileSheet';
 import { Glide } from '../src/lib/glide.ts';
 import { useGlides } from '../src/lib/useGlides';
+import { oneway } from '../src/lib/onewayData.ts';
 import { db, type VisibleCar } from '../src/lib/db';
 import { useSession } from '../src/lib/session';
 import { useLocationSharing } from '../src/lib/useLocationSharing';
@@ -36,7 +37,7 @@ export default function Cena() {
   const share = !!profile && (profile.visibility !== 'ghost' || !!convoy);
   const { position } = useLocationSharing(share, null);
   const glide = useMemo(() => new Glide(), []);
-  useEffect(() => { if (position) glide.push(position, performance.now()); }, [position]);
+  useEffect(() => { if (position) glide.push({ ...position, heading: oneway.fix(position) }, performance.now()); }, [position]);
   const [myCar, setMyCar] = useState<{ color: string; neon: string | null; body_type: string; tint: string; spoiler: boolean } | null>(null);
   useFocusEffect(useCallback(() => {
     if (!profile) return;
