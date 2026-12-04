@@ -227,3 +227,7 @@ GPS com cara de videogame pra quem curte carro. Slogan: **"Carros modificados e 
 
 ## Sugestões enquanto digita o destino (2026-12-04)
 - `destino.tsx`: a partir de 2 letras aparecem na hora, sem internet, os favoritos/checkpoints e recentes que combinam (sem acento, começo do nome primeiro; até 4), com etiqueta (Rolê, Destino, Favorito, Recente). A busca na rede (Photon) começa com 3 letras, espera 280 ms de pausa, e entra logo abaixo, sem repetir o mesmo lugar. Lógica pura em `src/lib/suggest.ts` (testada). O limite do Worker (30 buscas/min por pessoa) continua.
+
+## Casa, Trabalho e Spotify no mapa (2026-12-04)
+- **Casa e Trabalho** são tipos de `saved_places` (migration 45): um de cada por pessoa (trigger `saved_places_single` troca o anterior). Só a própria pessoa vê (RLS); aparecem no mapa dela como ícone (casa / maleta) e tocar nele (sem rota ativa) sai direto pra lá; no "Para onde?" são os dois botões do topo (Definir / Trocar). Nunca vão pra `visible_cars()` nem pra equipe.
+- **Spotify**: menu ☰ → "Música (Spotify)". No navegador, `MusicPlayer.web.tsx` cola o link (`src/lib/spotify.ts`) e toca no player oficial `/embed` do Spotify, sem sair do mapa; fica montado fora da tela, então a música não para ao fechar. Faixa inteira só se a pessoa estiver logada no Spotify no navegador (senão toca um trecho). "Abrir o app do Spotify" usa `spotify:`; o PWA não consegue trazer a pessoa de volta sozinho (limite do navegador) e, com outro app na frente, não manda posição. No app nativo só abre o Spotify.

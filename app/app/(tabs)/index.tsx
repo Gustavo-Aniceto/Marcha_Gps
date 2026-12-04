@@ -13,7 +13,7 @@ import { Camera, CarModel, Map as MapView, Marker, ReportsLayer, RouteLine } fro
 import { specFromCar } from '../../src/lib/car3dTypes';
 import { ManeuverIcon } from '../../src/components/ManeuverIcon';
 import { useNavigation } from '../../src/lib/navigation';
-import { rememberPosition } from '../../src/lib/lastPosition';
+import { lastKnownPosition, rememberPosition } from '../../src/lib/lastPosition';
 import { formatArrival, formatDistance, formatDuration, nextObstacle, obstaclesOnRoute } from '../../src/lib/nav.ts';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { CarMarker } from '../../src/components/CarMarker';
@@ -29,6 +29,10 @@ import { useSession } from '../../src/lib/session';
 import { useMapSettings } from '../../src/lib/mapSettings';
 import { activeCount, filterCars, filterReports } from '../../src/lib/mapFilter.ts';
 import { MapFilterSheet } from '../../src/components/MapFilterSheet';
+import { MusicPlayer } from '../../src/components/MusicPlayer';
+import { Icon } from '../../src/components/Icon';
+import { useSavedPlaces } from '../../src/lib/useSavedPlaces';
+import { toPlace } from '../../src/lib/savedPlaces.ts';
 import { SwipeAway } from '../../src/components/SwipeAway';
 import { googleMapsUrl, stopLabel, wazeUrl } from '../../src/lib/trip.ts';
 import { useSosFeed } from '../../src/lib/useSosFeed';
@@ -67,6 +71,9 @@ export default function Mapa() {
   const { profile } = useSession();
   const { camera, filter, setFilter } = useMapSettings();
   const [filterOpen, setFilterOpen] = useState(false);
+  const [musicOpen, setMusicOpen] = useState(false);
+  const saved = useSavedPlaces();
+  const homeWork = saved.items.filter((x) => x.kind === 'casa' || x.kind === 'trabalho'); // só no mapa de quem salvou
   // no comboio a posição vai pro banco mesmo no modo fantasma (só quem está no comboio vê)
   const { convoy, alert: convoyAlertText } = useMyConvoy(!!profile);
   const share = !!profile && (profile.visibility !== 'ghost' || !!convoy);
@@ -335,6 +342,15 @@ export default function Mapa() {
           </Marker>
         ))}
 
+        {homeWork.map((x) => (
+          <Marker key={`lugar-${x.id}`} id={`lugar-${x.id}`} lngLat={[x.lon, x.lat]}>
+            <Pressable onPress={() => { if (!navigating) nav.start(toPlace(x), lastKnownPosition()); }} accessibilityRole="button" hitSlop={8}
+                       accessibilityLabel={navigating ? x.name : `Ir para ${x.name}`} style={s.placePin}>
+              <Icon name={x.kind === 'casa' ? 'home' : 'work'} size={18} color={colors.ink} stroke={2.2} />
+            </Pressable>
+          </Marker>
+        ))}
+
         {sos.items.map((x) => (
           <Marker key={`sos-${x.id}`} id={`sos-${x.id}`} lngLat={[x.lon, x.lat]}>
             <Pressable onPress={() => router.push({ pathname: '/sos/[id]', params: { id: x.id } })} accessibilityRole="button"
@@ -415,8 +431,11 @@ export default function Mapa() {
               <Text style={[s.menuHead, { color: ui.sub }]}>
                 {share ? (profile?.visibility === 'scene' ? 'Você aparece na Cena ao vivo' : 'Você aparece só pra sua equipe') : 'Modo fantasma: ninguém te vê'}
               </Text>
+              <Pressable style={s.menuItem} onPress={() => { setMenu(false); setMusicOpen(true); }} accessibilityRole="button">
+                <Text style={[s.menuText, { color: ui.text }]}>Música (Spotify)</Text>
+              </Pressable>
               {[
-                { l: 'Favoritos e checkpoints', to: '/favoritos' },
+                { l: 'Favoritos, casa e trabalho', to: '/favoritos' },
                 { l: 'Quem vê meu carro', to: '/visibilidade' },
                 { l: 'Visual e câmera do mapa', to: '/camera-mapa' },
                 { l: 'Cena ao vivo', to: '/cena' },
@@ -701,6 +720,7 @@ export default function Mapa() {
       )}
       <CarChooser ownerId={profile?.id} onChosen={() => setCarRev((r) => r + 1)} />
       <SupportNudge enabled={!navigating && !picked && !filterOpen && !menu} bottom={IDLE_H} />
+      <MusicPlayer open={musicOpen} onClose={() => setMusicOpen(false)} />
       <MapFilterSheet visible={filterOpen} filter={filter} onChange={setFilter} onClose={() => setFilterOpen(false)} />
     </View>
   );
@@ -765,6 +785,7 @@ const s = StyleSheet.create({
             zIndex: 42, shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 6 },
   sosBarTitle: { color: '#FFFFFF', fontWeight: '800', fontSize: 15 },
   sosBarText: { color: 'rgba(255,255,255,0.9)', fontSize: 13 },
+  placePin: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.neon, borderWidth: 2, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   sosPin: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12, backgroundColor: colors.danger, borderWidth: 2, borderColor: '#FFFFFF' },
   sosPinText: { color: '#FFFFFF', fontWeight: '900', fontSize: 12 },
   trip: { position: 'absolute', left: 12, right: 12, padding: 14, gap: 2, borderRadius: 18, borderWidth: 1, zIndex: 45, maxWidth: 520, alignSelf: 'center',

@@ -34,3 +34,8 @@ test('distância em texto', () => {
   assert.equal(distanceText(1500), '1,5 km');
   assert.equal(distanceText(25000), '25 km');
 });
+
+test('casa e trabalho vêm antes dos rolês', () => {
+  const l = [mk('r', 'role', '2026-12-03'), mk('t', 'trabalho', '2026-12-01'), mk('c', 'casa', '2026-12-01'), mk('f', 'favorito', '2026-12-04')];
+  assert.deepEqual(filterSaved(l, 'todos').map((x) => x.id), ['c', 't', 'r', 'f']);
+});

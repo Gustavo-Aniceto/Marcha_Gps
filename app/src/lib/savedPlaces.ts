@@ -1,10 +1,12 @@
 // Favoritos e checkpoints: lugares que a pessoa marca (só dela). Lógica pura (testada).
 // Tipos: 'role' = checkpoint de rolê, 'destino' = destino favorito, 'favorito' = lugar guardado.
-export type SavedKind = 'favorito' | 'role' | 'destino';
+export type SavedKind = 'favorito' | 'role' | 'destino' | 'casa' | 'trabalho';
 
 export interface SavedPlace { id: string; name: string; detail: string | null; lat: number; lon: number; kind: SavedKind; created_at: string }
 
 export const SAVED_KINDS: { value: SavedKind; label: string; short: string; hint: string }[] = [
+  { value: 'casa', label: 'Casa', short: 'Casa', hint: 'Só uma: salvar outra troca a anterior' },
+  { value: 'trabalho', label: 'Trabalho', short: 'Trabalho', hint: 'Só um: salvar outro troca o anterior' },
   { value: 'role', label: 'Checkpoint de rolê', short: 'Rolê', hint: 'Ponto de encontro da galera' },
   { value: 'destino', label: 'Destino favorito', short: 'Destino', hint: 'Lugar que você sempre vai' },
   { value: 'favorito', label: 'Favorito', short: 'Favorito', hint: 'Só guardar o lugar' },
@@ -33,9 +35,9 @@ export function findNearby(list: SavedPlace[], p: { lat: number; lon: number }, 
   return list.find((s) => metersBetween(s, p) <= within) ?? null;
 }
 
-/** Filtra por tipo ('todos' mostra tudo); rolês primeiro, depois o mais recente. */
+/** Filtra por tipo ('todos' mostra tudo); casa e trabalho primeiro, depois rolês, depois o mais recente. */
 export function filterSaved(list: SavedPlace[], kind: SavedKind | 'todos'): SavedPlace[] {
-  const order: Record<SavedKind, number> = { role: 0, destino: 1, favorito: 2 };
+  const order: Record<SavedKind, number> = { casa: 0, trabalho: 1, role: 2, destino: 3, favorito: 4 };
   return list
     .filter((s) => kind === 'todos' || s.kind === kind)
     .slice()

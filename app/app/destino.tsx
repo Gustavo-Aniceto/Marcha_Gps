@@ -13,6 +13,7 @@ import { addStop, MAX_STOPS, moveStop, removeStop } from '../src/lib/trip.ts';
 import { colors, corner, fonts, touch } from '../src/theme/tokens.ts';
 import { goBack } from '../src/lib/goBack';
 import { useSavedPlaces } from '../src/lib/useSavedPlaces';
+import { Icon } from '../src/components/Icon';
 import { matchLocal, mergeSuggestions, type Suggestion } from '../src/lib/suggest.ts';
 import { distanceText, filterSaved, findNearby, kindLabel, metersBetween, SAVED_KINDS, toPlace, type SavedKind, type SavedPlace } from '../src/lib/savedPlaces.ts';
 
@@ -30,6 +31,7 @@ export default function Destino() {
   const [kindFilter, setKindFilter] = useState<SavedKind | 'todos'>('todos');
   const [picking, setPicking] = useState<string | null>(null); // resultado esperando escolher o tipo pra salvar
   const [saveMsg, setSaveMsg] = useState<string | null>(null);
+  const [defining, setDefining] = useState<'casa' | 'trabalho' | null>(null); // próximo resultado tocado vira casa/trabalho
 
   // busca enquanto digita (espera parar de digitar um pouco)
   useEffect(() => {
@@ -67,8 +69,14 @@ export default function Destino() {
 
   const idle = q.trim().length < 2;
   const here = lastKnownPosition();
-  const favs = filterSaved(saved.items, kindFilter);
+  const favs = filterSaved(saved.items, kindFilter).filter((x) => kindFilter !== 'todos' || (x.kind !== 'casa' && x.kind !== 'trabalho'));
+  const quick = (['casa', 'trabalho'] as const).map((k) => ({ k, sp: saved.items.find((x) => x.kind === k) ?? null }));
   const goSaved = (sp: SavedPlace) => { const p = toPlace(sp); if (building) { if (!list.some((x) => x.id === p.id) && !full) add(p); } else goNow(p); };
+  async function setAs(p: Place) {
+    const kind = defining; if (!kind) return;
+    setDefining(null); setQ(''); setResults([]);
+    await saveAs(p, kind);
+  }
   async function saveAs(p: Place, kind: SavedKind) {
     setPicking(null);
     const err = await saved.save({ name: p.name, detail: p.detail, lat: p.lat, lon: p.lon }, kind);
@@ -87,7 +95,7 @@ export default function Destino() {
           style={s.input}
           value={q}
           onChangeText={setQ}
-          placeholder={building ? 'Adicionar parada: endereço, posto…' : 'Para onde? Endereço, lugar, posto…'}
+          placeholder={defining ? (defining === 'casa' ? 'Endereço da sua casa' : 'Endereço do seu trabalho') : building ? 'Adicionar parada: endereço, posto…' : 'Para onde? Endereço, lugar, posto…'}
           placeholderTextColor={colors.textMuted}
           autoFocus
           returnKeyType="search"
@@ -132,6 +140,28 @@ export default function Destino() {
         data={rows}
         ListHeaderComponent={idle ? (
           <View>
+            <View style={s.quickRow}>
+              {quick.map(({ k, sp }) => (
+                <View key={k} style={s.quick}>
+                  <Pressable onPress={() => (sp ? goSaved(sp) : setDefining(k))} style={({ pressed }) => [s.quickMain, pressed && { opacity: 0.7 }]}
+                             accessibilityRole="button" accessibilityLabel={sp ? `${building ? 'Pôr parada' : 'Ir para'} ${k === 'casa' ? 'casa' : 'trabalho'}` : `Definir ${k === 'casa' ? 'casa' : 'trabalho'}`}>
+                    <Icon name={k === 'casa' ? 'home' : 'work'} size={20} color={sp ? colors.neon : colors.textDim} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.quickTitle}>{k === 'casa' ? 'Casa' : 'Trabalho'}</Text>
+                      <Text style={s.quickSub} numberOfLines={1}>{sp ? (here ? distanceText(metersBetween(here, sp)) : sp.name) : 'Definir'}</Text>
+                    </View>
+                  </Pressable>
+                  {sp && (
+                    <Pressable onPress={() => setDefining(k)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Trocar ${k === 'casa' ? 'casa' : 'trabalho'}`}>
+                      <Text style={s.quickEdit}>Trocar</Text>
+                    </Pressable>
+                  )}
+                </View>
+              ))}
+            </View>
+            {!!defining && (
+              <Text style={s.hint}>Busque o endereço {defining === 'casa' ? 'da sua casa' : 'do seu trabalho'} e toque no resultado. Só você vê, e aparece no seu mapa com um ícone.</Text>
+            )}
             <View style={s.favHead}>
               <Text style={[s.section, { marginTop: 0, paddingHorizontal: 0, flex: 1 }]}>FAVORITOS E CHECKPOINTS</Text>
               <Pressable onPress={() => router.push('/favoritos' as never)} accessibilityRole="link" hitSlop={8}>
@@ -179,7 +209,7 @@ export default function Destino() {
           return (
             <View>
               <View style={s.row}>
-                <Pressable onPress={() => (building ? (!inTrip && !full && add(item)) : goNow(item))} style={({ pressed }) => [{ flex: 1, paddingVertical: 12 }, pressed && { opacity: 0.7 }]}
+                <Pressable onPress={() => (defining ? setAs(item) : building ? (!inTrip && !full && add(item)) : goNow(item))} style={({ pressed }) => [{ flex: 1, paddingVertical: 12 }, pressed && { opacity: 0.7 }]}
                            accessibilityRole="button" accessibilityLabel={building ? `Pôr parada: ${item.name}` : `Ir para ${item.name}`}>
                   <Text style={s.name} numberOfLines={1}>{item.name}</Text>
                   {(!!item.detail || !!item.tag) && (
@@ -256,6 +286,12 @@ const s = StyleSheet.create({
   chip: { minHeight: 34, paddingHorizontal: 14, borderRadius: 17, borderWidth: 1, borderColor: colors.lineStrong, backgroundColor: colors.panel, justifyContent: 'center' },
   chipOn: { backgroundColor: colors.neon, borderColor: colors.neon },
   chipText: { color: colors.textDim, fontSize: 13, fontWeight: '700' },
+  quickRow: { flexDirection: 'row', gap: 10, paddingHorizontal: 16, marginTop: 6, marginBottom: 6 },
+  quick: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: colors.lineStrong, borderRadius: corner.card, backgroundColor: colors.panel, paddingHorizontal: 12 },
+  quickMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56 },
+  quickTitle: { color: colors.text, fontSize: 15, fontWeight: '700' },
+  quickSub: { color: colors.textMuted, fontSize: 12 },
+  quickEdit: { color: colors.holo, fontSize: 12, fontWeight: '700' },
   kindDot: { width: 10, height: 10, borderRadius: 5 },
   star: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   pick: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingBottom: 10 },
