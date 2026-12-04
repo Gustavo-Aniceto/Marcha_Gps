@@ -296,6 +296,7 @@ export default function Conta() {
 
       {/* ---------- atalhos ---------- */}
       <Row icon="trophy" title="Ranks" sub="Radar e mídia de eventos" onPress={() => router.push('/ranks')} />
+      <Row icon="flag" title="Minijogos" sub="Arrancada e drift virtuais, com ranking da equipe" onPress={() => router.push('/jogos' as never)} />
       <Row icon="map" title="Visual e câmera do mapa" onPress={() => router.push('/camera-mapa')} />
       <Row icon="help" title="Como usar o app" onPress={() => router.push('/tutorial')} />
       <Row icon="heart" title="Ajude o desenvolvedor" sub="Apoie com um Pix e ganhe selo e vantagens pra sempre" onPress={() => router.push('/apoie' as never)} />

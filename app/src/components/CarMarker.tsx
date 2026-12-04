@@ -8,7 +8,7 @@ import { colors, fonts } from '../theme/tokens.ts';
 
 const NEON: Record<string, string> = { verde: '#C6FF3D', azul: '#3FA0FF', roxo: '#B36BFF' };
 
-function PartEl({ p }: { p: Part }) {
+export function PartEl({ p }: { p: Part }) {
   const common = { fill: 'fill' in p ? p.fill : undefined, opacity: p.opacity, stroke: 'stroke' in p ? p.stroke : undefined,
                    strokeWidth: 'sw' in p ? p.sw : undefined };
   switch (p.t) {

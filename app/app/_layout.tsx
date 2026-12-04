@@ -102,6 +102,9 @@ function Gate() {
         <Stack.Screen name="sos-pedir" options={{ presentation: 'modal' }} />
         <Stack.Screen name="sos/[id]" />
         <Stack.Screen name="numeros-equipe" />
+        <Stack.Screen name="jogos" />
+        <Stack.Screen name="jogo-arrancada" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="jogo-drift" options={{ gestureEnabled: false }} />
       </Stack.Protected>
       {/* abertas com ou sem login; ficam por último pra o roteador nunca cair nelas sozinho ao entrar */}
       <Stack.Screen name="privacidade" />

@@ -1,0 +1,79 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { DRAG_MAX_MS, DRAG_MIN_MS, GREEN_ZONE, TRACK_M, formatEt, ghostDistance, inGreen, newRace, raceTimeMs, reactionVerdict, shiftUp, step } from '../dragRace.ts';
+import { DRIFT_MAX_POINTS, RUN_SECONDS, newDrift, step as dstep, totalScore, verdict, ARENA_R, CONE_R, type DriftInput } from '../driftPhysics.ts';
+
+test('arrancada: trocar na faixa verde é melhor que cedo demais ou colado no limite', () => {
+  const certo = raceTimeMs(0.93, 150), cedo = raceTimeMs(0.7, 150), tarde = raceTimeMs(1.0, 150);
+  assert.ok(certo < cedo - 1000, `${certo} x ${cedo}`);
+  assert.ok(certo < tarde, `${certo} x ${tarde}`);
+});
+
+test('arrancada: o melhor tempo possível fica dentro do que o banco aceita', () => {
+  const melhor = raceTimeMs([0.93, 0.93, 0.93, 0.93], 0);
+  assert.ok(melhor >= DRAG_MIN_MS && melhor <= DRAG_MIN_MS + 2500, `${melhor}`);
+  assert.ok(raceTimeMs(0.5, 800) < DRAG_MAX_MS);
+});
+
+test('arrancada: sem trocar de marcha o carro bate no corte de giro e não passa dos 402 m rápido', () => {
+  let s = newRace(); let n = 0;
+  while (!s.done && n++ < 240 * 40) s = step(s, 1 / 240);
+  assert.ok(s.limiter || s.done);
+  assert.ok(s.t > 15, 'só na primeira marcha demora demais');
+  assert.equal(shiftUp({ ...s, gear: 4 }).gear, 4);
+});
+
+test('arrancada: troca dá perda maior fora da faixa verde; distância termina em 402 m', () => {
+  const a = shiftUp({ ...newRace(), v: 24, gear: 0, rpm: 0.92 });
+  const b = shiftUp({ ...newRace(), v: 12, gear: 0, rpm: 0.46 });
+  assert.ok(b.lock > a.lock);
+  assert.ok(inGreen(0.9) && !inGreen(GREEN_ZONE[0] - 0.01) && !inGreen(GREEN_ZONE[1] + 0.01));
+  let s = newRace(); let n = 0;
+  while (!s.done && n++ < 240 * 60) { if (s.rpm >= 0.93) s = shiftUp(s); s = step(s, 1 / 240); }
+  assert.equal(s.d, TRACK_M);
+});
+
+test('arrancada: textos e fantasma', () => {
+  assert.equal(reactionVerdict(null).tone, 'ruim');
+  assert.equal(reactionVerdict(180).tone, 'bom');
+  assert.equal(formatEt(10628), '10,628 s');
+  assert.equal(ghostDistance(10000, 0), 0);
+  assert.equal(ghostDistance(10000, 20000), TRACK_M);
+  assert.ok(ghostDistance(10000, 5000) < TRACK_M / 2);
+});
+
+// robô simples: gira pra um lado e puxa o freio de mão de tempos em tempos
+function play(bot: (t: number, s: ReturnType<typeof newDrift>) => DriftInput) {
+  let s = newDrift(); const dt = 1 / 60; let n = 0;
+  while (!s.done && n++ < 60 * 70) {
+    s = dstep(s, bot(s.t, s), dt);
+    assert.ok(Number.isFinite(s.x) && Number.isFinite(s.y) && Number.isFinite(s.vx), 'número quebrou');
+    const d = Math.hypot(s.x, s.y);
+    assert.ok(d <= ARENA_R + 0.01 && d >= CONE_R - 0.01, `saiu da arena: ${d}`);
+  }
+  return s;
+}
+
+test('drift: parado ou reto não pontua; o jogo acaba em 60 s', () => {
+  const reto = play(() => ({ steer: 0, handbrake: false }));
+  assert.ok(reto.done && reto.t >= RUN_SECONDS - 0.02);
+  assert.ok(totalScore(reto) < 200, `${totalScore(reto)}`);
+});
+
+test('drift: derrapar em círculo pontua e dá mais que bater toda hora', () => {
+  const bom = play((t) => ({ steer: 1, handbrake: Math.floor(t * 2) % 3 === 0 }));
+  const ruim = play(() => ({ steer: 0, handbrake: true }));
+  assert.ok(totalScore(bom) > 500, `bom ${totalScore(bom)}`);
+  assert.ok(totalScore(bom) > totalScore(ruim));
+  assert.ok(totalScore(bom) < DRIFT_MAX_POINTS);
+  assert.ok(bom.bestChain > 0);
+});
+
+test('drift: bater zera a sequência em andamento', () => {
+  let s = { ...newDrift(), pending: 900, driftT: 3, mult: 3, drifting: true, x: ARENA_R - 1.6, y: 0, vx: 15, vy: 0 };
+  s = dstep(s, { steer: 0, handbrake: false }, 1 / 60);
+  assert.equal(s.pending, 0);
+  assert.equal(s.hits, 1);
+  assert.equal(verdict(0), 'Aquecendo os pneus');
+  assert.equal(verdict(20000), 'Lenda do drift');
+});

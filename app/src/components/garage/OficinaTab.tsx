@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Pressable, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { Body, Button, Card, ErrorText } from '../ui';
 import { Icon } from '../Icon';
 import { GarageBoard, type BoardCar } from '../GarageBoard';
@@ -28,6 +29,7 @@ const Chip = ({ label, on, onPress, hint }: { label: string; on?: boolean; onPre
 );
 
 export function OficinaTab({ cars, onOpenCar }: { cars: GarageCar[]; onOpenCar: (id: string) => void }) {
+  const router = useRouter();
   const [floor, setFloor] = useState<Floor>('grafite');
   const [items, setItems] = useState<GarageItem[]>([]);
   const [saved, setSaved] = useState<string>('');
@@ -246,6 +248,18 @@ export function OficinaTab({ cars, onOpenCar }: { cars: GarageCar[]; onOpenCar: 
         </Card>
       )}
       {!edit && <ErrorText>{error}</ErrorText>}
+      {!edit && (
+        <Pressable onPress={() => router.push('/jogos' as never)} accessibilityRole="button" accessibilityLabel="Abrir os minijogos">
+          <Card style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+            <Icon name="flag" size={22} color={colors.neon} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: colors.text, fontWeight: '800' }}>Minijogos</Text>
+              <Text style={{ color: colors.textDim, fontSize: 13 }}>Arrancada e drift com o pessoal da equipe</Text>
+            </View>
+            <Icon name="chevron" size={18} color={colors.textMuted} />
+          </Card>
+        </Pressable>
+      )}
       {!edit && !empty && (
         <Card style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
           <Icon name="car" size={22} color={colors.neon} />

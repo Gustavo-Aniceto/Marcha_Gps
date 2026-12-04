@@ -1,0 +1,122 @@
+// Drift virtual: arena redonda vista de cima, 60 s. Puro (a tela chama `step` a cada quadro).
+// Pontua pelo ÂNGULO de derrapagem, pela duração e por encadear sem bater; velocidade só entra como ritmo do jogo,
+// e nada vem do GPS (regra do projeto: nada que premie velocidade na rua).
+
+export const ARENA_R = 40;      // m
+export const CONE_R = 5;        // m (círculo no meio, pra contornar)
+export const RUN_SECONDS = 60;
+export const DRIFT_MAX_POINTS = 200000; // acima disso o banco recusa
+const V_MAX = 22;
+const MIN_SLIP = 0.22;          // rad (~12,6°) pra contar como drift
+const MAX_SLIP = 1.4;           // rad: passou disso é rodopio, não drift
+const BANK_DELAY = 0.35;        // s sem derrapar pra "guardar" os pontos
+
+export interface DriftInput { steer: -1 | 0 | 1; handbrake: boolean }
+export interface DriftState {
+  t: number; x: number; y: number; h: number; vx: number; vy: number;
+  score: number;      // pontos já guardados
+  pending: number;    // pontos da sequência atual (perde se bater)
+  driftT: number;     // s da sequência atual
+  idle: number;       // s sem derrapar
+  mult: number;       // 1..5
+  slip: number;       // rad agora
+  drifting: boolean;
+  hits: number;       // batidas
+  hitFlash: number;   // s pra piscar na tela
+  bestChain: number;  // maior sequência guardada
+  done: boolean;
+}
+
+export const newDrift = (): DriftState => ({
+  t: 0, x: 0, y: ARENA_R - 9, h: 0, vx: 6, vy: 0, score: 0, pending: 0, driftT: 0, idle: 0, mult: 1, slip: 0,
+  drifting: false, hits: 0, hitFlash: 0, bestChain: 0, done: false,
+});
+
+export const totalScore = (s: DriftState) => Math.round(s.score + s.pending);
+
+function bank(s: DriftState): DriftState {
+  const chain = s.pending;
+  return { ...s, score: s.score + chain, pending: 0, driftT: 0, mult: 1, bestChain: Math.max(s.bestChain, chain) };
+}
+
+export function step(s0: DriftState, input: DriftInput, dt: number): DriftState {
+  if (s0.done) return s0;
+  let s = { ...s0 };
+  const fx = Math.cos(s.h), fy = Math.sin(s.h);
+  const lx = -fy, ly = fx;
+  let vf = s.vx * fx + s.vy * fy;
+  let vl = s.vx * lx + s.vy * ly;
+  const speed = Math.hypot(s.vx, s.vy);
+
+  // gás sozinho; freio de mão tira um pouco da força
+  if (vf < V_MAX) vf += (input.handbrake ? 7 : 13) * dt;
+  vf *= Math.exp(-(input.handbrake ? 0.35 : 0.12) * dt);
+
+  // esterço: gira mais com velocidade
+  const yaw = input.steer * 2.3 * Math.min(1, speed / 8);
+  s.h += yaw * dt;
+
+  // aderência lateral: com freio de mão ou esterço forte em alta, o carro escorrega
+  const grip = input.handbrake ? 1.1 : speed > 15 && input.steer !== 0 ? 3.4 : 7;
+  // recompõe componentes na nova direção (a velocidade no mundo não muda quando só gira)
+  const nfx = Math.cos(s.h), nfy = Math.sin(s.h), nlx = -nfy, nly = nfx;
+  const wvx = vf * fx + vl * lx, wvy = vf * fy + vl * ly;
+  let nvf = wvx * nfx + wvy * nfy;
+  let nvl = (wvx * nlx + wvy * nly) * Math.exp(-grip * dt);
+  s.vx = nvf * nfx + nvl * nlx;
+  s.vy = nvf * nfy + nvl * nly;
+  s.x += s.vx * dt; s.y += s.vy * dt;
+
+  // batidas: parede de fora e cone do meio
+  const dist = Math.hypot(s.x, s.y);
+  let crashed = false;
+  if (dist > ARENA_R - 1.5) {
+    const nx = s.x / dist, ny = s.y / dist;
+    s.x = nx * (ARENA_R - 1.5); s.y = ny * (ARENA_R - 1.5);
+    const vn = s.vx * nx + s.vy * ny;
+    if (vn > 0) { s.vx -= 1.4 * vn * nx; s.vy -= 1.4 * vn * ny; }
+    crashed = true;
+  } else if (dist < CONE_R + 1.5) {
+    const nx = (s.x || 0.001) / (dist || 0.001), ny = s.y / (dist || 0.001);
+    s.x = nx * (CONE_R + 1.5); s.y = ny * (CONE_R + 1.5);
+    const vn = s.vx * nx + s.vy * ny;
+    if (vn < 0) { s.vx -= 1.4 * vn * nx; s.vy -= 1.4 * vn * ny; }
+    crashed = true;
+  }
+  if (crashed) {
+    s.hits += 1; s.hitFlash = 0.5;
+    s.pending = 0; s.driftT = 0; s.mult = 1; s.idle = 0; s.drifting = false;
+    s.vx *= 0.55; s.vy *= 0.55;
+  }
+
+  // derrapagem
+  const sf = s.vx * Math.cos(s.h) + s.vy * Math.sin(s.h);
+  const sl = -s.vx * Math.sin(s.h) + s.vy * Math.cos(s.h);
+  const sp = Math.hypot(s.vx, s.vy);
+  const slip = sf > 0.5 ? Math.atan2(Math.abs(sl), sf) : 0;
+  s.slip = slip;
+  const drifting = !crashed && sp >= 7 && slip >= MIN_SLIP && slip <= MAX_SLIP;
+  s.drifting = drifting;
+  if (drifting) {
+    s.idle = 0; s.driftT += dt;
+    s.mult = Math.min(5, 1 + Math.floor(s.driftT / 1.5));
+    s.pending += dt * sp * Math.min(slip, 1.0) * 18 * s.mult;
+  } else if (s.pending > 0) {
+    s.idle += dt;
+    if (s.idle >= BANK_DELAY) s = bank(s);
+  }
+  s.hitFlash = Math.max(0, s.hitFlash - dt);
+  s.t += dt;
+  if (s.t >= RUN_SECONDS) { s = bank({ ...s, t: RUN_SECONDS }); s.done = true; }
+  return s;
+}
+
+export function verdict(points: number): string {
+  if (points >= 15000) return 'Lenda do drift';
+  if (points >= 8000) return 'Drift de campeonato';
+  if (points >= 3000) return 'Mandou bem';
+  if (points >= 800) return 'Pegando o jeito';
+  return 'Aquecendo os pneus';
+}
+
+export const formatPoints = (n: number) => n.toLocaleString('pt-BR');
