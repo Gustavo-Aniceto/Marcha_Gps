@@ -5,8 +5,8 @@ import { Platform, Pressable, Text, View } from 'react-native';
 import { Body, Button, Card, ErrorText, Screen, Title } from '../src/components/ui';
 import { CarMarker } from '../src/components/CarMarker';
 import { GameBoard } from '../src/components/GameBoard';
-import { db } from '../src/lib/db';
-import { useSession } from '../src/lib/session';
+import { GameCarCard } from '../src/components/GameCarCard';
+import { useGameCar } from '../src/lib/useGameCar';
 import {
   GEAR_COUNT, GREEN_ZONE, TRACK_M, ghostDistance, newRace, reactionVerdict, shiftUp, step, formatEt, inGreen, type RaceState,
 } from '../src/lib/dragRace.ts';
@@ -14,15 +14,16 @@ import { fetchBoard, submitScore, type BoardRow } from '../src/lib/minijogos';
 import { colors, fonts } from '../src/theme/tokens.ts';
 
 type Phase = 'ready' | 'lights' | 'armed' | 'run' | 'done' | 'foul';
-interface Look { color: string | null; body_type: string | null; tint: string | null; spoiler: boolean | null }
 const CAR = 56;
 
 export default function Arrancada() {
-  const { profile } = useSession();
+  const g = useGameCar();
+  const look = g.car;
+  const hpRef = useRef(400);
+  hpRef.current = g.hp;
   const [phase, setPhase] = useState<Phase>('ready');
   const [ambers, setAmbers] = useState(0);
   const [, frame] = useState(0);
-  const [look, setLook] = useState<Look | null>(null);
   const [rival, setRival] = useState<BoardRow | null>(null);
   const [h, setH] = useState(300);
   const [tachW, setTachW] = useState(260);
@@ -40,9 +41,6 @@ export default function Arrancada() {
   const clearTimers = () => { timers.current.forEach(clearTimeout); timers.current = []; };
 
   useEffect(() => {
-    if (!profile) return;
-    db.from('cars').select('color, body_type, tint, spoiler').eq('owner_id', profile.id).eq('is_active', true).maybeSingle()
-      .then(({ data }) => { if (data) setLook(data as Look); });
     (async () => {
       const eq = await fetchBoard('arrancada', 'equipe');
       let pick = eq.rows.find((r) => !r.is_me);
@@ -50,7 +48,7 @@ export default function Arrancada() {
       rivalRef.current = pick ?? null; setRival(pick ?? null);
     })();
     return () => { clearTimers(); cancelAnimationFrame(raf.current); };
-  }, [profile]);
+  }, []);
 
   const finish = useCallback(async () => {
     cancelAnimationFrame(raf.current);
@@ -66,7 +64,7 @@ export default function Arrancada() {
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
       let s = sim.current;
-      for (let i = 0; i < 4 && !s.done; i++) s = step(s, dt / 4);
+      for (let i = 0; i < 4 && !s.done; i++) s = step(s, dt / 4, hpRef.current);
       sim.current = s;
       frame((n) => n + 1);
       if (s.done) { finish(); return; }
@@ -94,8 +92,11 @@ export default function Arrancada() {
     }, 1800 + wait));
   };
 
+  const blocked = !g.car || g.needsHp;
+  const blockedRef = useRef(false); blockedRef.current = blocked;
   const press = useCallback(() => {
     const p = phaseRef.current;
+    if (blockedRef.current && (p === 'ready' || p === 'done' || p === 'foul')) return;
     if (p === 'ready' || p === 'done' || p === 'foul') return start();
     if (p === 'lights') { clearTimers(); reaction.current = null; setP('foul'); return; }
     if (p === 'armed') return launch(Math.round(performance.now() - greenAt.current));
@@ -123,6 +124,7 @@ export default function Arrancada() {
   return (
     <Screen scroll>
       <Title back="/jogos" sub="Largue no verde e troque de marcha na faixa verde">Arrancada</Title>
+      <GameCarCard g={g} />
       <Card style={{ gap: 10 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 10 }} accessibilityLabel="Sinal de largada">
           {[1, 2, 3].map((n) => <View key={n} style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: ambers >= n && phase === 'lights' ? '#FFB020' : '#2A2D35' }} />)}
@@ -161,8 +163,8 @@ export default function Arrancada() {
           <Text style={{ color: colors.text, fontFamily: fonts.mono, fontWeight: '800' }}>{running ? `${Math.round(s.d)} m` : `${TRACK_M} m`}</Text>
         </View>
 
-        <Pressable onPressIn={press} accessibilityRole="button" accessibilityLabel={btn}
-                   style={{ minHeight: 76, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: btnColor, opacity: phase === 'done' || phase === 'ready' || phase === 'foul' ? 1 : 1 }}>
+        <Pressable onPressIn={press} accessibilityRole="button" accessibilityLabel={btn} disabled={blocked && (phase === 'ready' || phase === 'done' || phase === 'foul')}
+                   style={{ minHeight: 76, opacity: blocked && (phase === 'ready' || phase === 'done' || phase === 'foul') ? 0.4 : 1, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: btnColor }}>
           <Text style={{ color: btnColor === colors.panelAlt ? colors.text : '#0B0D10', fontFamily: fonts.display, fontSize: 24, fontWeight: '900' }}>{btn}</Text>
         </Pressable>
         <Text style={{ color: colors.textMuted, fontSize: 12, textAlign: 'center' }}>

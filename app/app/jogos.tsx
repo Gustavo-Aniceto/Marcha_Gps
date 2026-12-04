@@ -16,7 +16,7 @@ export default function Jogos() {
   return (
     <Screen>
       <Title back="/garagem" sub="Joga no celular, sem sair de casa">Minijogos</Title>
-      <Body dim>Todo mundo corre com o mesmo carro de teste, então vale a sua habilidade. Nada disso usa o GPS nem a velocidade do seu carro de verdade.</Body>
+      <Body dim>O jogo usa o SEU carro e a potência (cv) da sua ficha pra dar uma noção de como ele anda. É só diversão: nada disso usa o GPS nem a velocidade real, e vale a sua habilidade.</Body>
       {(['arrancada', 'drift'] as GameId[]).map((g) => (
         <Pressable key={g} onPress={() => router.push(GAME_INFO[g].route as never)} accessibilityRole="button" accessibilityLabel={`Jogar ${GAME_INFO[g].title}`}>
           <Card style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>

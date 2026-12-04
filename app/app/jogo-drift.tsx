@@ -6,14 +6,13 @@ import Svg, { Circle, G, Polyline } from 'react-native-svg';
 import { Body, Card, ErrorText, Screen, Title } from '../src/components/ui';
 import { PartEl } from '../src/components/CarMarker';
 import { GameBoard } from '../src/components/GameBoard';
-import { db } from '../src/lib/db';
-import { useSession } from '../src/lib/session';
+import { GameCarCard } from '../src/components/GameCarCard';
+import { useGameCar } from '../src/lib/useGameCar';
 import { carParts } from '../src/lib/carDrawing.ts';
 import { ARENA_R, CONE_R, RUN_SECONDS, formatPoints, newDrift, step, totalScore, verdict, type DriftInput, type DriftState } from '../src/lib/driftPhysics.ts';
 import { submitScore } from '../src/lib/minijogos';
 import { colors, fonts } from '../src/theme/tokens.ts';
 
-interface Look { color: string | null; body_type: string | null; tint: string | null; spoiler: boolean | null }
 type Phase = 'ready' | 'run' | 'done';
 const VB = ARENA_R + 3;
 const CAR_SCALE = 0.17;
@@ -31,10 +30,12 @@ function Hold({ label, onChange, flex = 1, big }: { label: string; onChange: (on
 }
 
 export default function Drift() {
-  const { profile } = useSession();
+  const g = useGameCar();
+  const look = g.car;
+  const hpRef = useRef(400);
+  hpRef.current = g.hp;
   const [phase, setPhase] = useState<Phase>('ready');
   const [, frame] = useState(0);
-  const [look, setLook] = useState<Look | null>(null);
   const [result, setResult] = useState<{ points: number; best: number | null; isBest: boolean; chain: number; hits: number; error?: string } | null>(null);
   const [boardKey, setBoardKey] = useState(0);
 
@@ -43,13 +44,9 @@ export default function Drift() {
   const raf = useRef(0);
   const trail = useRef<number[][]>([]);
   const phaseRef = useRef<Phase>('ready');
+  const blockedRef = useRef(true); blockedRef.current = !g.car || g.needsHp;
 
-  useEffect(() => {
-    if (!profile) return;
-    db.from('cars').select('color, body_type, tint, spoiler').eq('owner_id', profile.id).eq('is_active', true).maybeSingle()
-      .then(({ data }) => { if (data) setLook(data as Look); });
-    return () => cancelAnimationFrame(raf.current);
-  }, [profile]);
+  useEffect(() => () => cancelAnimationFrame(raf.current), []);
 
   const parts = React.useMemo(() => carParts({ body: look?.body_type, color: look?.color ?? '#B9C0CB', tint: look?.tint, spoiler: look?.spoiler }), [look]);
 
@@ -65,7 +62,7 @@ export default function Drift() {
 
   const start = useCallback(() => {
     cancelAnimationFrame(raf.current);
-    st.current = newDrift(); trail.current = []; setResult(null);
+    st.current = newDrift(hpRef.current); trail.current = []; setResult(null);
     phaseRef.current = 'run'; setPhase('run');
     let last = performance.now(); let n = 0;
     const tick = (now: number) => {
@@ -89,7 +86,7 @@ export default function Drift() {
       const i = input.current;
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') i.left = v;
       else if (e.code === 'ArrowRight' || e.code === 'KeyD') i.right = v;
-      else if (e.code === 'Space') { i.brake = v; if (v && phaseRef.current !== 'run') start(); }
+      else if (e.code === 'Space') { i.brake = v; if (v && phaseRef.current !== 'run' && !blockedRef.current) start(); }
       else return;
       e.preventDefault();
     };
@@ -106,6 +103,7 @@ export default function Drift() {
   return (
     <Screen scroll>
       <Title back="/jogos" sub="Jogue o carro de lado e emende as derrapadas sem bater">Drift</Title>
+      <GameCarCard g={g} />
       <Card style={{ gap: 10 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
           <Text style={{ color: colors.text, fontFamily: fonts.display, fontSize: 30, fontWeight: '900' }}>{formatPoints(running || phase === 'done' ? totalScore(s) : 0)}</Text>
@@ -123,7 +121,7 @@ export default function Drift() {
               {parts.map((p, i) => <PartEl key={i} p={p} />)}
             </G>
           </Svg>
-          {phase !== 'run' && (
+          {phase !== 'run' && !(!g.car || g.needsHp) && (
             <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(8,9,12,0.55)' }}>
               <Pressable onPress={start} accessibilityRole="button" accessibilityLabel={phase === 'done' ? 'Jogar de novo' : 'Começar'}
                          style={{ paddingHorizontal: 28, minHeight: 56, borderRadius: 28, backgroundColor: colors.neon, alignItems: 'center', justifyContent: 'center' }}>

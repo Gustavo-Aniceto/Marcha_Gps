@@ -1,12 +1,13 @@
 // Drift virtual: arena redonda vista de cima, 60 s. Puro (a tela chama `step` a cada quadro).
-// Pontua pelo ÂNGULO de derrapagem, pela duração e por encadear sem bater; velocidade só entra como ritmo do jogo,
-// e nada vem do GPS (regra do projeto: nada que premie velocidade na rua).
+// Pontua pelo ÂNGULO de derrapagem, pela duração e por encadear sem bater. A potência (cv) do carro da pessoa dá mais
+// força e velocidade final (mais cavalos, mais fácil manter o carro de lado). Nada vem do GPS (regra: nada que premie
+// velocidade na rua).
+import { HP_REF, clampHp } from './dragRace.ts';
 
 export const ARENA_R = 40;      // m
 export const CONE_R = 5;        // m (círculo no meio, pra contornar)
 export const RUN_SECONDS = 60;
 export const DRIFT_MAX_POINTS = 200000; // acima disso o banco recusa
-const V_MAX = 22;
 const MIN_SLIP = 0.22;          // rad (~12,6°) pra contar como drift
 const MAX_SLIP = 1.4;           // rad: passou disso é rodopio, não drift
 const BANK_DELAY = 0.35;        // s sem derrapar pra "guardar" os pontos
@@ -25,11 +26,12 @@ export interface DriftState {
   hitFlash: number;   // s pra piscar na tela
   bestChain: number;  // maior sequência guardada
   done: boolean;
+  hp: number;         // potência usada no jogo (cv)
 }
 
-export const newDrift = (): DriftState => ({
+export const newDrift = (hp: number = HP_REF): DriftState => ({
   t: 0, x: 0, y: ARENA_R - 9, h: 0, vx: 6, vy: 0, score: 0, pending: 0, driftT: 0, idle: 0, mult: 1, slip: 0,
-  drifting: false, hits: 0, hitFlash: 0, bestChain: 0, done: false,
+  drifting: false, hits: 0, hitFlash: 0, bestChain: 0, done: false, hp: clampHp(hp),
 });
 
 export const totalScore = (s: DriftState) => Math.round(s.score + s.pending);
@@ -48,8 +50,10 @@ export function step(s0: DriftState, input: DriftInput, dt: number): DriftState 
   let vl = s.vx * lx + s.vy * ly;
   const speed = Math.hypot(s.vx, s.vy);
 
-  // gás sozinho; freio de mão tira um pouco da força
-  if (vf < V_MAX) vf += (input.handbrake ? 7 : 13) * dt;
+  // gás sozinho; mais cv = mais força e velocidade final. O freio de mão tira um pouco da força
+  const pw = Math.min(2.2, Math.max(0.3, s.hp / HP_REF));
+  const vMax = 14 + 8 * Math.min(1.5, pw);
+  if (vf < vMax) vf += (input.handbrake ? 7 : 13) * Math.pow(pw, 0.6) * dt;
   vf *= Math.exp(-(input.handbrake ? 0.35 : 0.12) * dt);
 
   // esterço: gira mais com velocidade

@@ -7,11 +7,13 @@ select t.user('u_j_bia', 'bia.jogos', :'cj');
 select t.user('u_j_caio', 'caio.jogos', :'co');
 select t.user('u_j_bloq', 'bloq.jogos', :'cj');
 select t.user('u_j_sem', 'sem.equipe.jogos');
+select t.user('u_j_piso', 'piso.jogos');
 insert into public.user_blocks (blocker_id, blocked_id) values ('u_j_ana', 'u_j_bloq');
 
 set local role authenticated;
 select t.login('u_j_ana');
 select t.throws($$ select public.submit_game_score('arrancada', 3000) $$, 'pontuacao_invalida');
+select t.throws($$ select public.submit_game_score('arrancada', 7999) $$, 'pontuacao_invalida');
 select t.throws($$ select public.submit_game_score('arrancada', 99999999) $$, 'pontuacao_invalida');
 select t.throws($$ select public.submit_game_score('drift', 999999) $$, 'pontuacao_invalida');
 select t.throws($$ select public.submit_game_score('drift', -5) $$, 'pontuacao_invalida');
@@ -40,11 +42,14 @@ select public.submit_game_score('arrancada', 10100);
 select t.login('u_j_sem');
 select public.submit_game_score('arrancada', 20000);
 
+select t.login('u_j_piso');
+select t.ok((public.submit_game_score('arrancada', 8000) ->> 'is_best')::boolean, 'piso de 8 s vale');
+select t.login('u_j_ana');
 -- ranking da equipe: Ana (11000) e Bia (10800) se veem; Caio é de outra equipe; quem a Ana bloqueou some
 select t.login('u_j_ana');
 select t.ok((select array_agg(username order by rank_pos) = array['bia.jogos', 'ana.jogos'] from public.game_leaderboard('arrancada', 'equipe')), 'ranking da equipe: menor tempo primeiro, sem outra equipe e sem bloqueado');
 select t.ok((select is_me from public.game_leaderboard('arrancada', 'equipe') where username = 'ana.jogos'), 'marca quem sou eu');
-select t.ok((select array_agg(username order by rank_pos) = array['caio.jogos', 'bia.jogos', 'ana.jogos', 'sem.equipe.jogos'] from public.game_leaderboard('arrancada', 'geral')), 'geral mostra todos menos o bloqueado');
+select t.ok((select array_agg(username order by rank_pos) = array['piso.jogos', 'caio.jogos', 'bia.jogos', 'ana.jogos', 'sem.equipe.jogos'] from public.game_leaderboard('arrancada', 'geral')), 'geral mostra todos menos o bloqueado');
 select t.ok((select array_agg(username order by rank_pos) = array['bia.jogos', 'ana.jogos'] from public.game_leaderboard('drift', 'equipe')), 'drift: maior pontuação primeiro');
 -- o bloqueado também não me vê
 select t.login('u_j_bloq');

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DRAG_MAX_MS, DRAG_MIN_MS, GREEN_ZONE, TRACK_M, formatEt, ghostDistance, inGreen, newRace, raceTimeMs, reactionVerdict, shiftUp, step } from '../dragRace.ts';
+import { HP_DEFAULT, HP_MAX, HP_MIN, clampHp, DRAG_MAX_MS, DRAG_MIN_MS, GREEN_ZONE, TRACK_M, formatEt, ghostDistance, inGreen, newRace, raceTimeMs, reactionVerdict, shiftUp, step } from '../dragRace.ts';
 import { DRIFT_MAX_POINTS, RUN_SECONDS, newDrift, step as dstep, totalScore, verdict, ARENA_R, CONE_R, type DriftInput } from '../driftPhysics.ts';
 
 test('arrancada: trocar na faixa verde é melhor que cedo demais ou colado no limite', () => {
@@ -10,9 +10,9 @@ test('arrancada: trocar na faixa verde é melhor que cedo demais ou colado no li
 });
 
 test('arrancada: o melhor tempo possível fica dentro do que o banco aceita', () => {
-  const melhor = raceTimeMs([0.93, 0.93, 0.93, 0.93], 0);
-  assert.ok(melhor >= DRAG_MIN_MS && melhor <= DRAG_MIN_MS + 2500, `${melhor}`);
-  assert.ok(raceTimeMs(0.5, 800) < DRAG_MAX_MS);
+  const melhor = raceTimeMs([0.93, 0.93, 0.93, 0.93], 0, 1000);
+  assert.ok(melhor >= DRAG_MIN_MS + 500, `${melhor}`); // nem o carro mais forte do jogo chega no piso do banco
+  assert.ok(raceTimeMs(0.5, 800, 40) < DRAG_MAX_MS); // nem o mais fraco, fazendo tudo errado, estoura o teto
 });
 
 test('arrancada: sem trocar de marcha o carro bate no corte de giro e não passa dos 402 m rápido', () => {
@@ -76,4 +76,25 @@ test('drift: bater zera a sequência em andamento', () => {
   assert.equal(s.hits, 1);
   assert.equal(verdict(0), 'Aquecendo os pneus');
   assert.equal(verdict(20000), 'Lenda do drift');
+});
+
+test('potência: mais cv corre mais, com ganho que diminui, e a ficha é limitada', () => {
+  const t = [60, 150, 400, 700, 1000].map((hp) => raceTimeMs(0.93, 150, hp));
+  for (let i = 1; i < t.length; i++) assert.ok(t[i] < t[i - 1], `${t}`);
+  assert.ok(t[0] - t[1] > t[3] - t[4], 'quem tem pouco cv ganha mais com cada cv a mais');
+  assert.equal(clampHp(null), HP_DEFAULT);
+  assert.equal(clampHp(5), HP_MIN);
+  assert.equal(clampHp(3000), HP_MAX);
+});
+
+test('potência no drift: carro forte chega mais longe que o fraco; tudo dentro do teto do banco', () => {
+  const run = (hp: number) => {
+    let s = newDrift(hp);
+    for (let i = 0; i < 60 * 62 && !s.done; i++) s = dstep(s, { steer: 1, handbrake: Math.floor(i / 30) % 3 === 0 }, 1 / 60);
+    return s;
+  };
+  const fraco = run(60), forte = run(600), maximo = run(3000);
+  assert.ok(forte.hp > fraco.hp && maximo.hp === HP_MAX);
+  assert.ok(totalScore(forte) > totalScore(fraco), `${totalScore(fraco)} x ${totalScore(forte)}`);
+  assert.ok(totalScore(maximo) < DRIFT_MAX_POINTS);
 });

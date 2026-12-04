@@ -1,6 +1,6 @@
 // Arrancada virtual (¼ de milha, 402 m). Jogo de ritmo: reação no sinal + troca de marcha na hora certa.
-// Todo mundo corre com o MESMO carro de teste: o tempo mede habilidade, não o carro de ninguém, e nada vem do GPS
-// (regra do projeto: nada que premie velocidade na rua). Puro; a tela só chama `step` a cada quadro.
+// Corre com o carro da pessoa: a potência (cv) da ficha muda a aceleração; a habilidade (reação e troca na faixa verde)
+// continua decidindo. Nada vem do GPS nem da velocidade real (regra: nada que premie velocidade na rua). Puro.
 
 export const TRACK_M = 402;
 export const GEAR_COUNT = 5;
@@ -15,7 +15,11 @@ export const SHIFT_LOSS_BAD_S = 0.18;
 /** faixa verde do conta-giros (fração da rotação máxima) */
 export const GREEN_ZONE: [number, number] = [0.82, 0.95];
 /** tempos fora disso o banco recusa (só dá pra chegar lá mexendo no app) */
-export const DRAG_MIN_MS = 9500;
+export const DRAG_MIN_MS = 7000;
+/** potência usada no jogo: limita o que dá pra declarar na ficha (1000 cv) e o mínimo (40 cv); 400 cv é a referência */
+export const HP_MIN = 40, HP_MAX = 1000, HP_REF = 400, HP_DEFAULT = 150;
+export const clampHp = (hp: number | null | undefined) => Math.min(HP_MAX, Math.max(HP_MIN, Math.round(hp && hp > 0 ? hp : HP_DEFAULT)));
+const A_GRIP = 11.5; // m/s²: o pneu não passa disso (≈1,2 g), então potência demais não adianta na saída
 export const DRAG_MAX_MS = 60000;
 
 export interface RaceState {
@@ -34,7 +38,7 @@ export const newRace = (): RaceState => ({ t: 0, d: 0, v: 0, gear: 0, lock: 0, r
 // curva de força: sobe até ~90%, cai rápido perto do corte de giro (passar da hora também custa)
 const eff = (r: number) => (r < 0.9 ? Math.max(0.35, 1 - 4 * (0.9 - r) * (0.9 - r)) : Math.max(0.3, 1 - 8 * Math.max(0, r - 0.93)));
 
-export function step(s: RaceState, dt: number): RaceState {
+export function step(s: RaceState, dt: number, hp: number = HP_REF): RaceState {
   if (s.done) return s;
   let { v, lock } = s;
   const g = s.gear;
@@ -48,7 +52,7 @@ export function step(s: RaceState, dt: number): RaceState {
     v = Math.max(0, v - DRAG * v * v * dt);
   } else {
     const rEff = g === 0 ? Math.max(rpm, 0.6) : rpm; // arrancando, a embreagem patina e segura o giro
-    const a = A_PEAK[g] * eff(rEff) - DRAG * v * v;
+    const a = Math.min(A_GRIP, A_PEAK[g] * (clampHp(hp) / HP_REF) * eff(rEff)) - DRAG * v * v;
     v = Math.min(V_REDLINE[g], v + a * dt);
   }
   rpm = Math.min(1, v / V_REDLINE[g]);
@@ -71,14 +75,14 @@ export function shiftUp(s: RaceState): RaceState {
 export const inGreen = (rpm: number) => rpm >= GREEN_ZONE[0] && rpm <= GREEN_ZONE[1];
 
 /** Tempo (ms) de uma corrida em que a pessoa troca sempre que a rotação passa de `at` (serve pra teste e pra IA do rival). */
-export function raceTimeMs(at: number | number[], reactionMs = 0): number {
+export function raceTimeMs(at: number | number[], reactionMs = 0, hp: number = HP_REF): number {
   let s = newRace();
   const dt = 1 / 240;
   let n = 0;
   while (!s.done && n++ < 240 * 60) {
     const thr = Array.isArray(at) ? at[Math.min(s.gear, at.length - 1)] : at;
     if (s.rpm >= thr) s = shiftUp(s);
-    s = step(s, dt);
+    s = step(s, dt, hp);
   }
   return Math.round(s.t * 1000 + reactionMs);
 }
