@@ -173,7 +173,18 @@ export function tilePoints(x: number, y: number, g: Geom = GEOM): string {
 }
 
 /** Oficina de partida: o carro no elevador, estantes, ferramentas, pneus e o resto, com corredor livre pro mecânico. */
-export function starterItems(carId: string): GarageItem[] {
+/** Onde cada carro fica na oficina montada (canto de cima de cada 2x2), conforme quantos carros a pessoa tem. */
+export const STARTER_SLOTS: Record<number, [number, number][]> = {
+  1: [[4, 4]],
+  2: [[2, 4], [6, 4]],
+  3: [[2, 2], [6, 2], [4, 5]],
+  4: [[2, 2], [6, 2], [2, 5], [6, 5]],
+  5: [[2, 2], [6, 2], [2, 5], [6, 5], [4, 4]],
+};
+
+/** Oficina inicial. O primeiro carro da lista (o ativo) fica no elevador; os outros ficam no chão, lado a lado. */
+export function starterItems(carIds: string | string[]): GarageItem[] {
+  const ids = (Array.isArray(carIds) ? carIds : [carIds]).slice(0, 5);
   const mk = (kind: ItemKind, x: number, y: number, rot: 0 | 1 = 0, car_id: string | null = null): GarageItem =>
     ({ id: newItemId(), kind, x, y, rot, car_id });
   const out: GarageItem[] = [mk('plant', 0, 0), mk('plant', 9, 0), mk('neon', 4, 0), mk('neon', 5, 0)];
@@ -182,6 +193,11 @@ export function starterItems(carId: string): GarageItem[] {
   out.push(mk('fridge', 0, 6), mk('parts', 0, 7), mk('plant', 0, 9));
   for (const y of [1, 2, 3, 4]) out.push(mk('tires', 9, y));
   out.push(mk('flag', 9, 6), mk('parts', 9, 7), mk('flag', 3, 9), mk('flag', 6, 9), mk('parts', 5, 9));
-  out.push(mk('lift', 4, 4, 0), mk('car', 4, 4, 0, carId));
+  const slots = STARTER_SLOTS[Math.max(1, ids.length)] ?? STARTER_SLOTS[1];
+  ids.forEach((id, i) => {
+    const [x, y] = slots[i];
+    if (i === 0) out.push(mk('lift', x, y, 0));
+    out.push(mk('car', x, y, 0, id));
+  });
   return out;
 }

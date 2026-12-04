@@ -46,3 +46,26 @@ test('sem peças ou sem lugar livre não trava', () => {
   for (let i = 0; i < 100; i++) w = advance(w, 0.1, [], () => 0.5);
   assert.ok(Number.isFinite(w.x));
 });
+
+test('oficina de partida com 1 a 5 carros: todos cabem, sem bater, e o mecânico anda', () => {
+  for (let n = 1; n <= 5; n++) {
+    const ids = Array.from({ length: n }, (_, k) => `c${k + 1}`);
+    const items = starterItems(ids);
+    assert.ok(items.length <= MAX_ITEMS, `${n} carros: ${items.length} peças`);
+    const placed: GarageItem[] = [];
+    for (const i of items) { assert.equal(placeError(placed, i), null, `${n} carros: ${i.kind} ${i.x},${i.y}`); placed.push(i); }
+    for (const id of ids) assert.equal(items.filter((i) => i.kind === 'car' && i.car_id === id).length, 1);
+    const blocked = blockedCells(items);
+    let seed = 3; const rnd = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296);
+    let w = newWorker(items)!;
+    assert.ok(w, `${n} carros: sem mecânico`);
+    for (let k = 0; k < 30 * 60; k++) {
+      w = advance(w, 1 / 30, items, rnd);
+      assert.ok(!blocked.has(`${Math.floor(w.x)},${Math.floor(w.y)}`), `${n} carros: pisou em peça`);
+    }
+  }
+});
+
+test('mais de 5 carros: só os 5 primeiros entram', () => {
+  assert.equal(starterItems(['a', 'b', 'c', 'd', 'e', 'f']).filter((i) => i.kind === 'car').length, 5);
+});

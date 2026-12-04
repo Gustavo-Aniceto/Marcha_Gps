@@ -56,12 +56,13 @@ export function OficinaTab({ cars, onOpenCar }: { cars: GarageCar[]; onOpenCar: 
     starter.current = true;
     (async () => {
       try { if (await AsyncStorage.getItem('marcha.garagem.inicial')) return; } catch { /* sem armazenamento: segue */ }
-      const car = cars.find((c) => c.is_active) ?? cars[0];
-      const { error: e } = await db.rpc('save_garage', { p_floor: 'grafite', p_items: toPayload(starterItems(car.id)) });
+      // o carro ativo vai primeiro (fica no elevador); os outros ficam ao lado, todos cabem na oficina
+      const ordered = [...cars].sort((a, b) => Number(!!b.is_active) - Number(!!a.is_active));
+      const { error: e } = await db.rpc('save_garage', { p_floor: 'grafite', p_items: toPayload(starterItems(ordered.map((c) => c.id))) });
       if (e) return;
       try { await AsyncStorage.setItem('marcha.garagem.inicial', '1'); } catch { /* ok */ }
       await load();
-      setMsg('Deixei o seu carro na oficina. Toque em Editar garagem pra mudar do seu jeito.');
+      setMsg((cars.length > 1 ? 'Deixei os seus carros na oficina.' : 'Deixei o seu carro na oficina.')+' Toque em Editar garagem pra mudar do seu jeito.');
     })();
   }, [loaded, items.length, cars, load]);
 
