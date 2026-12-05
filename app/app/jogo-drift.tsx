@@ -141,7 +141,7 @@ export default function Drift() {
         </View>
         <View style={{ aspectRatio: 1, borderRadius: 20, overflow: 'hidden', backgroundColor: D.page, borderWidth: 1, borderColor: s.hitFlash > 0 ? '#FF4D4D' : colors.line }}>
           <Svg width="100%" height="100%" viewBox={`${-VB} ${-VB} ${VB * 2} ${VB * 2}`}>
-            <Circle r={ARENA_R} fill={D.ground} stroke={D.ring} strokeWidth={0.7} strokeOpacity={0.8} />
+            <Circle r={ARENA_R} fill={D.ground} stroke={s.near ? colors.neon : D.ring} strokeWidth={s.near ? 1.4 : 0.7} strokeOpacity={s.near ? 1 : 0.8} />
             <Circle r={ARENA_R * 0.66} fill="none" stroke={D.inner} strokeOpacity={0.1} strokeWidth={0.4} strokeDasharray="2 3" />
             {dots.map((d, i) => D.deco === 'rain'
               ? <Ellipse key={i} cx={d.x} cy={d.y} rx={d.r * 1.8} ry={d.r * 0.8} fill={D.ring} opacity={0.12} />
@@ -191,7 +191,7 @@ export default function Drift() {
               <View style={{ height: 8, width: `${Math.round(Math.min(1, s.drifting ? (s.driftT % 1.5) / 1.5 : 0) * 100)}%`, backgroundColor: colors.neon }} />
             </View>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Text style={{ color: s.drifting ? colors.neon : colors.textMuted, fontFamily: fonts.mono, fontWeight: '800' }}>{s.drifting ? `DRIFT ${Math.round(s.slip * 57.3)}°` : 'Solte o carro de lado'}</Text>
+              <Text style={{ color: s.drifting ? colors.neon : colors.textMuted, fontFamily: fonts.mono, fontWeight: '800' }}>{s.drifting ? `DRIFT ${Math.round(s.slip * 57.3)}°${s.bonus >= 1 ? ` · PAREDE +${formatPoints(Math.round(s.bonus))}` : ''}` : 'Solte o carro de lado'}</Text>
               <Text style={{ color: colors.textDim, fontFamily: fonts.mono, fontWeight: '800' }}>{s.pending > 0 ? `+${formatPoints(Math.round(s.pending))}` : ''}</Text>
             </View>
           </View>

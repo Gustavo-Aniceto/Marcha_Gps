@@ -42,19 +42,24 @@ export interface DriftState {
   done: boolean;
   hp: number;         // potência usada no jogo (cv)
   cones: DriftCone[]; // obstáculos do desenho de pista escolhido
+  near: boolean;      // raspando a parede em drift (ganha pontos extras)
+  bonus: number;      // pontos extras da parede na sequência atual (já somados em `pending`)
   slide: number;      // 0..1: o quanto o carro está "solto" (pneu escorregando); sobe com freio de mão ou esterço forte em velocidade
 }
 
 export const newDrift = (hp: number = HP_REF, layout: DriftLayout = DRIFT_LAYOUTS[0]): DriftState => ({ cones: layout.cones,
   t: 0, x: 0, y: ARENA_R - 9, h: 0, vx: 9, vy: 0, score: 0, pending: 0, driftT: 0, idle: 0, mult: 1, slip: 0,
-  drifting: false, hits: 0, hitFlash: 0, bestChain: 0, done: false, hp: clampHp(hp), slide: 0,
+  drifting: false, hits: 0, hitFlash: 0, bestChain: 0, done: false, hp: clampHp(hp), slide: 0, near: false, bonus: 0,
 });
 
-export const totalScore = (s: DriftState) => Math.round(s.score + s.pending);
+export const totalScore = (s: DriftState) => Math.min(DRIFT_MAX_POINTS, Math.round(s.score + s.pending));
+
+/** Distância (m) da lateral do carro até a parede em que começa o bônus de passar perto. */
+export const WALL_BONUS_GAP = 3;
 
 function bank(s: DriftState): DriftState {
   const chain = s.pending;
-  return { ...s, score: s.score + chain, pending: 0, driftT: 0, mult: 1, bestChain: Math.max(s.bestChain, chain) };
+  return { ...s, score: s.score + chain, pending: 0, bonus: 0, driftT: 0, mult: 1, bestChain: Math.max(s.bestChain, chain) };
 }
 
 export function step(s0: DriftState, input: DriftInput, dt: number): DriftState {
@@ -136,7 +141,7 @@ export function step(s0: DriftState, input: DriftInput, dt: number): DriftState 
   if (crashed) {
     if (s.hitFlash <= 0) s.hits += 1; // encostado na parede conta uma batida só
     s.hitFlash = 0.5;
-    s.pending = 0; s.driftT = 0; s.mult = 1; s.idle = 0; s.drifting = false;
+    s.pending = 0; s.bonus = 0; s.driftT = 0; s.mult = 1; s.idle = 0; s.drifting = false;
     s.vx *= 0.55; s.vy *= 0.55;
   }
 
@@ -148,10 +153,15 @@ export function step(s0: DriftState, input: DriftInput, dt: number): DriftState 
   s.slip = slip;
   const drifting = !crashed && sp >= 7 && slip >= MIN_SLIP && slip <= MAX_SLIP;
   s.drifting = drifting;
+  s.near = false;
   if (drifting) {
     s.idle = 0; s.driftT += dt;
     s.mult = Math.min(5, 1 + Math.floor(s.driftT / 1.5));
     s.pending += dt * sp * Math.min(slip, 1.0) * 18 * s.mult;
+    // bônus por passar perto da parede (sem encostar): quanto mais perto, mais pontos
+    const gap = ARENA_R - 1.5 - Math.hypot(s.x, s.y);
+    s.near = gap >= 0 && gap < WALL_BONUS_GAP;
+    if (s.near) { const extra = dt * sp * 14 * s.mult * (1 - gap / WALL_BONUS_GAP); s.pending += extra; s.bonus += extra; }
   } else if (s.pending > 0) {
     s.idle += dt;
     if (s.idle >= BANK_DELAY) s = bank(s);

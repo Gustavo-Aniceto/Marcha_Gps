@@ -179,3 +179,16 @@ test('drift: carro com menos de 600 cv chega numa velocidade que dá pra derrapa
   for (let i = 0; i < 60 * 6; i++) { s = dstep(s, { steer: -1, handbrake: false }, 1 / 60); if (s.drifting) driftT += 1 / 60; }
   assert.ok(driftT > 2, `${driftT}`);
 });
+
+test('drift: passar perto da parede em drift dá pontos extras; bater zera', () => {
+  const rodar = (r: number) => {
+    let s = { ...newDrift(600), x: r, y: 0, vx: 0, vy: 18, h: Math.PI / 2 + 0.5, mult: 1 };
+    for (let i = 0; i < 30; i++) s = dstep(s, { steer: 0, handbrake: true }, 1 / 60);
+    return s;
+  };
+  const perto = rodar(ARENA_R - 3.5), longe = rodar(ARENA_R - 15);
+  assert.ok(perto.bonus > 0 && longe.bonus === 0, `${perto.bonus} ${longe.bonus}`);
+  assert.ok(perto.hits === 0);
+  const bateu = dstep({ ...perto, x: ARENA_R - 1.6, y: 0, vx: 15, vy: 0 }, { steer: 0, handbrake: false }, 1 / 60);
+  assert.equal(bateu.bonus, 0);
+});
