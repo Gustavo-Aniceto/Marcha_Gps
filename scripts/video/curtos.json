@@ -258,17 +258,8 @@
       0.25
      ],
      "chip": "MARCHA GPS",
-     "txt": "Você tem uma *equipe* de carro?"
-    },
-    {
-     "fala": "O Marcha GPS está chegando, e eu quero a sua equipe aqui desde o começo.",
-     "tela": "02-mapa",
-     "foco": [
-      0.6,
-      0.5
-     ],
-     "chip": "ACESSO ANTECIPADO",
-     "txt": "Eu quero a sua *equipe* aqui *desde o começo.*"
+     "txt": "Você tem uma *equipe* de carro?",
+     "aud": 0
     },
     {
      "fala": "Página própria, eventos, comboio, e a galera toda junta no mapa.",
@@ -287,7 +278,8 @@
       ]
      ],
      "chip": "SUA EQUIPE",
-     "txt": "*Página própria,* eventos, *comboio* e a galera no *mapa.*"
+     "txt": "*Página própria,* eventos, *comboio* e a galera no *mapa.*",
+     "aud": 2
     },
     {
      "fala": "Dono de equipe, me chama no direct, e eu libero o convite pra você e pro seu pessoal.",
@@ -297,9 +289,29 @@
       0.3
      ],
      "chip": "DONOS DE EQUIPE",
-     "txt": "Dono de equipe, *me chama no direct* e entra *com o seu pessoal.*"
+     "txt": "Dono de equipe, *me chama no direct* e entra *com o seu pessoal.*",
+     "aud": 3
     }
-   ]
+   ],
+   "cta": {
+    "titulo": [
+     "ROLÊ",
+     "DIA 12"
+    ],
+    "sub": "esperamos *a sua equipe* lá",
+    "passos_txt": [
+     "Siga *@marcha_gps*",
+     "Chama no *direct*",
+     "Vem com *a sua equipe*"
+    ],
+    "passos": [
+     0.2,
+     0.4,
+     0.6
+    ],
+    "mudo": true,
+    "dur": 5.0
+   }
   }
  ]
 }

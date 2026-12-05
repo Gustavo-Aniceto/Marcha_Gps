@@ -14,7 +14,10 @@ cfg = json.load(open(CFG, encoding='utf-8'))
 man = json.load(open(f'{AUDIO}/manifesto.json'))
 LEAD, GAP = 0.15, 0.3
 
-def cena_cta(t, total, passos_t):
+def cena_cta(t, total, passos_t, c=None):
+    c = c or {}
+    titulo = c.get('titulo', ['ACESSO', 'ANTECIPADO']); sub = c.get('sub', 'pros membros · *sexta, 04/12*')
+    passos_txt = c.get('passos_txt', ['Siga *@marcha_gps*', 'Reposte este vídeo', 'Chama no *direct*'])
     fr = BGIMG.convert('RGBA')
     hero = HERO.resize((1080, 680), Image.LANCZOS)
     dim = Image.blend(Image.new('RGB', hero.size, BG), hero, 0.55)
@@ -24,12 +27,12 @@ def cena_cta(t, total, passos_t):
     fr.alpha_composite(LOGO, (W // 2 - LOGO.width // 2, 150))
     ov = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(ov)
     a1 = ease(t / 0.4)
-    texto(d, 'ACESSO', font(FONT_K, 150), 760, cor=LIME, alpha=int(255 * a1), centro=True, lh=1.0)
-    texto(d, 'ANTECIPADO', font(FONT_K, 150), 905, cor=LIME, alpha=int(255 * a1), centro=True, lh=1.0)
+    texto(d, titulo[0], font(FONT_K, 150), 760, cor=LIME, alpha=int(255 * a1), centro=True, lh=1.0)
+    texto(d, titulo[1], font(FONT_K, 150), 905, cor=LIME, alpha=int(255 * a1), centro=True, lh=1.0)
     a2 = ease((t - 0.5) / 0.4)
-    texto(d, 'pros membros · *sexta, 04/12*', font(FONT_B, 60), 1080, alpha=int(255 * a2), centro=True)
+    texto(d, sub, font(FONT_B, 60), 1080, alpha=int(255 * a2), centro=True)
     y = 1220
-    for t0, (n, s) in zip(passos_t, [('1', 'Siga *@marcha_gps*'), ('2', 'Reposte este vídeo'), ('3', 'Chama no *direct*')]):
+    for t0, (n, s) in zip(passos_t, [(str(i + 1), x) for i, x in enumerate(passos_txt)]):
         a = ease((t - t0) / 0.35)
         if a > 0:
             al = int(255 * a); dx = int((1 - a) * 40)
@@ -50,9 +53,11 @@ def segs_do(v):
         tl = c['tela'] if isinstance(c['tela'], list) else [c['tela']]
         fc = [tuple(f) for f in c['foco']] if isinstance(c['foco'][0], list) else [tuple(c['foco'])]
         cc = dict(telas=tl, foco=fc, chip=c['chip'], txt=c['txt'])
-        segs.append((nome, man[nome] + LEAD + GAP, (lambda cc: (lambda t, T: cena_tela(cc, t, T)))(cc), [(nome, LEAD)]))
-    dc = man['cta']; pt = [LEAD + dc * p for p in cfg['cta']['passos']]
-    segs.append(('cta', LEAD + dc + 1.4, lambda t, T: cena_cta(t, T, pt), [('cta', LEAD)]))
+        an = f"{v['nome']}-{c.get('aud', i)}"  # "aud": usa a voz de outra cena (quando uma cena é tirada do vídeo)
+        segs.append((nome, man[an] + LEAD + GAP, (lambda cc: (lambda t, T: cena_tela(cc, t, T)))(cc), [(an, LEAD)]))
+    c = v.get('cta', {})  # vídeo pode trocar texto do cartão final e ficar sem voz nele ("mudo")
+    dc = c.get('dur', man['cta']); pt = [LEAD + dc * p for p in c.get('passos', cfg['cta']['passos'])]
+    segs.append(('cta', LEAD + dc + 1.4, lambda t, T: cena_cta(t, T, pt, c), [] if c.get('mudo') else [('cta', LEAD)]))
     return segs
 
 if '--quadros' in sys.argv:
