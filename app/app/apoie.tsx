@@ -52,7 +52,7 @@ export default function Apoie() {
   }
   async function grant(add: boolean) {
     setBusy(true); setError(null); setMsg(null);
-    const { error: e } = await db.rpc(add ? 'master_add_supporter' : 'master_remove_supporter', { p_username: who });
+    const { error: e } = await db.rpc(add ? 'master_add_supporter' : 'master_remove_supporter', { p_username: who.trim().replace(/^@+/, '').toLowerCase() });
     setBusy(false);
     if (e) setError(friendlyError(e)); else { setMsg(add ? `@${who.trim().replace(/^@/, '')} agora é apoiador.` : 'Selo removido.'); setWho(''); load(); }
   }
