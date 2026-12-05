@@ -27,6 +27,9 @@ const CAR_SCALE = 0.17;
 const noSelect = (Platform.OS === 'web'
   ? { userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }
   : {}) as object;
+// botões de segurar: touchAction 'none' impede o navegador de assumir o toque como rolagem da tela (isso cancelava o
+// botão sozinho depois de uns 2 s com o dedo parado e a curva parava)
+const holdStyle = (Platform.OS === 'web' ? { touchAction: 'none' } : {}) as object;
 const noMenu = Platform.OS === 'web' ? { onContextMenu: (e: { preventDefault: () => void }) => e.preventDefault() } : {};
 
 function Hold({ label, onChange, flex = 1, big }: { label: string; onChange: (on: boolean) => void; flex?: number; big?: boolean }) {
@@ -34,7 +37,7 @@ function Hold({ label, onChange, flex = 1, big }: { label: string; onChange: (on
   const set = (v: boolean) => { setOn(v); onChange(v); };
   return (
     <Pressable onPressIn={() => set(true)} onPressOut={() => set(false)} accessibilityRole="button" accessibilityLabel={label} {...(noMenu as object)}
-               style={{ ...noSelect, flex, minHeight: big ? 84 : 72, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 1,
+               style={{ ...noSelect, ...holdStyle, flex, minHeight: big ? 84 : 72, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 1,
                         borderColor: on ? colors.neon : colors.line, backgroundColor: on ? 'rgba(201,238,98,0.22)' : colors.panelAlt }}>
       <Text selectable={false} style={{ ...noSelect, color: on ? colors.neon : colors.text, fontFamily: fonts.display, fontSize: big ? 15 : 28, fontWeight: '900' }}>{label}</Text>
     </Pressable>

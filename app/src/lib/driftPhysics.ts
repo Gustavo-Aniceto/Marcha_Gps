@@ -2,7 +2,9 @@
 // Pontua pelo ÂNGULO de derrapagem, pela duração e por encadear sem bater. A potência (cv) do carro da pessoa dá mais
 // força e velocidade final (mais cavalos, mais fácil manter o carro de lado). Nada vem do GPS (regra: nada que premie
 // velocidade na rua).
-import { HP_REF, clampHp } from './dragRace.ts';
+import { HP_MAX, HP_REF, clampHp } from './dragRace.ts';
+
+const HP_MAX_DRIFT = HP_MAX; // 1000 cv: teto do jogo, é a velocidade "agradável" de referência
 
 export const ARENA_R = 40;      // m
 export const CONE_R = 5;        // m (círculo no meio, pra contornar)
@@ -44,7 +46,7 @@ export interface DriftState {
 }
 
 export const newDrift = (hp: number = HP_REF, layout: DriftLayout = DRIFT_LAYOUTS[0]): DriftState => ({ cones: layout.cones,
-  t: 0, x: 0, y: ARENA_R - 9, h: 0, vx: 6, vy: 0, score: 0, pending: 0, driftT: 0, idle: 0, mult: 1, slip: 0,
+  t: 0, x: 0, y: ARENA_R - 9, h: 0, vx: 9, vy: 0, score: 0, pending: 0, driftT: 0, idle: 0, mult: 1, slip: 0,
   drifting: false, hits: 0, hitFlash: 0, bestChain: 0, done: false, hp: clampHp(hp), slide: 0,
 });
 
@@ -64,25 +66,32 @@ export function step(s0: DriftState, input: DriftInput, dt: number): DriftState 
   let vl = s.vx * lx + s.vy * ly;
   const speed = Math.hypot(s.vx, s.vy);
 
-  // gás sozinho; mais cv = mais força e velocidade final. O freio de mão tira um pouco da força
-  const pw = Math.min(2.2, Math.max(0.3, s.hp / HP_REF));
-  const vMax = 14 + 8 * Math.min(1.5, pw);
-  if (vf < vMax) vf += (input.handbrake ? 7 : 13) * Math.pow(pw, 0.6) * dt;
-  vf *= Math.exp(-(0.12 + 0.12 * s.slide) * dt);
+  // gás sozinho; mais cv = mais força e velocidade final, em toda a faixa (40 a 1000 cv; 1000 cv é o teto do jogo).
+  // Mesmo o carro fraco chega numa velocidade que dá pra derrapar. O freio de mão tira um pouco da força.
+  const pw = Math.min(1, Math.max(0.04, s.hp / HP_MAX_DRIFT));
+  const vMax = 15 + 13 * Math.pow(pw, 0.6);
+  const force = 5 + 25 * Math.pow(pw, 0.6);
+  if (vf < vMax) vf += (input.handbrake ? 0.55 : 1) * force * dt;
+  vf *= Math.exp(-(0.1 + 0.1 * s.slide) * dt);
 
   // "solto": freio de mão solta o carro de uma vez; esterço forte em velocidade solta aos poucos; sem nada, ele volta a agarrar
-  const hard = input.steer !== 0 && speed > 12;
+  const hard = input.steer !== 0 && speed > 9;
   let slide = s.slide;
   if (input.handbrake) slide = Math.min(1, slide + 5 * dt);
   else if (hard) slide = Math.min(0.85, slide + 1.5 * dt);
   else slide = Math.max(0, slide - (input.steer === 0 ? 1.6 : 0.5) * dt);
   s.slide = slide;
 
-  // esterço: gira mais com velocidade e ainda mais com o carro solto (traseira escorrega); passou de ~50° o carro se
-  // estabiliza sozinho pra não virar rodopio na primeira escorregada
+  // esterço: gira mais com velocidade e ainda mais com o carro solto (traseira escorrega). Quanto mais rápido, mais aberta
+  // a curva (limite de força lateral), então segurar o botão faz uma volta redonda em vez de rodopiar. Segurando o botão
+  // a curva continua pelo tempo que a pessoa quiser; só passa de ~55° de ângulo o carro segura um pouco o giro pra não
+  // virar peão (contra-esterçar sempre funciona por inteiro).
   const slip0 = vf > 0.5 ? Math.atan2(Math.abs(vl), vf) : 0;
-  const calm = 1 - Math.min(1, Math.max(0, (slip0 - 0.5) / 0.4)) * (Math.sign(vl) === input.steer * -1 || input.steer === 0 ? 0.2 : 1.0);
-  const yaw = input.steer * (2.2 + 0.9 * slide) * Math.max(0.45, Math.min(1, speed / 8)) * calm;
+  const intoSpin = input.steer !== 0 && Math.sign(vl) === -input.steer;
+  const calm = intoSpin ? 1 - 0.5 * Math.min(1, Math.max(0, (slip0 - 0.95) / 0.4)) : 1;
+  const wantYaw = (2.2 + 0.9 * slide) * Math.max(0.45, Math.min(1, speed / 8));
+  const maxYaw = (30 + 14 * slide) / Math.max(speed, 6);
+  const yaw = input.steer * Math.min(wantYaw, maxYaw) * calm;
   s.h += yaw * dt;
 
   // aderência lateral: agarrado = 7 (o carro segue a frente); solto = 1,1 (o carro desliza de lado por quase 1 s)
@@ -90,10 +99,17 @@ export function step(s0: DriftState, input: DriftInput, dt: number): DriftState 
   // recompõe componentes na nova direção (a velocidade no mundo não muda quando só gira)
   const nfx = Math.cos(s.h), nfy = Math.sin(s.h), nlx = -nfy, nly = nfx;
   const wvx = vf * fx + vl * lx, wvy = vf * fy + vl * ly;
+  const sp0 = Math.hypot(wvx, wvy);
   let nvf = wvx * nfx + wvy * nfy;
   let nvl = (wvx * nlx + wvy * nly) * Math.exp(-grip * dt);
+  // o pneu redireciona a velocidade em vez de só matá-la: devolve 60% do que a aderência lateral tiraria, senão o carro
+  // perde toda a velocidade em poucos segundos de curva e não consegue emendar o drift
+  const sp1 = Math.hypot(nvf, nvl);
+  if (sp1 > 0.01) { const k = (sp1 + (sp0 - sp1) * 0.6) / sp1; nvf *= k; nvl *= k; }
   s.vx = nvf * nfx + nvl * nlx;
   s.vy = nvf * nfy + nvl * nly;
+  const top = vMax * 1.08, spNow = Math.hypot(s.vx, s.vy); // teto de velocidade pela potência
+  if (spNow > top) { s.vx *= top / spNow; s.vy *= top / spNow; }
   s.x += s.vx * dt; s.y += s.vy * dt;
 
   // batidas: parede de fora e cone do meio

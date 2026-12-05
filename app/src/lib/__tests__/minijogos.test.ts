@@ -153,3 +153,29 @@ test('desenhos de pista: chaves do banco e cones respeitados', () => {
   assert.ok(raceTimeMs(0.92, 150, 1000, 201) >= 5000 + 500);
   assert.equal(ghostDistance(10000, 20000, 804), 804);
 });
+
+test('drift: segurar o esterço mantém a curva por vários segundos, em qualquer potência', () => {
+  for (const hp of [60, 300, 599, 1000]) {
+    let s = { ...newDrift(hp), x: -25, y: 0, vx: 0, vy: -9, h: -Math.PI / 2 };
+    let girou = 0, ultimo = s.h;
+    for (let i = 0; i < 60 * 6; i++) { s = dstep(s, { steer: -1, handbrake: false }, 1 / 60); girou += Math.abs(s.h - ultimo); ultimo = s.h; }
+    assert.ok(girou > 8, `${hp} cv: girou só ${girou.toFixed(1)} rad em 6 s`); // ~2 rad/s: nunca "solta" sozinho
+  }
+});
+
+test('drift: carro com menos de 600 cv chega numa velocidade que dá pra derrapar, e mais cv = mais velocidade final até 1000', () => {
+  const vFinal = (hp: number) => {
+    let s = { ...newDrift(hp), x: -30, y: 0, vx: 0, vy: -9, h: -Math.PI / 2 };
+    let pico = 0;
+    for (let i = 0; i < 60 * 6; i++) { s = dstep(s, { steer: -1, handbrake: false }, 1 / 60); if (s.t > 2) pico = Math.max(pico, Math.hypot(s.vx, s.vy)); }
+    return pico;
+  };
+  assert.ok(vFinal(150) >= 12 && vFinal(400) >= 15);
+  const v = [150, 400, 600, 800, 1000].map(vFinal);
+  for (let i = 1; i < v.length; i++) assert.ok(v[i] > v[i - 1], `${v}`);
+  assert.ok(v[4] - v[2] > 3, '600 → 1000 cv ainda faz diferença na velocidade');
+  // e até com pouca potência o carro entra em drift segurando o esterço
+  let s = { ...newDrift(150), x: -25, y: 0, vx: 0, vy: -9, h: -Math.PI / 2 }, driftT = 0;
+  for (let i = 0; i < 60 * 6; i++) { s = dstep(s, { steer: -1, handbrake: false }, 1 / 60); if (s.drifting) driftT += 1 / 60; }
+  assert.ok(driftT > 2, `${driftT}`);
+});
