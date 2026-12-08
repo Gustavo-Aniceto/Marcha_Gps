@@ -14,6 +14,15 @@ export interface Novidade {
 }
 
 export const NOVIDADES: Novidade[] = [
+  { id: '2026-12-08-diagnostico', date: '2026-12-08', icon: 'car', title: 'Diagnóstico do carro pelo OBD',
+    text: 'Ligue um adaptador OBD (ELM327 Bluetooth BLE) na porta do carro e veja os códigos de falha em português, a luz da injeção e dados ao vivo. Mostra também a prontidão para inspeção e o relatório pra mandar pro mecânico. Cada leitura fica no seu histórico. Por enquanto liga no Chrome do Android; em qualquer aparelho dá pra ver a demonstração.',
+    where: 'Garagem > Diagnóstico', link: '/garagem' },
+  { id: '2026-12-08-aviso-troca', date: '2026-12-08', icon: 'clock', title: 'Aviso de troca chegando, mesmo com o app fechado',
+    text: 'Quando estiver perto da próxima troca (óleo, pastilhas, bateria...), você recebe uma notificação com quanto falta em km e em dias. Ative as notificações em Conta. Atualize o km do carro na Ficha para o aviso por km ser certeiro.',
+    where: 'Garagem > Cuidados', link: '/garagem' },
+  { id: '2026-12-08-busca', date: '2026-12-08', icon: 'search', title: 'Busca de destino muito melhor',
+    text: 'Agora você pode buscar por CEP, por "posto", "farmácia" ou "oficina" (mostra os mais perto de você) e colar coordenadas ou o link do Google Maps. Entende abreviações (R., Av.), acha mais endereços com número e, se o número não existir no mapa, leva até a rua e avisa. Casa e Trabalho agora aparecem em 3D no mapa.',
+    where: 'Mapa > Para onde?', link: '/destino' },
   { id: '2026-12-08-cuidados', date: '2026-12-08', icon: 'clock', title: 'Cuidados do carro',
     text: 'Marque óleo, filtros, pastilhas, bateria e outros cuidados. O app avisa quando estiver chegando a hora de trocar (por km ou por tempo) e quando vencer.',
     where: 'Garagem > Cuidados', link: '/garagem' },

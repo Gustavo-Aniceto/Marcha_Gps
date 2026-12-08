@@ -15,6 +15,7 @@ import { goBack } from '../src/lib/goBack';
 import { useSavedPlaces } from '../src/lib/useSavedPlaces';
 import { Icon } from '../src/components/Icon';
 import { matchLocal, mergeSuggestions, type Suggestion } from '../src/lib/suggest.ts';
+import { parsePlaceText } from '../src/lib/placeParse.ts';
 import { distanceText, filterSaved, findNearby, kindLabel, metersBetween, SAVED_KINDS, toPlace, type SavedKind, type SavedPlace } from '../src/lib/savedPlaces.ts';
 
 export default function Destino() {
@@ -36,13 +37,13 @@ export default function Destino() {
   // busca enquanto digita (espera parar de digitar um pouco)
   useEffect(() => {
     const text = q.trim();
-    if (text.length < 3) { setResults([]); setError(null); return; }
+    if (text.length < 3 || parsePlaceText(text)) { setResults([]); setError(null); return; }
     const my = ++seq.current;
     const t = setTimeout(async () => {
       setLoading(true);
       try {
         const found = await searchPlaces(text, lastKnownPosition());
-        if (my === seq.current) { setResults(found); setError(found.length ? null : 'Nada encontrado. Tente com o bairro ou a cidade.'); }
+        if (my === seq.current) { setResults(found); setError(found.length ? null : 'Nada encontrado. Tente o CEP, o nome da rua com a cidade, ou cole as coordenadas / o link do mapa.'); }
       } catch (e) {
         if (my === seq.current) setError(e instanceof RoutingError && e.message === 'sem_internet'
           ? 'Sem internet.' : routeErrorText(e instanceof RoutingError ? e.message : ''));
@@ -86,7 +87,9 @@ export default function Destino() {
   const showRecents = idle && nav.recents.length > 0;
   // enquanto digita: favoritos e recentes na hora (sem internet), depois o que a busca achar
   const local = React.useMemo(() => matchLocal(q, saved.items, nav.recents), [q, saved.items, nav.recents]);
-  const rows: Suggestion[] = showRecents ? nav.recents : idle ? [] : mergeSuggestions(local, results);
+  // coordenadas ou link de mapa colados viram o ponto na hora, sem internet
+  const typed = React.useMemo(() => parsePlaceText(q), [q]);
+  const rows: Suggestion[] = showRecents ? nav.recents : idle ? [] : typed ? [{ ...typed, tag: 'Coordenadas' }] : mergeSuggestions(local, results);
 
   return (
     <View style={s.screen}>

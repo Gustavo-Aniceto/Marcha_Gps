@@ -28,10 +28,11 @@ import { OficinaTab, type GarageCar } from '../../src/components/garage/OficinaT
 import { FichaTab } from '../../src/components/garage/FichaTab';
 import { GastosTab } from '../../src/components/garage/GastosTab';
 import { CuidadosTab } from '../../src/components/garage/CuidadosTab';
+import { DiagnosticoTab } from '../../src/components/garage/DiagnosticoTab';
 
-type GarageTab = 'oficina' | 'ficha' | 'cuidados' | 'gastos' | 'carro';
+type GarageTab = 'oficina' | 'ficha' | 'cuidados' | 'diagnostico' | 'gastos' | 'carro';
 const TABS: { value: GarageTab; label: string }[] = [
-  { value: 'oficina', label: 'Oficina' }, { value: 'ficha', label: 'Ficha' }, { value: 'cuidados', label: 'Cuidados' }, { value: 'gastos', label: 'Gastos' }, { value: 'carro', label: 'Carro' },
+  { value: 'oficina', label: 'Oficina' }, { value: 'ficha', label: 'Ficha' }, { value: 'cuidados', label: 'Cuidados' }, { value: 'diagnostico', label: 'Diagnóstico' }, { value: 'gastos', label: 'Gastos' }, { value: 'carro', label: 'Carro' },
 ];
 
 interface CarForm {
@@ -261,6 +262,9 @@ export default function Garagem() {
       {tab === 'cuidados' && (car.id
         ? <CuidadosTab key={car.id} car={{ id: car.id, make: car.make, model: car.model, year: car.year }} />
         : <Card><Body dim>Salve o carro na aba Carro primeiro. Depois dá pra marcar óleo, filtros, pastilhas, bateria e receber aviso quando chegar a hora.</Body></Card>)}
+      {tab === 'diagnostico' && (car.id
+        ? <DiagnosticoTab key={car.id} car={{ id: car.id, make: car.make, model: car.model }} />
+        : <Card><Body dim>Salve o carro na aba Carro primeiro. Depois dá pra ligar o adaptador OBD e ler os códigos de falha aqui.</Body></Card>)}
       {tab === 'gastos' && (car.id
         ? <GastosTab key={car.id} car={{ id: car.id, make: car.make, model: car.model }} />
         : <Card><Body dim>Salve o carro na aba Carro primeiro. Depois dá pra lançar combustível, manutenção e o resto aqui.</Body></Card>)}

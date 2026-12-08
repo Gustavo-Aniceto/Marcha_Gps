@@ -33,6 +33,7 @@ import { MusicPlayer } from '../../src/components/MusicPlayer';
 import { Icon } from '../../src/components/Icon';
 import { useSavedPlaces } from '../../src/lib/useSavedPlaces';
 import { toPlace } from '../../src/lib/savedPlaces.ts';
+import { PlacePin } from '../../src/components/PlacePin';
 import { SwipeAway } from '../../src/components/SwipeAway';
 import { googleMapsUrl, stopLabel, wazeUrl } from '../../src/lib/trip.ts';
 import { useSosFeed } from '../../src/lib/useSosFeed';
@@ -348,8 +349,8 @@ export default function Mapa() {
         {homeWork.map((x) => (
           <Marker key={`lugar-${x.id}`} id={`lugar-${x.id}`} lngLat={[x.lon, x.lat]}>
             <Pressable onPress={() => { if (!navigating) nav.start(toPlace(x), lastKnownPosition()); }} accessibilityRole="button" hitSlop={8}
-                       accessibilityLabel={navigating ? x.name : `Ir para ${x.name}`} style={s.placePin}>
-              <Icon name={x.kind === 'casa' ? 'home' : 'work'} size={18} color={colors.ink} stroke={2.2} />
+                       accessibilityLabel={navigating ? x.name : `Ir para ${x.name}`}>
+              <PlacePin kind={x.kind === 'casa' ? 'casa' : 'trabalho'} />
             </Pressable>
           </Marker>
         ))}
@@ -790,7 +791,6 @@ const s = StyleSheet.create({
             zIndex: 42, shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 6 },
   sosBarTitle: { color: '#FFFFFF', fontWeight: '800', fontSize: 15 },
   sosBarText: { color: 'rgba(255,255,255,0.9)', fontSize: 13 },
-  placePin: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.neon, borderWidth: 2, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   sosPin: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12, backgroundColor: colors.danger, borderWidth: 2, borderColor: '#FFFFFF' },
   sosPinText: { color: '#FFFFFF', fontWeight: '900', fontSize: 12 },
   trip: { position: 'absolute', left: 12, right: 12, padding: 14, gap: 2, borderRadius: 18, borderWidth: 1, zIndex: 45, maxWidth: 520, alignSelf: 'center',

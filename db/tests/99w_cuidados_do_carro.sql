@@ -31,7 +31,10 @@ select t.ok(public.check_my_maintenance() = 0, 'não repete o mesmo aviso');
 update public.car_maintenance set last_km = 81000, last_on = current_date, notified = null where id = :'oleo';
 select t.ok(public.check_my_maintenance() = 0, 'em dia depois de trocar');
 update public.car_sheets set km = 91500 where car_id = :'car';
-select t.ok(public.check_my_maintenance() = 2, 'km novo: óleo em breve e pastilhas (60000+30000) já vencida');
+select t.ok((select count(*) = 4 from public.notifications where kind = 'manutencao'), 'km novo avisa sozinho: óleo (81000+10000) e pastilhas (60000+30000) vencidas');
+select t.ok((select body like 'passou 500 km%' from public.notifications where title = 'Venceu: Óleo do motor' order by created_at desc, id desc limit 1), 'diz quanto passou');
+select t.ok((select body like 'passou 1500 km%' from public.notifications where title = 'Venceu: Pastilhas de freio'), 'diz quanto passou');
+select t.ok(public.check_my_maintenance() = 0, 'e não repete ao abrir o app');
 select t.ok((select jsonb_array_length(public.my_data_export()->'cuidados_do_carro') = 3), 'entra na exportação');
 -- outro não vê nem mexe
 select t.login(:'b');
@@ -40,4 +43,10 @@ select t.throws(format($$ insert into public.car_maintenance (owner_id, car_id, 
 update public.car_maintenance set interval_km = 1000 where id = :'oleo';
 select t.login(:'a');
 select t.ok((select interval_km = 10000 from public.car_maintenance where id = :'oleo'), 'outro não altera');
+-- agendamento: avisa quem nunca abriu o app (por data)
+reset role;
+update public.car_maintenance set last_on = current_date - 360, notified = null where kind = 'bateria';
+update public.car_maintenance set interval_days = 365, last_on = current_date - 360 where kind = 'bateria';
+select t.ok(public.check_all_maintenance() >= 1, 'agendamento acha item por data sem abrir o app');
+select t.ok((select count(*) = 2 from public.notifications where title = 'Está chegando a hora: Bateria 12V' and body like 'faltam 5 dias%'), 'aviso da bateria diz quantos dias faltam');
 rollback;

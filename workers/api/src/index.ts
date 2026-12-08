@@ -12,7 +12,7 @@
 // (CET, DER, ANTT; src/radares.ts) uma vez por semana; checa a saúde dos serviços (src/saude.ts).
 import { AuthError, authSources, issuerList, verifyFromSources, type Jwk } from '../../fotos/src/jwt';
 import { preflight, withCors } from '../../fotos/src/cors';
-import { normalizeQuery, parsePhoton, photonUrl } from './geocode';
+import { normalizeQuery, photonUrl, searchPlaces } from './geocode';
 import { RouteError, cleanAvoid, parseValhalla, validPoint, valhallaBody, VALHALLA_URL } from './route';
 import { FailureGate, RateLimiter } from './limits';
 import { OVERPASS_URLS, TILES, cellTile, neonSqlUrl, overpassQuery, type Tile } from './obstacles';
@@ -38,6 +38,14 @@ function vapid(env: Env): VapidJwk | null {
 }
 
 const UA = 'MarchaGPS/0.1 (+https://marchagps.com.br)';
+
+// Nominatim público pede no máximo 1 pedido por segundo: o Worker enfileira (só vale dentro do mesmo servidor).
+let nominatimAt = 0;
+async function nominatimTurn(): Promise<void> {
+  const wait = Math.max(0, nominatimAt + 1100 - Date.now());
+  nominatimAt = Date.now() + wait;
+  if (wait) await new Promise((r) => setTimeout(r, wait));
+}
 const searchLimit = new RateLimiter(30, 60_000);
 const routeLimit = new RateLimiter(20, 60_000);
 const inviteLimit = new RateLimiter(10, 60_000); // por IP: conferir convite não precisa de login
@@ -135,6 +143,8 @@ export default {
     ctx.waitUntil(importNextTile(env).then(() => importWantedCells(env, 2)));
     ctx.waitUntil(importOfficialRadars(env));
     ctx.waitUntil(checkHealth(env));
+    // avisos de troca (Cuidados do carro) por tempo: o push do minuto seguinte entrega
+    ctx.waitUntil(sql(env, 'select public.check_all_maintenance()').catch(() => undefined));
   },
 };
 
@@ -217,21 +227,29 @@ async function handle(req: Request, env: Env, ctx: ExecutionContext): Promise<Re
     if (q.length < 3) return json({ lugares: [] });
     if (!searchLimit.allow(user)) return json({ error: 'muitas_buscas' }, 429);
     const lat = Number(url.searchParams.get('lat')), lon = Number(url.searchParams.get('lon'));
-    const target = photonUrl(q, Number.isFinite(lat) && Number.isFinite(lon) && url.searchParams.has('lat') ? { lat, lon } : null);
+    const bias = Number.isFinite(lat) && Number.isFinite(lon) && url.searchParams.has('lat') ? { lat, lon } : null;
 
-    // mesma busca perto do mesmo lugar: responde do cache por 1 dia
-    const cache = caches.default;
-    const key = new Request(target, { method: 'GET' });
-    const hit = await cache.match(key);
-    if (hit) return json({ lugares: parsePhoton(await hit.json()) });
-
-    const res = await fetch(target, { headers: { 'user-agent': UA, accept: 'application/json' } });
-    if (!res.ok) return json({ error: 'busca_indisponivel' }, 502);
-    const body = await res.json();
-    ctx.waitUntil(cache.put(key, new Response(JSON.stringify(body), {
-      headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=86400' },
-    })));
-    return json({ lugares: parsePhoton(body) });
+    // cada pedido aos servidores públicos (Photon e, se faltar resultado, Nominatim) fica 1 dia no cache
+    let photonFailed = false;
+    const getJson = async (target: string): Promise<unknown | null> => {
+      const cache = caches.default;
+      const key = new Request(target, { method: 'GET' });
+      const hit = await cache.match(key);
+      if (hit) return hit.json();
+      if (target.startsWith('https://nominatim.')) await nominatimTurn(); // uso justo: 1 pedido por segundo
+      try {
+        const res = await fetch(target, { headers: { 'user-agent': UA, accept: 'application/json' } });
+        if (!res.ok) { if (target.includes('photon')) photonFailed = true; return null; }
+        const body = await res.json();
+        ctx.waitUntil(cache.put(key, new Response(JSON.stringify(body), {
+          headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=86400' },
+        })));
+        return body;
+      } catch { if (target.includes('photon')) photonFailed = true; return null; }
+    };
+    const lugares = await searchPlaces(q, bias, getJson);
+    if (!lugares.length && photonFailed) return json({ error: 'busca_indisponivel' }, 502);
+    return json({ lugares });
   }
 
   if (req.method === 'POST' && url.pathname === '/rota') {
