@@ -255,3 +255,6 @@ GPS com cara de videogame pra quem curte carro. Slogan: **"Carros modificados e 
 
 ## Diagnóstico OBD (2026-12-08)
 Primeira versão só no site (Web Bluetooth): Chrome no Android com adaptador ELM327 BLE. Adaptador Bluetooth clássico e iPhone exigem app nativo (clássico nem no iPhone); fica pra depois. Lê códigos guardados/pendentes, luz da injeção, VIN e alguns PIDs; nunca velocidade. Histórico só do dono. Textos dos códigos são guia geral, com aviso de que não substituem mecânico.
+
+### Modo exibição (painel) — 2026-12-08
+Painel em tela cheia nos Dados ao vivo, pra deixar o celular como monitor. Pedido do dono: relógios e layout esportivo. Decisões: (1) segue só o que o carro informa (rotação grande no meio, até 4 relógios, resto em números); (2) sem relógio de velocidade, pela regra de não ler/guardar velocidade; (3) escala da rotação fixa em 8000 rpm com faixa vermelha a partir de 6000 (não dá pra saber a linha vermelha de cada motor pelo OBD; se virar problema, deixar o dono do carro ajustar); (4) picos e leituras só na tela; (5) leitura a cada 0,9 s só com o painel aberto (adaptador ELM327 responde devagar: o painel desliza o ponteiro entre leituras).

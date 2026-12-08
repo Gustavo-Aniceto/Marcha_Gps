@@ -14,6 +14,9 @@ export interface Novidade {
 }
 
 export const NOVIDADES: Novidade[] = [
+  { id: '2026-12-08-painel-obd', date: '2026-12-08', icon: 'car', title: 'Painel esportivo pro monitoramento do carro',
+    text: 'Nos Dados ao vivo do Diagnóstico, toque em Modo exibição: abre um painel em tela cheia com relógios de rotação, água, bateria e combustível, números dos demais sensores, picos e avisos de temperatura. A tela fica acesa e dá pra deixar o celular fixo como monitor. Tem o visual Esportivo e o Digital (números grandes), e funciona deitado.',
+    where: 'Garagem > Diagnóstico > Dados ao vivo', link: '/garagem' },
   { id: '2026-12-08-diagnostico', date: '2026-12-08', icon: 'car', title: 'Diagnóstico do carro pelo OBD',
     text: 'Ligue um adaptador OBD (ELM327 Bluetooth BLE) na porta do carro e veja os códigos de falha em português, a luz da injeção e dados ao vivo. Mostra também a prontidão para inspeção e o relatório pra mandar pro mecânico. Cada leitura fica no seu histórico. Por enquanto liga no Chrome do Android; em qualquer aparelho dá pra ver a demonstração.',
     where: 'Garagem > Diagnóstico', link: '/garagem' },

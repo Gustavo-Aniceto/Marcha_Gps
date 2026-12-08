@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Body, Button, Card, ErrorText, Mono } from '../ui';
 import { Section } from '../Section';
+import { LiveDash } from './LiveDash';
 import { db } from '../../lib/db';
 import { friendlyError } from '../../lib/errors.ts';
 import { useSession } from '../../lib/session';
@@ -43,6 +44,8 @@ export function DiagnosticoTab({ car }: { car: DiagCar }) {
   const [confirmClear, setConfirmClear] = useState(false);
   const [demo, setDemo] = useState(false);
   const [liveOn, setLiveOn] = useState(false);
+  const [dash, setDash] = useState(false);          // modo exibição (painel esportivo)
+  const [liveAt, setLiveAt] = useState<number | null>(null);
   const busyRef = useRef(false);
   const sessionStart = useRef<string>(new Date().toISOString());
   useEffect(() => { busyRef.current = !!busy; }, [busy]);
@@ -68,7 +71,7 @@ export function DiagnosticoTab({ car }: { car: DiagCar }) {
     setError(null); setMsg(null); setBusy('Conectando…');
     try {
       const link = await connectObd();
-      link.onClose?.(() => { if (linkRef.current === link) { linkRef.current = null; setName(null); setLiveOn(false); setError('A conexão com o adaptador caiu. Aproxime o celular e conecte de novo.'); } });
+      link.onClose?.(() => { if (linkRef.current === link) { linkRef.current = null; setName(null); setLiveOn(false); setDash(false); setError('A conexão com o adaptador caiu. Aproxime o celular e conecte de novo.'); } });
       linkRef.current = link; setName(link.name); setDemo(false); sessionStart.current = new Date().toISOString();
       setBusy('Falando com o carro… (ignição ligada)');
       await initAdapter(link.send);
@@ -117,18 +120,18 @@ export function DiagnosticoTab({ car }: { car: DiagCar }) {
     } catch (e) { const t = msgOf(e); if (t) setError(t); } finally { setBusy(null); }
   }
 
-  function disconnect() { linkRef.current?.close(); linkRef.current = null; setName(null); setSnap(null); setMsg(null); setConfirmClear(false); setLiveOn(false); setDemo(false); }
-  // leitura ao vivo: atualiza os dados a cada poucos segundos enquanto ligado (some se a conexão cair)
+  function disconnect() { linkRef.current?.close(); linkRef.current = null; setName(null); setSnap(null); setMsg(null); setConfirmClear(false); setLiveOn(false); setDash(false); setDemo(false); }
+  // leitura ao vivo: a cada poucos segundos (mais rápido no modo exibição); nunca duas leituras ao mesmo tempo (some se a conexão cair)
   useEffect(() => {
     if (!liveOn || !snap) return;
     const t = setInterval(async () => {
       const link = linkRef.current;
       if (!link || busyRef.current) return;
       busyRef.current = true;
-      try { const l = await readLive(link.send, snap.supported); setSnap((cur) => (cur ? { ...cur, live: l } : cur)); } catch { setLiveOn(false); } finally { busyRef.current = false; }
-    }, 3000);
+      try { const l = await readLive(link.send, snap.supported); setSnap((cur) => (cur ? { ...cur, live: l } : cur)); setLiveAt(Date.now()); } catch { setLiveOn(false); setDash(false); } finally { busyRef.current = false; }
+    }, dash ? 900 : 3000);
     return () => clearInterval(t);
-  }, [liveOn, snap?.supported]);
+  }, [liveOn, dash, snap?.supported]);
 
   async function share() {
     if (!snap) return;
@@ -215,6 +218,9 @@ export function DiagnosticoTab({ car }: { car: DiagCar }) {
                 <View style={{ flex: 1 }}><Button title="Atualizar" variant="secondary" onPress={refreshLive} disabled={!!busy} /></View>
                 <View style={{ flex: 1 }}><Button title={liveOn ? 'Parar ao vivo' : 'Ao vivo'} variant={liveOn ? 'primary' : 'secondary'} onPress={() => setLiveOn((v) => !v)} disabled={!!busy} /></View>
               </View>
+              {Object.keys(snap.live).length > 0 && (
+                <Button title="Modo exibição (painel)" onPress={() => { setLiveOn(true); setLiveAt(Date.now()); setDash(true); }} disabled={!!busy} />
+              )}
             </View>
           </Section>
 
@@ -273,6 +279,7 @@ export function DiagnosticoTab({ car }: { car: DiagCar }) {
           ))}
         </View>
       </Section>
+      {snap && <LiveDash visible={dash} live={snap.live} liveAt={liveAt} carName={`${car.make} ${car.model}`} onClose={() => setDash(false)} />}
     </View>
   );
 }
