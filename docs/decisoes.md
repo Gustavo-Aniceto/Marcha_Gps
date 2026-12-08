@@ -258,3 +258,6 @@ Primeira versão só no site (Web Bluetooth): Chrome no Android com adaptador EL
 
 ### Modo exibição (painel) — 2026-12-08
 Painel em tela cheia nos Dados ao vivo, pra deixar o celular como monitor. Pedido do dono: relógios e layout esportivo. Decisões: (1) segue só o que o carro informa (rotação grande no meio, até 4 relógios, resto em números); (2) sem relógio de velocidade, pela regra de não ler/guardar velocidade; (3) escala da rotação fixa em 8000 rpm com faixa vermelha a partir de 6000 (não dá pra saber a linha vermelha de cada motor pelo OBD; se virar problema, deixar o dono do carro ajustar); (4) picos e leituras só na tela; (5) leitura a cada 0,9 s só com o painel aberto (adaptador ELM327 responde devagar: o painel desliza o ponteiro entre leituras).
+
+### Sem dados fictícios na tela — 2026-12-08
+O dono não quer dados fictícios no app: o botão "Ver como funciona (demonstração)" do Diagnóstico foi tirado. O carro simulado (`obdSim.ts`) vale só pros testes. Dados ao vivo e Modo exibição só aparecem com o adaptador OBD lendo o carro de verdade.

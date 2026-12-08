@@ -10,7 +10,6 @@ import { friendlyError } from '../../lib/errors.ts';
 import { useSession } from '../../lib/session';
 import { colors } from '../../theme/tokens.ts';
 import { PIDS, OBD_ERROR_TEXT, clearCodes, describeDtc, initAdapter, readLive, readSnapshot, reportText, type Gravidade, type Snapshot } from '../../lib/obd.ts';
-import { simCar } from '../../lib/obdSim.ts';
 import { shareText } from '../../lib/share';
 import { connectObd, obdSupported, obdUnsupportedReason, type ObdLink } from '../../lib/obdLink';
 
@@ -42,7 +41,6 @@ export function DiagnosticoTab({ car }: { car: DiagCar }) {
   const [msg, setMsg] = useState<string | null>(null);
   const [history, setHistory] = useState<Scan[]>([]);
   const [confirmClear, setConfirmClear] = useState(false);
-  const [demo, setDemo] = useState(false);
   const [liveOn, setLiveOn] = useState(false);
   const [dash, setDash] = useState(false);          // modo exibição (painel esportivo)
   const [liveAt, setLiveAt] = useState<number | null>(null);
@@ -72,7 +70,7 @@ export function DiagnosticoTab({ car }: { car: DiagCar }) {
     try {
       const link = await connectObd();
       link.onClose?.(() => { if (linkRef.current === link) { linkRef.current = null; setName(null); setLiveOn(false); setDash(false); setError('A conexão com o adaptador caiu. Aproxime o celular e conecte de novo.'); } });
-      linkRef.current = link; setName(link.name); setDemo(false); sessionStart.current = new Date().toISOString();
+      linkRef.current = link; setName(link.name); sessionStart.current = new Date().toISOString();
       setBusy('Falando com o carro… (ignição ligada)');
       await initAdapter(link.send);
       setBusy('Lendo códigos…');
@@ -85,18 +83,10 @@ export function DiagnosticoTab({ car }: { car: DiagCar }) {
     } finally { setBusy(null); }
   }
 
-  async function startDemo() {
-    setError(null); setMsg(null); setBusy('Lendo o carro de demonstração…');
-    const car = simCar({ dtcs: ['P0420', 'P0301'], pending: ['P0171'], notReady: true });
-    linkRef.current = { name: 'Demonstração (carro de mentirinha)', send: car.send, close: () => undefined };
-    setName('Demonstração (carro de mentirinha)'); setDemo(true);
-    try { await initAdapter(car.send); setSnap(await readSnapshot(car.send)); } finally { setBusy(null); }
-  }
-
   async function reread() {
     const link = linkRef.current; if (!link) return;
     setError(null); setMsg(null); setBusy('Lendo códigos…');
-    try { const s = await readSnapshot(link.send); setSnap(s); if (!demo) await save(s); }
+    try { const s = await readSnapshot(link.send); setSnap(s); await save(s); }
     catch (e) { const t = msgOf(e); if (t) setError(t); linkRef.current = null; setName(null); }
     finally { setBusy(null); }
   }
@@ -112,7 +102,7 @@ export function DiagnosticoTab({ car }: { car: DiagCar }) {
     if (!confirmClear) { setConfirmClear(true); return; }
     setConfirmClear(false); setError(null); setBusy('Apagando códigos…');
     try {
-      if (!demo) await save(snap, true);   // o histórico guarda o que foi apagado
+      await save(snap, true);   // o histórico guarda o que foi apagado
       const ok = await clearCodes(link.send);
       if (!ok) { setError('O carro não confirmou. Tente com o motor desligado e a ignição ligada.'); return; }
       const s = await readSnapshot(link.send); setSnap(s);
@@ -120,7 +110,7 @@ export function DiagnosticoTab({ car }: { car: DiagCar }) {
     } catch (e) { const t = msgOf(e); if (t) setError(t); } finally { setBusy(null); }
   }
 
-  function disconnect() { linkRef.current?.close(); linkRef.current = null; setName(null); setSnap(null); setMsg(null); setConfirmClear(false); setLiveOn(false); setDash(false); setDemo(false); }
+  function disconnect() { linkRef.current?.close(); linkRef.current = null; setName(null); setSnap(null); setMsg(null); setConfirmClear(false); setLiveOn(false); setDash(false); }
   // leitura ao vivo: a cada poucos segundos (mais rápido no modo exibição); nunca duas leituras ao mesmo tempo (some se a conexão cair)
   useEffect(() => {
     if (!liveOn || !snap) return;
@@ -142,7 +132,7 @@ export function DiagnosticoTab({ car }: { car: DiagCar }) {
 
   async function delScan(id: string) { await db.from('car_obd_scans').delete().eq('id', id); await loadHistory(); }
 
-  const seenBefore = (code: string) => (demo ? undefined : history.find((h) => h.created_at < sessionStart.current && h.codes.includes(code)));
+  const seenBefore = (code: string) => (history.find((h) => h.created_at < sessionStart.current && h.codes.includes(code)));
   const all = snap ? [...snap.stored.map((c) => ({ c, pend: false })), ...snap.pending.map((c) => ({ c, pend: true }))] : [];
 
   return (
@@ -152,18 +142,16 @@ export function DiagnosticoTab({ car }: { car: DiagCar }) {
         {!supported && !name ? (
           <>
             <Body dim>{obdUnsupportedReason()}</Body>
-            <Button title="Ver como funciona (demonstração)" variant="secondary" onPress={startDemo} disabled={!!busy} />
           </>
         ) : !name ? (
           <>
             <Body>Plugue o adaptador OBD (ELM327 Bluetooth BLE) na porta do carro, ligue a ignição e toque em conectar.</Body>
             <Button title="Conectar e ler o carro" onPress={connectAndRead} loading={!!busy} disabled={!!busy} />
-            <Button title="Ver como funciona (demonstração)" variant="secondary" onPress={startDemo} disabled={!!busy} />
             <Text style={{ color: colors.textDim, fontSize: 12 }}>Funciona no Chrome do Android com adaptador BLE. Adaptador Bluetooth clássico e iPhone ainda não.</Text>
           </>
         ) : (
           <>
-            <Text style={{ color: colors.neon, fontWeight: '700' }}>{demo ? name : `Conectado: ${name}`}</Text>
+            <Text style={{ color: colors.neon, fontWeight: '700' }}>Conectado: {name}</Text>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <View style={{ flex: 1 }}><Button title="Ler de novo" variant="secondary" onPress={reread} disabled={!!busy} /></View>
               <View style={{ flex: 1 }}><Button title="Desconectar" variant="secondary" onPress={disconnect} disabled={!!busy} /></View>
@@ -254,7 +242,7 @@ export function DiagnosticoTab({ car }: { car: DiagCar }) {
 
           <Button title="Compartilhar relatório (pro mecânico)" variant="secondary" onPress={share} />
 
-          {all.length > 0 && !demo && (
+          {all.length > 0 && (
             <Card style={{ gap: 8 }}>
               <Text style={{ color: colors.text, fontWeight: '700' }}>Apagar códigos</Text>
               <Text style={{ color: colors.textDim, fontSize: 12 }}>

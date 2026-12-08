@@ -18,7 +18,7 @@ export const NOVIDADES: Novidade[] = [
     text: 'Nos Dados ao vivo do Diagnóstico, toque em Modo exibição: abre um painel em tela cheia com relógios de rotação, água, bateria e combustível, números dos demais sensores, picos e avisos de temperatura. A tela fica acesa e dá pra deixar o celular fixo como monitor. Tem o visual Esportivo e o Digital (números grandes), e funciona deitado.',
     where: 'Garagem > Diagnóstico > Dados ao vivo', link: '/garagem' },
   { id: '2026-12-08-diagnostico', date: '2026-12-08', icon: 'car', title: 'Diagnóstico do carro pelo OBD',
-    text: 'Ligue um adaptador OBD (ELM327 Bluetooth BLE) na porta do carro e veja os códigos de falha em português, a luz da injeção e dados ao vivo. Mostra também a prontidão para inspeção e o relatório pra mandar pro mecânico. Cada leitura fica no seu histórico. Por enquanto liga no Chrome do Android; em qualquer aparelho dá pra ver a demonstração.',
+    text: 'Ligue um adaptador OBD (ELM327 Bluetooth BLE) na porta do carro e veja os códigos de falha em português, a luz da injeção e dados ao vivo. Mostra também a prontidão para inspeção e o relatório pra mandar pro mecânico. Cada leitura fica no seu histórico. Por enquanto liga no Chrome do Android.',
     where: 'Garagem > Diagnóstico', link: '/garagem' },
   { id: '2026-12-08-aviso-troca', date: '2026-12-08', icon: 'clock', title: 'Aviso de troca chegando, mesmo com o app fechado',
     text: 'Quando estiver perto da próxima troca (óleo, pastilhas, bateria...), você recebe uma notificação com quanto falta em km e em dias. Ative as notificações em Conta. Atualize o km do carro na Ficha para o aviso por km ser certeiro.',

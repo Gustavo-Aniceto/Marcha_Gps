@@ -1,4 +1,4 @@
-// Carro simulado (ELM327 de mentirinha): usado nos testes e no "Ver demonstração" da aba Diagnóstico.
+// Carro simulado (ELM327 de mentirinha): SÓ para os testes. Nunca mostrar na tela: o app só exibe dado real lido do carro.
 import type { Send } from './obd.ts';
 
 export interface SimOptions {
