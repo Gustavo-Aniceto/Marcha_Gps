@@ -16,6 +16,7 @@ import { colors } from '../src/theme/tokens.ts';
 import { installErrorReporting, reportError, setErrorScreen } from '../src/lib/reportErrors';
 import { registerServiceWorker } from '../src/lib/pwa';
 import { useAutoUpdate } from '../src/lib/useAutoUpdate';
+import { WhatsNew } from '../src/components/WhatsNew';
 
 installErrorReporting();
 
@@ -37,6 +38,8 @@ function Gate() {
   useAutoUpdate(inside);
   // "visto por último" (painel de números do Adm Master)
   useEffect(() => { if (inside) db.rpc('mark_seen').then(() => {}); }, [inside]);
+  // lembretes de manutenção do carro (óleo, bateria...): cria os avisos que faltam (só os do próprio usuário)
+  useEffect(() => { if (inside) db.rpc('check_my_maintenance').then(() => {}); }, [inside]);
 
   // Ordem: convite (inicio) -> login com a conta que preferir (entrar) -> nome de usuário (convite) -> app
   useEffect(() => {
@@ -78,6 +81,8 @@ function Gate() {
     );
   }
   return (
+    <>
+    <WhatsNew enabled={inside && !mustTutorial} silent={!!mustTutorial} />
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
       <Stack.Protected guard={!inside}>
         <Stack.Screen name="(auth)" />
@@ -107,6 +112,7 @@ function Gate() {
         <Stack.Screen name="sos/[id]" />
         <Stack.Screen name="numeros-equipe" />
         <Stack.Screen name="jogos" />
+        <Stack.Screen name="novidades" />
         <Stack.Screen name="jogo-arrancada" options={{ gestureEnabled: false }} />
         <Stack.Screen name="jogo-drift" options={{ gestureEnabled: false }} />
       </Stack.Protected>
@@ -114,6 +120,7 @@ function Gate() {
       <Stack.Screen name="privacidade" />
       <Stack.Screen name="termos" />
     </Stack>
+    </>
   );
 }
 

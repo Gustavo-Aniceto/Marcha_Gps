@@ -22,6 +22,9 @@ Leia `docs/decisoes.md` antes de mudar regra de produto.
 - Toda tabela nova precisa de RLS ligado e policies. Tabela de conteúdo da pessoa (INSERT direto) ganha trigger `enforce_rate`/`enforce_total` (migration 33). Extensões ficam fora do `public` (a Data API expõe tudo que o PUBLIC pode executar); `pg_stat_statements` está em `monitoramento`.
 - Testes: `./db/tests/run.sh` sobe um Postgres local imitando o Neon (`auth.user_id()`, papéis `authenticated`/`anonymous`) e roda `db/tests/*.sql`.
 
+- **Cuidados do carro (manutenção):** aba **Cuidados** da Garagem (`src/components/garage/CuidadosTab.tsx`, contas puras em `src/lib/maintenance.ts`, a mesma conta de `maintenance_state()` no banco; mexeu num, mexa no outro). Tabela `car_maintenance` (RLS só do dono, 1 item por tipo por carro, até 200 por pessoa); km atual = `car_sheets.km`. Avisos "em breve"/"vencida" nascem em `check_my_maintenance()` (o app chama ao abrir e ao atualizar o km; cada nível uma vez por item) como notificação `manutencao`. Sem agendador ainda: com o app fechado o aviso só chega na próxima abertura. Entra em `my_data_export` e na política.
+- **Novidades (toda atualização):** `src/lib/novidades.ts` é a lista do "O que há de novo". **Toda atualização que o usuário nota ganha uma entrada no topo dessa lista antes de subir** (id `AAAA-MM-DD-assunto`, texto simples, onde achar, rota). O card (`WhatsNew.tsx`, aberto uma vez por atualização no `_layout`) mostra o que a pessoa ainda não viu; histórico em `app/novidades.tsx` (Conta > Novidades). Conta nova não vê (o tutorial ensina).
+
 ## Fotos
 - Todo upload passa por `workers/fotos/src/imageSafe.ts` (limpa metadados/GPS, corta sobra depois do fim da imagem, limite de pixels). Não pule isso nem aceite SVG/PDF/zip.
 - Sempre pelo `workers/fotos` (R2). Chave = `<tipo>/<user_id>/<uuid>.<ext>`; o banco só aceita chave da própria pessoa (`check_own_photo_key`).

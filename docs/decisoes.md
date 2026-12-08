@@ -240,3 +240,7 @@ GPS com cara de videogame pra quem curte carro. Slogan: **"Carros modificados e 
 - Segurar ◀/▶ mantém a curva: o esterço respeita um limite de força lateral (curva mais aberta em velocidade), o pneu devolve parte da velocidade que a aderência tira (senão o carro parava), e só o esterço *pra dentro* do rodopio é suavizado; contra-esterçar sempre funciona.
 - Botões de segurar usam `touchAction: none` (no celular o navegador tomava o toque como rolagem e soltava o botão sozinho depois de ~2 s).
 - Drift: passar a menos de 3 m da parede (sem encostar) em drift dá pontos extras (`bonus`, proporcional à proximidade, velocidade e multiplicador); a borda acende e a barra mostra "PAREDE +N". Bater zera a sequência com o bônus. `totalScore` limitado a `DRIFT_MAX_POINTS`.
+
+## Cuidados do carro e card de novidades (8/12/2026)
+- Cuidados: lembrete por km e/ou por tempo (óleo, filtros, pastilhas, bateria etc.), sugestões de intervalo editáveis. Estados Vencida / Em breve / Em dia / Sem registro (em breve = faltam até 10% do intervalo: 300 a 1.000 km, 7 a 30 dias). Dados só do dono. Aviso por notificação dentro do app quando vira "em breve" e quando vence; avisar com o app fechado exige o agendador do Worker (pendente).
+- Novidades: lista fixa no app (`novidades.ts`), card uma vez por atualização + histórico em Conta. Regra: toda atualização visível ganha uma entrada.

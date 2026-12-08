@@ -27,10 +27,11 @@ import { photoDataUri, photoUrl, uploadPhoto } from '../../src/lib/photos';
 import { OficinaTab, type GarageCar } from '../../src/components/garage/OficinaTab';
 import { FichaTab } from '../../src/components/garage/FichaTab';
 import { GastosTab } from '../../src/components/garage/GastosTab';
+import { CuidadosTab } from '../../src/components/garage/CuidadosTab';
 
-type GarageTab = 'oficina' | 'ficha' | 'gastos' | 'carro';
+type GarageTab = 'oficina' | 'ficha' | 'cuidados' | 'gastos' | 'carro';
 const TABS: { value: GarageTab; label: string }[] = [
-  { value: 'oficina', label: 'Oficina' }, { value: 'ficha', label: 'Ficha' }, { value: 'gastos', label: 'Gastos' }, { value: 'carro', label: 'Carro' },
+  { value: 'oficina', label: 'Oficina' }, { value: 'ficha', label: 'Ficha' }, { value: 'cuidados', label: 'Cuidados' }, { value: 'gastos', label: 'Gastos' }, { value: 'carro', label: 'Carro' },
 ];
 
 interface CarForm {
@@ -257,6 +258,9 @@ export default function Garagem() {
       {tab === 'ficha' && (car.id
         ? <FichaTab key={car.id} car={{ id: car.id, make: car.make, model: car.model, year: car.year, fipe_price: car.fipe_price }} />
         : <Card><Body dim>Salve o carro na aba Carro primeiro. Depois a ficha, as modificações e o placar do projeto ficam aqui.</Body></Card>)}
+      {tab === 'cuidados' && (car.id
+        ? <CuidadosTab key={car.id} car={{ id: car.id, make: car.make, model: car.model, year: car.year }} />
+        : <Card><Body dim>Salve o carro na aba Carro primeiro. Depois dá pra marcar óleo, filtros, pastilhas, bateria e receber aviso quando chegar a hora.</Body></Card>)}
       {tab === 'gastos' && (car.id
         ? <GastosTab key={car.id} car={{ id: car.id, make: car.make, model: car.model }} />
         : <Card><Body dim>Salve o carro na aba Carro primeiro. Depois dá pra lançar combustível, manutenção e o resto aqui.</Body></Card>)}
