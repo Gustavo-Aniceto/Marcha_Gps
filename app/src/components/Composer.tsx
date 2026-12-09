@@ -39,23 +39,25 @@ export function Composer({ crewId = null, scopeName = 'todo mundo', onPosted, in
 
   function reset() { setText(''); setPhoto(null); setOptions(['', '']); setOpen(false); }
 
+  const [pct, setPct] = useState<number | undefined>(undefined);
+
   async function publish() {
     if (!profile) return;
     setError(null);
     if (mode === 'enquete') {
       const problem = pollProblem(text, options);
-      if (problem) { setError(problem); return; }
+      if (problem) { setError(problem); throw new Error(problem); }
     } else if (mode === 'carro' && !photo) {
-      setError('Escolhe a foto do carro.'); return;
+      setError('Escolhe a foto do carro.'); throw new Error('sem foto');
     } else if (!text.trim() && !photo) {
-      setError('Escreve alguma coisa ou põe uma foto.'); return;
+      setError('Escreve alguma coisa ou põe uma foto.'); throw new Error('vazio');
     }
     setBusy(true);
     try {
       if (mode === 'enquete') {
         await createPoll(text.trim(), options.map((o) => o.trim()).filter(Boolean), crewId);
       } else {
-        const photo_key = photo ? await uploadPhoto(photo, 'post') : null;
+        const photo_key = photo ? await uploadPhoto(photo, 'post', setPct) : null;
         const { error: e } = await db.from('posts').insert({
           author_id: profile.id, crew_id: crewId, kind: mode, photo_key,
           body: text.trim() || (mode === 'carro' ? '📷 Meu carro' : '📸'),
@@ -66,8 +68,10 @@ export function Composer({ crewId = null, scopeName = 'todo mundo', onPosted, in
       onPosted();
     } catch (e) {
       setError(friendlyError(e));
+      throw e; // o botão mostra o erro e deixa tentar de novo
     } finally {
       setBusy(false);
+      setPct(undefined);
     }
   }
 
@@ -150,7 +154,7 @@ export function Composer({ crewId = null, scopeName = 'todo mundo', onPosted, in
             <Button title={photo ? 'Trocar foto' : mode === 'carro' ? 'Escolher foto' : 'Colocar foto'} variant="secondary" onPress={pickPhoto} />
           </View>
         )}
-        <View style={{ flex: 1 }}><Button title={mode === 'enquete' ? 'Criar enquete' : 'Postar'} onPress={publish} loading={busy} /></View>
+        <View style={{ flex: 1 }}><Button title={mode === 'enquete' ? 'Criar enquete' : 'Postar'} successText={mode === 'enquete' ? 'Enquete criada' : 'Publicado'} progress={pct} onPress={publish} /></View>
       </View>
       {!busy && (
         <Pressable onPress={reset} accessibilityRole="button" style={{ minHeight: 36, alignItems: 'center', justifyContent: 'center' }}>

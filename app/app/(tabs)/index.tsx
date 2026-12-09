@@ -31,6 +31,7 @@ import { activeCount, filterCars, filterReports } from '../../src/lib/mapFilter.
 import { MapFilterSheet } from '../../src/components/MapFilterSheet';
 import { MusicPlayer } from '../../src/components/MusicPlayer';
 import { Icon } from '../../src/components/Icon';
+import { GlassPress, MenuIcon } from '../../src/components/Motion';
 import { useSavedPlaces } from '../../src/lib/useSavedPlaces';
 import { toPlace } from '../../src/lib/savedPlaces.ts';
 import { PlacePin } from '../../src/components/PlacePin';
@@ -399,13 +400,11 @@ export default function Mapa() {
         </View>
       ) : (
         <>
-          <Pressable style={[s.round, s.menuBtn, { top: insets.top + 12, backgroundColor: ui.button, borderColor: ui.border }]} onPress={() => setMenu((m) => !m)}
-                     accessibilityRole="button" accessibilityLabel="Menu do mapa" accessibilityState={{ expanded: menu }}>
-            <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={ui.icon} strokeWidth={2.2} strokeLinecap="round">
-              <Path d="M4 7h16M4 12h16M4 17h16" />
-            </Svg>
-          </Pressable>
-          <Pressable style={[s.round, s.menuBtn, { top: insets.top + 68, backgroundColor: nFilter ? colors.neon : ui.button,
+          <GlassPress style={[s.round, s.menuBtn, { top: insets.top + 12, backgroundColor: ui.button, borderColor: ui.border }]} onPress={() => setMenu((m) => !m)}
+                     accessibilityRole="button" accessibilityLabel={menu ? 'Fechar o menu do mapa' : 'Menu do mapa'} accessibilityState={{ expanded: menu }}>
+            <MenuIcon open={menu} color={ui.icon} />
+          </GlassPress>
+          <GlassPress style={[s.round, s.menuBtn, { top: insets.top + 68, backgroundColor: nFilter ? colors.neon : ui.button,
                                                    borderColor: nFilter ? colors.neon : ui.border }]}
                      onPress={() => { setMenu(false); setFilterOpen(true); }}
                      accessibilityRole="button" accessibilityLabel={nFilter ? `Filtrar o mapa, ${nFilter} filtros ligados` : 'Filtrar o mapa'}>
@@ -413,16 +412,16 @@ export default function Mapa() {
                  strokeLinecap="round" strokeLinejoin="round">
               <Path d="M4 6h16M7 12h10M10 18h4" />
             </Svg>
-          </Pressable>
-          <Pressable style={[s.cenaPill, { top: insets.top + 16, backgroundColor: ui.button, borderColor: ui.border }]} onPress={() => router.push('/cena')}
+          </GlassPress>
+          <GlassPress style={[s.cenaPill, { top: insets.top + 16, backgroundColor: ui.button, borderColor: ui.border }]} onPress={() => router.push('/cena')}
                      accessibilityRole="button" accessibilityLabel={`Abrir a Cena ao vivo, ${others.length} carros no mapa`}>
             <View style={[s.dot, { backgroundColor: share ? '#3DDC84' : ui.sub }]} />
             <Text style={[s.cenaText, { color: ui.text }]}>Cena ao vivo · {others.length + (position ? 1 : 0)}</Text>
-          </Pressable>
-          <Pressable style={[s.musicBtn, { top: insets.top + (convoy ? 108 : 62), backgroundColor: ui.button, borderColor: ui.border }]}
+          </GlassPress>
+          <GlassPress style={[s.musicBtn, { top: insets.top + (convoy ? 108 : 62), backgroundColor: ui.button, borderColor: ui.border }]}
                      onPress={() => { setMenu(false); setMusicOpen(true); }} accessibilityRole="button" accessibilityLabel="Música: Spotify">
             <Icon name="music" size={17} color={ui.icon} stroke={2} />
-          </Pressable>
+          </GlassPress>
           {convoy && (
             <Pressable style={[s.cenaPill, { top: insets.top + 62, backgroundColor: convoyAlertText ? 'rgba(28,18,6,0.95)' : ui.button,
                                              borderColor: convoyAlertText ? colors.warn : ui.border, maxWidth: 260 }]}

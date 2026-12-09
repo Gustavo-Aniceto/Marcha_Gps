@@ -1,6 +1,7 @@
 // Denunciar (post, comentário, perfil ou aviso) e, junto, bloquear a pessoa se quiser.
 import React, { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SpringSwitch } from './Motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, ErrorText } from './ui';
 import { Icon } from './Icon';
@@ -84,8 +85,7 @@ export function ReportSheet({ what, onClose, onDone }: {
                   <Text style={s.rowTitle}>Bloquear @{what.username} também</Text>
                   <Text style={s.rowSub}>Vocês param de ver os posts, comentários e o carro um do outro</Text>
                 </View>
-                <Switch value={block} onValueChange={setBlock} accessibilityLabel={`Bloquear @${what.username}`}
-                        trackColor={{ true: colors.neon, false: colors.lineStrong }} thumbColor={block ? colors.bg : colors.textDim} />
+                <SpringSwitch value={block} onValueChange={setBlock} accessibilityLabel={`Bloquear @${what.username}`} />
               </View>
             )}
             <ErrorText>{error}</ErrorText>

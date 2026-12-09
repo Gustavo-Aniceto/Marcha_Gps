@@ -1,13 +1,14 @@
 // Entrar: Google ou código no e-mail (Neon Auth). Mostra como a pessoa entrou da última vez neste aparelho.
 // Depois de entrar, o Gate do _layout leva pro convite (conta nova) ou pro mapa (quem já é membro).
 import React, { useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Animated, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { AuthHero, HERO_OVERLAP } from '../../src/components/AuthHero';
 import { InviteBadge } from '../../src/components/InviteBadge';
 import { Icon } from '../../src/components/Icon';
+import { useShakeOnTrue } from '../../src/components/ui';
 import { authClient } from '../../src/lib/auth';
 import { authErrorText } from '../../src/lib/authUrl.ts';
 import { markLoginAttempt } from '../../src/lib/lastLogin';
@@ -273,7 +274,9 @@ function ProviderButton({ method, last, loading, disabled, onPress }:
 function OtpBoxes({ value, onChange, inputRef, disabled, hasError }:
   { value: string; onChange: (v: string) => void; inputRef: React.RefObject<TextInput | null>; disabled: boolean; hasError: boolean }) {
   const [focused, setFocused] = useState(true);
+  const shakeStyle = useShakeOnTrue(hasError);
   return (
+    <Animated.View style={shakeStyle}>
     <Pressable onPress={() => inputRef.current?.focus()} accessibilityRole="none" style={{ position: 'relative' }}>
       <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'space-between' }}>
         {Array.from({ length: 6 }, (_, i) => {
@@ -293,6 +296,7 @@ function OtpBoxes({ value, onChange, inputRef, disabled, hasError }:
                  onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
                  style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.011, color: 'transparent', fontSize: 16 }} />
     </Pressable>
+    </Animated.View>
   );
 }
 

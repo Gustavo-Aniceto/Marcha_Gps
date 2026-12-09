@@ -1,6 +1,7 @@
 // Filtro do mapa: escolhe quais carros e quais avisos aparecem. Fica salvo no aparelho.
 import React from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SpringSwitch } from './Motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ReportIcon } from './ReportIcon';
 import { Pills } from './ui';
@@ -40,9 +41,8 @@ export function MapFilterSheet({ visible, filter, onChange, onClose }: {
                   <Text style={s.rowTitle}>{g.label}</Text>
                   <Text style={s.rowSub}>{g.sub}</Text>
                 </View>
-                <Switch value={filter.groups[g.id]} accessibilityLabel={`Mostrar ${g.label}`}
-                        onValueChange={(v) => onChange({ ...filter, groups: { ...filter.groups, [g.id]: v } })}
-                        trackColor={{ true: colors.neon, false: colors.lineStrong }} thumbColor={filter.groups[g.id] ? colors.bg : colors.textDim} />
+                <SpringSwitch value={filter.groups[g.id]} accessibilityLabel={`Mostrar ${g.label}`}
+                              onValueChange={(v) => onChange({ ...filter, groups: { ...filter.groups, [g.id]: v } })} />
               </View>
             ))}
           </View>
@@ -51,9 +51,8 @@ export function MapFilterSheet({ visible, filter, onChange, onClose }: {
               <Text style={s.rowTitle}>Só os confirmados</Text>
               <Text style={s.rowSub}>Esconde os avisos que ninguém confirmou ainda</Text>
             </View>
-            <Switch value={filter.onlyConfirmed} accessibilityLabel="Só os confirmados"
-                    onValueChange={(v) => onChange({ ...filter, onlyConfirmed: v })}
-                    trackColor={{ true: colors.neon, false: colors.lineStrong }} thumbColor={filter.onlyConfirmed ? colors.bg : colors.textDim} />
+            <SpringSwitch value={filter.onlyConfirmed} accessibilityLabel="Só os confirmados"
+                          onValueChange={(v) => onChange({ ...filter, onlyConfirmed: v })} />
           </View>
           <Text style={s.note}>
             O filtro só limpa o mapa. Navegando, o aviso de radar e de obstáculo que pega no seu carro continua tocando.

@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Body, Button, Card, ErrorText, Mono } from '../ui';
+import { HoldButton } from '../Motion';
 import { Section } from '../Section';
 import { LiveDash } from './LiveDash';
 import { db } from '../../lib/db';
@@ -40,7 +41,6 @@ export function DiagnosticoTab({ car }: { car: DiagCar }) {
   const [error, setError] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [history, setHistory] = useState<Scan[]>([]);
-  const [confirmClear, setConfirmClear] = useState(false);
   const [liveOn, setLiveOn] = useState(false);
   const [dash, setDash] = useState(false);          // modo exibição (painel esportivo)
   const [liveAt, setLiveAt] = useState<number | null>(null);
@@ -99,8 +99,7 @@ export function DiagnosticoTab({ car }: { car: DiagCar }) {
 
   async function clear() {
     const link = linkRef.current; if (!link || !snap) return;
-    if (!confirmClear) { setConfirmClear(true); return; }
-    setConfirmClear(false); setError(null); setBusy('Apagando códigos…');
+    setError(null); setBusy('Apagando códigos…');
     try {
       await save(snap, true);   // o histórico guarda o que foi apagado
       const ok = await clearCodes(link.send);
@@ -110,7 +109,7 @@ export function DiagnosticoTab({ car }: { car: DiagCar }) {
     } catch (e) { const t = msgOf(e); if (t) setError(t); } finally { setBusy(null); }
   }
 
-  function disconnect() { linkRef.current?.close(); linkRef.current = null; setName(null); setSnap(null); setMsg(null); setConfirmClear(false); setLiveOn(false); setDash(false); }
+  function disconnect() { linkRef.current?.close(); linkRef.current = null; setName(null); setSnap(null); setMsg(null); setLiveOn(false); setDash(false); }
   // leitura ao vivo: a cada poucos segundos (mais rápido no modo exibição); nunca duas leituras ao mesmo tempo (some se a conexão cair)
   useEffect(() => {
     if (!liveOn || !snap) return;
@@ -248,7 +247,7 @@ export function DiagnosticoTab({ car }: { car: DiagCar }) {
               <Text style={{ color: colors.textDim, fontSize: 12 }}>
                 Isso apaga o aviso, não conserta a falha: se o problema continuar, o código volta. O que foi lido já ficou no histórico. Faça isso só com o carro parado.
               </Text>
-              <Button title={confirmClear ? 'Toque de novo para apagar' : 'Apagar códigos e a luz'} variant={confirmClear ? 'warn' : 'secondary'} onPress={clear} disabled={!!busy} />
+              <HoldButton title="Segure pra apagar códigos e a luz" onConfirm={clear} busy={!!busy} />
             </Card>
           )}
           <Text style={{ color: colors.textMuted, fontSize: 12 }}>Os textos são um guia geral do que o código costuma indicar. Não substituem o diagnóstico de um mecânico.</Text>

@@ -1,7 +1,8 @@
 // Conta: editar perfil, notificações (pedidos, aprovações, eventos, comentários), privacidade e dados
 // (quem vê o carro, baixar meus dados, apagar a conta), atalhos e sair da conta.
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, Share, Switch, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, Share, Text, TextInput, View } from 'react-native';
+import { HoldButton, SpringSwitch } from '../../src/components/Motion';
 import { useFocusEffect, useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { Body, Button, Card, ErrorText, Field, Label, Screen, Title } from '../../src/components/ui';
@@ -100,7 +101,7 @@ export default function Conta() {
     setBusy(true); setError(null); setMsg(null);
     const { error: e } = await db.rpc('set_my_profile', { p_display_name: name, p_bio: bio });
     setBusy(false);
-    if (e) { setError(friendlyError(e)); return; }
+    if (e) { setError(friendlyError(e)); throw e; }
     await refreshProfile();
     setMsg('Perfil salvo.');
   }
@@ -194,7 +195,7 @@ export default function Conta() {
           <Field label={`Bio (${bio.length}/300)`} value={bio} onChangeText={setBio} maxLength={300} multiline
                  placeholder="Fala do seu carro, da sua equipe…" style={{ minHeight: 90, textAlignVertical: 'top' }} />
           <Body dim>O @ não muda: é como a galera te acha.</Body>
-          <Button title="Salvar perfil" onPress={saveProfile} loading={busy} />
+          <Button title="Salvar perfil" successText="Salvo" onPress={saveProfile} />
         </Card>
       )}
 
@@ -288,8 +289,10 @@ export default function Conta() {
                        placeholder={profile.username} placeholderTextColor={colors.textMuted} accessibilityLabel="Digite seu nome de usuário"
                        style={{ minHeight: 48, borderRadius: 14, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.bg,
                                 color: colors.text, paddingHorizontal: 12, fontSize: 16 }} />
-            <Button title="Apagar minha conta pra sempre" color={colors.danger} variant="secondary" loading={deleting}
-                    disabled={confirmText.trim().toLowerCase() !== profile.username} onPress={deleteAccount} />
+            {confirmText.trim().toLowerCase() !== profile.username
+              ? <Button title="Apagar minha conta pra sempre" color={colors.danger} variant="secondary" onPress={() => {}}
+                        disabled disabledReason="Digite seu @ pra liberar" />
+              : <HoldButton title="Segure pra apagar minha conta pra sempre" onConfirm={deleteAccount} busy={deleting} />}
           </Card>
         </View>
       )}
@@ -359,8 +362,7 @@ function Toggle({ label, sub, value, onChange }: { label: string; sub: string; v
         <Text style={{ color: colors.text, fontWeight: '600' }}>{label}</Text>
         <Text style={{ color: colors.textMuted, fontSize: 12 }}>{sub}</Text>
       </View>
-      <Switch value={value} onValueChange={onChange} accessibilityLabel={label}
-              trackColor={{ true: colors.neon, false: colors.lineStrong }} thumbColor={value ? colors.bg : colors.textDim} />
+      <SpringSwitch value={value} onValueChange={onChange} accessibilityLabel={label} />
     </View>
   );
 }

@@ -37,13 +37,16 @@ export default function Apoie() {
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   async function copy() {
-    setMsg((await copyText(code)) ? 'Código Pix copiado. Cola no app do seu banco (Pix copia e cola).' : 'Segure no código pra copiar.');
+    const ok = await copyText(code);
+    setMsg(ok ? 'Código Pix copiado. Cola no app do seu banco (Pix copia e cola).' : 'Segure no código pra copiar.');
+    if (!ok) throw new Error('copy');
   }
   async function iPaid() {
     setBusy(true); setError(null); setMsg(null);
     const { error: e } = await db.rpc('send_feedback', { p_kind: 'elogio', p_body: `Já apoiei com o Pix de ${brl(PIX_AMOUNT)}. Pode liberar meu selo de apoiador!` });
     setBusy(false);
-    if (e) setError(friendlyError(e)); else setMsg('Avisei o dono do app! Ele confere o Pix e libera o seu selo; você recebe uma notificação.');
+    if (e) { setError(friendlyError(e)); throw e; }
+    setMsg('Avisei o dono do app! Ele confere o Pix e libera o seu selo; você recebe uma notificação.');
   }
   async function toggleWall() {
     if (!mine) return;
@@ -84,9 +87,12 @@ export default function Apoie() {
           <Text style={{ color: colors.textMuted, fontSize: 13, textAlign: 'center' }}>
             Abre o app do seu banco, escolhe Pix e aponta a câmera pro QR. O valor já vem preenchido.
           </Text>
+          <Text style={{ color: colors.text, fontSize: 13, fontWeight: '700', textAlign: 'center' }}>
+            Pix único de {brl(PIX_AMOUNT)}, sem renovação. O selo vale pra sempre.
+          </Text>
           <View style={{ alignSelf: 'stretch', gap: 8 }}>
-            <Button title="Copiar Pix copia e cola" onPress={copy} />
-            <Button title="Já fiz o Pix" variant="secondary" loading={busy} onPress={iPaid} />
+            <Button title="Copiar Pix copia e cola" successText="Copiado" onPress={copy} />
+            <Button title="Já fiz o Pix" variant="secondary" successText="Aviso enviado" onPress={iPaid} />
           </View>
           <Text style={{ color: colors.textMuted, fontSize: 12, textAlign: 'center' }}>
             No banco vai aparecer o nome do dono do app antes de você confirmar. Depois do Pix, toque em "Já fiz o Pix": eu confiro e libero o selo.

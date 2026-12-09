@@ -421,7 +421,9 @@ function AdmPanel({ founderCodes, requests, founderInvite, openInvites, masterIn
 
   async function copyAll() {
     const text = openInvites.map((i) => `${i.code}  ${inviteLink(i.code)}`).join('\n');
-    setMsg((await copyText(text)) ? `${openInvites.length} convites copiados (código + link). Cola na planilha ou nas DMs.` : 'Não deu pra copiar: segure nos códigos.');
+    const ok = await copyText(text);
+    setMsg(ok ? `${openInvites.length} convites copiados (código + link). Cola na planilha ou nas DMs.` : 'Não deu pra copiar: segure nos códigos.');
+    if (!ok) throw new Error('copy');
   }
 
   return (
@@ -471,8 +473,8 @@ function AdmPanel({ founderCodes, requests, founderInvite, openInvites, masterIn
                   ✓ {i.users.slice(-30).map((u) => `@${u.username}`).join('  ')}{i.users.length > 30 ? `  (+${i.users.length - 30} antes)` : ''}
                 </Text>
               )}
-              <Button title="Copiar código + link" variant="secondary"
-                      onPress={() => { copyText(`${i.code}  ${inviteLink(i.code)}`); }} />
+              <Button title="Copiar código + link" variant="secondary" successText="Copiado"
+                      onPress={async () => { if (!(await copyText(`${i.code}  ${inviteLink(i.code)}`))) throw new Error('copy'); }} />
             </View>
           );
         })}
@@ -486,7 +488,7 @@ function AdmPanel({ founderCodes, requests, founderInvite, openInvites, masterIn
                onChangeText={(v) => { const d = v.replace(/\D/g, '').slice(0, 3); setCountText(d); setCount(Math.min(100, Math.max(1, Number(d) || 1))); }} />
         <Button title={`Gerar ${count} convites`} loading={busy}
                 onPress={async () => { setBusy(true); setMsg(null); await onBatch(count, 30); setBusy(false); setMsg(`${count} convites novos prontos.`); }} />
-        {openInvites.length > 0 && <Button title={`Copiar todos (${openInvites.length})`} variant="secondary" onPress={copyAll} />}
+        {openInvites.length > 0 && <Button title={`Copiar todos (${openInvites.length})`} variant="secondary" successText="Copiado" onPress={copyAll} />}
         {msg && <Text style={{ color: colors.textDim, fontSize: 13 }}>{msg}</Text>}
         {singles.slice(0, 40).map((i) => {
           const used = i.uses > 0;

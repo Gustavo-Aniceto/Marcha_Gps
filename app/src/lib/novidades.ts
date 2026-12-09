@@ -14,6 +14,9 @@ export interface Novidade {
 }
 
 export const NOVIDADES: Novidade[] = [
+  { id: '2026-12-09-toque-que-responde', date: '2026-12-09', icon: 'check', title: 'Botões que respondem ao seu toque',
+    text: 'Os botões agora encolhem de leve quando você aperta, mostram carregando, um check quando deu certo e tremem se der erro. Não dá mais pra publicar duas vezes com dois toques rápidos. Curtir, interruptores e o menu do mapa têm animação, e copiar mostra "Copiado". Apagar conta e apagar os códigos do carro pedem pra segurar o botão. Apagar um post ou um gasto dá 5 segundos pra Desfazer. A foto do post mostra a porcentagem do envio. Vibra no Chrome do Android; no iPhone o navegador não deixa vibrar.',
+    where: 'Em todo o app' },
   { id: '2026-12-08-painel-obd', date: '2026-12-08', icon: 'car', title: 'Painel esportivo pro monitoramento do carro',
     text: 'Nos Dados ao vivo do Diagnóstico, toque em Modo exibição: abre um painel em tela cheia com relógios de rotação, água, bateria e combustível, números dos demais sensores, picos e avisos de temperatura. A tela fica acesa e dá pra deixar o celular fixo como monitor. Tem o visual Esportivo e o Digital (números grandes), e funciona deitado.',
     where: 'Garagem > Diagnóstico > Dados ao vivo', link: '/garagem' },

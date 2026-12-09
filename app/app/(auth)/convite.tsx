@@ -32,13 +32,13 @@ export default function Convite() {
   async function redeem() {
     setError(null); setTouched(true);
     const partial = partialInviteText(code);
-    if (partial) { setNoInvite(false); setError(partial); return; }
-    if (missingInvite(code)) { setNoInvite(true); return; }
-    if (problem) return;
+    if (partial) { setNoInvite(false); setError(partial); throw new Error(partial); }
+    if (missingInvite(code)) { setNoInvite(true); throw new Error('sem convite'); }
+    if (problem) throw new Error(problem);
     setNoInvite(false); setBusy(true);
     const { error: e } = await db.rpc('redeem_invite', { p_code: code, p_username: username });
     setBusy(false);
-    if (e) { setError(friendlyError(e)); return; }
+    if (e) { setError(friendlyError(e)); throw e; }
     await clearPendingInvite();
     await refreshProfile(); // o Gate leva pro cadastro/mapa
   }
@@ -68,14 +68,14 @@ export default function Convite() {
       <Field label="Nome de usuário" value={username}
              onChangeText={(t) => { setUsername(cleanUsername(t)); setError(null); }} onBlur={() => setTouched(!!username)}
              autoCapitalize="none" autoCorrect={false} placeholder="ex.: vini.fixa" maxLength={24}
-             returnKeyType="go" onSubmitEditing={redeem}
-             style={touched && problem ? { borderColor: colors.danger } : undefined} />
+             returnKeyType="go" onSubmitEditing={() => { redeem().catch(() => {}); }}
+             invalid={!!(touched && problem)} />
       {touched && problem
         ? <Text style={{ color: colors.danger, fontSize: 13 }}>{problem}</Text>
         : <Body dim>{username ? `Vai aparecer como @${username}.` : 'De 3 a 24 letras minúsculas, números, ponto ou _. É o @ que a galera vai ver.'}</Body>}
       <ErrorText>{error}</ErrorText>
       {noInvite && <NoInviteCard />}
-      <Button title="Entrar no Marcha GPS" onPress={redeem} loading={busy} disabled={!!problem && touched} />
+      <Button title="Entrar no Marcha GPS" onPress={redeem} disabled={!!problem && touched} disabledReason={problem ?? undefined} />
       {fromBefore && (
         <Button title="Usar outro convite" variant="secondary" onPress={() => { setFromBefore(false); setCode(''); clearPendingInvite(); }} />
       )}

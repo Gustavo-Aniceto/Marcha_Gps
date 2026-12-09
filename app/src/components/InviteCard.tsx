@@ -21,7 +21,11 @@ export function InviteCard({ code, kind, accent = colors.neon, expiresAt }:
       </Text>
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
         <View style={{ flex: 1 }}>
-          <Button title="Copiar" variant="secondary" color={accent} onPress={async () => setMsg((await copyText(code)) ? 'Código copiado.' : 'Segure no código pra copiar.')} />
+          <Button title="Copiar" variant="secondary" color={accent} successText="Copiado" onPress={async () => {
+            const ok = await copyText(code);
+            setMsg(ok ? null : 'Segure no código pra copiar.');
+            if (!ok) throw new Error('copy');
+          }} />
         </View>
         <View style={{ flex: 1 }}>
           <Button title="Enviar" color={accent} onPress={async () => {

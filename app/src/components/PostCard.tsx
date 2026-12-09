@@ -4,6 +4,9 @@ import { Image, Pressable, Text, View } from 'react-native';
 import { Icon, type IconName } from './Icon';
 import { useRouter } from 'expo-router';
 import { Avatar } from './Avatar';
+import { Pop } from './Motion';
+import { haptic } from '../lib/haptics';
+import { createUndoable } from '../lib/undo';
 import { ReportSheet, type ReportWhat } from './ReportSheet';
 import { photoUrl } from '../lib/photos';
 import { ago, deletePost, toggleLike, votePoll, type Poll, type Post } from '../lib/social';
@@ -15,17 +18,39 @@ import { colors, fonts } from '../theme/tokens.ts';
 export function PostCard({ post, me, onChange, detail }: { post: Post; me: string; onChange: () => void; detail?: boolean }) {
   const router = useRouter();
   const [p, setP] = useState(post);
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const pending = React.useRef<ReturnType<typeof createUndoable> | null>(null);
+  // saiu da tela com o "Desfazer" aberto: apaga na hora (o pedido não se perde)
+  React.useEffect(() => () => { pending.current?.flush(); }, []);
   const [report, setReport] = useState<ReportWhat | null>(null);
   React.useEffect(() => setP(post), [post]);
   const img = photoUrl(p.photo_key);
   const openProfile = () => router.push({ pathname: '/perfil/[username]', params: { username: p.username } });
   const openPost = () => { if (!detail) router.push({ pathname: '/post/[id]', params: { id: p.id } }); };
 
+  function startDelete() {
+    haptic('warn');
+    setRemoving(true);
+    pending.current = createUndoable(async () => { await deletePost(p.id).catch(() => {}); onChange(); });
+  }
+  function undoDelete() {
+    if (pending.current?.undo()) { pending.current = null; setRemoving(false); haptic('tap'); }
+  }
+
   async function like() {
     const before = p;
     setP({ ...p, liked_by_me: !p.liked_by_me, likes: p.likes + (p.liked_by_me ? -1 : 1) }); // muda na hora
     try { await toggleLike(before, me); } catch { setP(before); }
+  }
+
+  if (removing) {
+    return (
+      <View style={{ backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.line, borderRadius: 14, flexDirection: 'row',
+                     alignItems: 'center', paddingLeft: 14, paddingRight: 4, minHeight: 52 }} accessibilityLiveRegion="polite">
+        <Text style={{ color: colors.textDim, flex: 1, fontSize: 14 }}>Post apagado.</Text>
+        <Action label="Desfazer" onPress={undoDelete} a11y="Desfazer, trazer o post de volta" active />
+      </View>
+    );
   }
 
   return (
@@ -66,16 +91,11 @@ export function PostCard({ post, me, onChange, detail }: { post: Post; me: strin
 
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4 }}>
         <Action icon={p.liked_by_me ? 'heartFill' : 'heart'} label={`${p.likes || ''}`} active={p.liked_by_me} onPress={like}
-                a11y={p.liked_by_me ? 'Descurtir' : 'Curtir'} />
+                a11y={p.liked_by_me ? 'Descurtir' : 'Curtir'} pop />
         <Action icon="chat" label={`${p.comments || ''}`} onPress={openPost} a11y="Comentários" />
         <Action icon="share" label="" onPress={() => shareText(`@${p.username} no Marcha GPS: ${p.body}`)} a11y="Compartilhar" />
         <View style={{ flex: 1 }} />
-        {p.mine && (confirmDelete ? (
-          <>
-            <Action label="Apagar mesmo" danger onPress={async () => { await deletePost(p.id).catch(() => {}); onChange(); }} a11y="Confirmar apagar" />
-            <Action label="Não" onPress={() => setConfirmDelete(false)} a11y="Cancelar" />
-          </>
-        ) : <Action label="Apagar" onPress={() => setConfirmDelete(true)} a11y="Apagar post" />)}
+        {p.mine && <Action label="Apagar" onPress={startDelete} a11y="Apagar post" />}
         {!p.mine && (
           <Action icon="more" label="" onPress={() => setReport({ type: 'post', id: p.id, username: p.username })}
                   a11y={`Denunciar ou bloquear @${p.username}`} />
@@ -115,12 +135,12 @@ function PollBox({ poll, mine, onVote }: { poll: Poll; mine: boolean; onVote: (i
   );
 }
 
-function Action({ label, onPress, active, danger, a11y, icon }: { label: string; onPress: () => void; active?: boolean; danger?: boolean; a11y: string; icon?: IconName }) {
+function Action({ label, onPress, active, danger, a11y, icon, pop }: { label: string; onPress: () => void; active?: boolean; danger?: boolean; a11y: string; icon?: IconName; pop?: boolean }) {
   const c = danger ? colors.danger : active ? colors.neon : colors.textDim;
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={a11y}
                style={{ minHeight: 44, minWidth: 48, paddingHorizontal: 10, justifyContent: 'center', alignItems: 'center', flexDirection: 'row', gap: 6 }}>
-      {icon ? <Icon name={icon} size={20} color={c} /> : null}
+      {icon ? (pop ? <Pop active={!!active}><Icon name={icon} size={20} color={c} /></Pop> : <Icon name={icon} size={20} color={c} />) : null}
       {label ? <Text style={{ color: c, fontSize: 14, fontWeight: '600' }}>{label}</Text> : null}
     </Pressable>
   );

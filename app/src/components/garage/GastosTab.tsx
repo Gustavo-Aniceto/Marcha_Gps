@@ -1,12 +1,14 @@
 // Aba "Gastos": combustível, manutenção, seguro, pedágio... por mês, com o total e quanto foi pra cada coisa.
 // Só do dono. Não tem comparação com outras pessoas.
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Body, Button, Card, ErrorText, Field, Label, Mono } from '../ui';
 import { db } from '../../lib/db';
 import { friendlyError } from '../../lib/errors.ts';
 import { useSession } from '../../lib/session';
 import { colors } from '../../theme/tokens.ts';
+import { haptic } from '../../lib/haptics';
+import { createUndoable } from '../../lib/undo';
 import {
   EXPENSE_KINDS, addDays, brDate, costPerKm, expenseBreakdown, expenseLabel, formatBRL, isoDate, monthKey, monthLabel, monthRange,
   parseBRL, parseBrDate, shiftMonth, type Expense, type ExpenseKind,
@@ -38,7 +40,9 @@ export function GastosTab({ car }: { car: ExpenseCar }) {
   const [other, setOther] = useState('');
   const [km, setKm] = useState('');
   const [note, setNote] = useState('');
-  const [confirmDel, setConfirmDel] = useState<string | null>(null);
+  const [hidden, setHidden] = useState<string[]>([]);       // apagados na tela, esperando o "Desfazer" acabar
+  const pendingDel = useRef<{ id: string; u: ReturnType<typeof createUndoable> } | null>(null);
+  useEffect(() => () => { pendingDel.current?.u.flush(); }, []);
 
   const load = useCallback(async () => {
     const { from, to } = monthRange(month);
@@ -74,16 +78,27 @@ export function GastosTab({ car }: { car: ExpenseCar }) {
     setMsg(`${expenseLabel(kind)}: ${formatBRL(cents)} lançado em ${brDate(day)}.`);
     if (monthKey(day) !== month) setMonth(monthKey(day)); else await load();
   }
-  async function remove(id: string) {
-    if (confirmDel !== id) { setConfirmDel(id); return; }
-    const { error: e } = await db.from('car_expenses').delete().eq('id', id);
-    setConfirmDel(null);
-    if (e) { setError(friendlyError(e)); return; }
-    await load();
+  function remove(id: string) {
+    pendingDel.current?.u.flush();      // um "Desfazer" por vez: o anterior vira definitivo
+    haptic('warn');
+    setHidden((h) => [...h, id]);
+    const u = createUndoable(async () => {
+      const { error: e } = await db.from('car_expenses').delete().eq('id', id);
+      if (pendingDel.current?.id === id) pendingDel.current = null;
+      if (e) { setError(friendlyError(e)); setHidden((h) => h.filter((x) => x !== id)); return; }
+      await load();
+      setHidden((h) => h.filter((x) => x !== id));
+    });
+    pendingDel.current = { id, u };
+  }
+  function undoRemove() {
+    const p = pendingDel.current;
+    if (p?.u.undo()) { setHidden((h) => h.filter((x) => x !== p.id)); pendingDel.current = null; haptic('tap'); }
   }
 
-  const b = expenseBreakdown(list);
-  const perKm = costPerKm(list);
+  const shown = list.filter((e) => !hidden.includes(e.id));
+  const b = expenseBreakdown(shown);
+  const perKm = costPerKm(shown);
   const isNow = month === monthKey(today);
 
   return (
@@ -147,21 +162,28 @@ export function GastosTab({ car }: { car: ExpenseCar }) {
         <Button title="Lançar" onPress={add} />
       </Card>
 
-      {list.length > 0 && (
+      {hidden.length > 0 && (
+        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }} >
+          <Text style={{ color: colors.textDim, flex: 1, fontSize: 14 }} accessibilityLiveRegion="polite">Lançamento apagado.</Text>
+          <Pressable onPress={undoRemove} accessibilityRole="button" accessibilityLabel="Desfazer, trazer o lançamento de volta"
+                     style={{ minHeight: 44, minWidth: 48, paddingHorizontal: 10, justifyContent: 'center' }}>
+            <Text style={{ color: colors.neon, fontWeight: '700', fontSize: 14 }}>Desfazer</Text>
+          </Pressable>
+        </Card>
+      )}
+      {shown.length > 0 && (
         <Card style={{ gap: 4 }}>
           <Text style={{ color: colors.text, fontSize: 16, fontWeight: '700' }}>Lançamentos de {monthLabel(month)}</Text>
-          {list.map((e) => (
+          {shown.map((e) => (
             <View key={e.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: 1, borderTopColor: colors.line, paddingVertical: 8 }}>
               <View style={{ flex: 1 }}>
                 <Text style={{ color: colors.text, fontWeight: '700' }}>{expenseLabel(e.kind)}</Text>
                 <Text style={{ color: colors.textMuted, fontSize: 12 }} numberOfLines={2}>{brDate(e.spent_on)}{e.km != null ? ` · ${e.km} km` : ''}{e.note ? ` · ${e.note}` : ''}</Text>
               </View>
               <Text style={{ color: colors.text, fontWeight: '800' }}>{formatBRL(e.amount_cents)}</Text>
-              <Pressable onPress={() => remove(e.id)} accessibilityRole="button" accessibilityLabel={confirmDel === e.id ? 'Toque de novo pra apagar' : 'Apagar lançamento'}
-                         style={{ minHeight: 40, minWidth: confirmDel === e.id ? 84 : 40, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ color: confirmDel === e.id ? colors.danger : colors.textMuted, fontSize: confirmDel === e.id ? 13 : 20, fontWeight: '700' }}>
-                  {confirmDel === e.id ? 'Apagar?' : '×'}
-                </Text>
+              <Pressable onPress={() => remove(e.id)} accessibilityRole="button" accessibilityLabel="Apagar lançamento"
+                         style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ color: colors.textMuted, fontSize: 20, fontWeight: '700' }}>×</Text>
               </Pressable>
             </View>
           ))}
